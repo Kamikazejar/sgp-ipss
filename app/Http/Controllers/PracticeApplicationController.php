@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PracticeModality;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -10,24 +11,30 @@ class PracticeApplicationController extends Controller
 {
     public function create(Request $request): View
     {
-        $modalities = [
-            'conventional' => [
-                'name' => 'Práctica Profesional Convencional',
-                'description' => 'Realiza tu práctica profesional de 360 horas en una empresa o institución.',
-            ],
-            'employment' => [
-                'name' => 'Convalidación por Experiencia Profesional',
-                'description' => 'Solicita la convalidación mediante tus antecedentes laborales.',
-            ],
-            'entrepreneurship' => [
-                'name' => 'Convalidación por Emprendimiento',
-                'description' => 'Solicita la convalidación mediante los antecedentes de tu emprendimiento.',
-            ],
-            'clinic' => [
-                'name' => 'Clínica Tecnológica',
-                'description' => 'Participa en proyectos vinculados con necesidades reales de una organización.',
-            ],
+        $descriptions = [
+            'conventional' => 'Realiza tu práctica profesional de :hours horas en una empresa o institución.',
+            'employment' => 'Solicita la convalidación mediante tus antecedentes laborales.',
+            'entrepreneurship' => 'Solicita la convalidación mediante los antecedentes de tu emprendimiento.',
+            'clinic' => 'Participa en proyectos vinculados con necesidades reales de una organización.',
         ];
+
+        $modalities = PracticeModality::query()
+            ->where('activa', true)
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(function ($modality) use ($descriptions) {
+                return [
+                    $modality->codigo => [
+                        'name' => $modality->nombre,
+                        'description' => str_replace(
+                            ':hours',
+                            (string) $modality->horas_requeridas,
+                            $descriptions[$modality->codigo] ?? ''
+                        ),
+                    ],
+                ];
+            })
+            ->all();
 
         $validated = $request->validate([
             'modality' => [
@@ -37,11 +44,9 @@ class PracticeApplicationController extends Controller
             ],
         ]);
 
-        $selected = $validated['modality'] ?? null;
-
         return view('practices.select-modality', [
             'modalities' => $modalities,
-            'selected' => $selected,
+            'selected' => $validated['modality'] ?? null,
         ]);
     }
 }

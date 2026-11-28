@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\PracticeModality;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Database\Seeders\PracticeCatalogSeeder;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
+    $this->seed(PracticeCatalogSeeder::class);
 });
 
 test('students can access practice modalities', function () {
@@ -56,6 +59,29 @@ test('invalid modalities are rejected', function () {
         ->from(route('student.practices.create'))
         ->get(route('student.practices.create', [
             'modality' => 'invalid',
+        ]))
+        ->assertSessionHasErrors('modality');
+});
+
+test('inactive modalities are hidden and cannot be selected', function () {
+    PracticeModality::where('codigo', 'clinic')
+        ->update(['activa' => false]);
+
+    $user = User::factory()->create();
+
+    $user->roles()->attach(
+        Role::where('name', 'student')->firstOrFail()->id
+    );
+
+    $this->actingAs($user)
+        ->get(route('student.practices.create'))
+        ->assertOk()
+        ->assertDontSee('Clínica Tecnológica');
+
+    $this->actingAs($user)
+        ->from(route('student.practices.create'))
+        ->get(route('student.practices.create', [
+            'modality' => 'clinic',
         ]))
         ->assertSessionHasErrors('modality');
 });
