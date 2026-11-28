@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PracticeApplicationController;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         'description' => 'Gestiona la aprobación y resolución de las solicitudes de práctica profesional.',
     ])->middleware('can:access-director-panel')
         ->name('director.dashboard');
+
+    // Inscripción de práctica profesional
+    Route::get('/practicas/nueva', [PracticeApplicationController::class, 'create'])
+        ->middleware('can:access-student-panel')
+        ->name('student.practices.create');
+
 });
 
 Route::view('profile', 'profile')
@@ -47,3 +54,4 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 require __DIR__.'/auth.php';
+
