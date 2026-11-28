@@ -44,11 +44,17 @@ test('users can not authenticate with invalid password', function () {
 });
 
 test('navigation menu can be rendered', function () {
+    $this->seed(\Database\Seeders\RoleSeeder::class);
+
     $user = User::factory()->create();
+
+    $role = \App\Models\Role::where('name', 'student')->firstOrFail();
+
+    $user->roles()->attach($role->id);
 
     $this->actingAs($user);
 
-    $response = $this->get('/dashboard');
+    $response = $this->get('/dashboard/estudiante');
 
     $response
         ->assertOk()
