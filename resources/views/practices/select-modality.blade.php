@@ -1,4 +1,3 @@
-
 <x-app-layout>
 
     <x-slot name="header">
@@ -44,11 +43,27 @@
 
             <strong>Modalidad seleccionada correctamente</strong>
 
-            <p>
-                {{ $modalities[$selected]['name'] }}
-            </p>
+            <p>{{ $modalities[$selected]['name'] }}</p>
 
         </div>
+
+    @endif
+
+    @if (session('practice_success'))
+
+        <div class="sgp-confirmation">
+            <strong>{{ session('practice_success') }}</strong>
+        </div>
+
+    @elseif ($selected === 'conventional')
+
+        @include('practices.conventional-form')
+
+    @elseif ($selected)
+
+        <p class="mt-6 text-sm text-gray-600">
+            Formulario de esta modalidad en desarrollo.
+        </p>
 
     @endif
 

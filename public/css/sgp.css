@@ -287,3 +287,31 @@
         margin-top: 0;
     }
 }
+/* Mejoras de contraste y navegación */
+
+.sgp-card {
+    border: 1px solid #bccbd7;
+    box-shadow: 0 3px 12px rgba(16, 43, 64, .06);
+}
+
+a.sgp-card .sgp-card-action {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sgp-card:hover,
+.sgp-card.selected {
+    border-color: #244d6c;
+    background: #f5f9fc;
+    box-shadow: 0 5px 16px rgba(16, 43, 64, .12);
+}
+
+a.sgp-card:focus-visible {
+    outline: 2px solid #244d6c;
+    outline-offset: 3px;
+}
+
+.sgp-back {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}

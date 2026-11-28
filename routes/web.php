@@ -42,10 +42,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     ])->middleware('can:access-director-panel')
         ->name('director.dashboard');
 
-    // Inscripción de práctica profesional
     Route::get('/practicas/nueva', [PracticeApplicationController::class, 'create'])
         ->middleware('can:access-student-panel')
         ->name('student.practices.create');
+
+    Route::post('/practicas/convencional', [PracticeApplicationController::class, 'storeConventional'])
+        ->middleware('can:access-student-panel')
+        ->name('student.practices.conventional.store');
 
 });
 
@@ -54,4 +57,3 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 require __DIR__.'/auth.php';
-
