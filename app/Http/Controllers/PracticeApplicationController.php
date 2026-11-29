@@ -67,6 +67,11 @@ class PracticeApplicationController extends Controller
         return $this->storeApplication($request, 'employment');
     }
 
+    public function storeEntrepreneurship(Request $request): RedirectResponse
+    {
+        return $this->storeApplication($request, 'entrepreneurship');
+    }
+
     private function storeApplication(
         Request $request,
         string $code
@@ -133,6 +138,24 @@ class PracticeApplicationController extends Controller
             ];
         }
 
+        if ($code === 'entrepreneurship') {
+            $backgroundRules = [
+                'empresa_nombre' => 'required|string|max:200',
+                'empresa_rut' => [
+                    'required',
+                    'regex:/^[0-9]{7,8}-[0-9kK]$/',
+                ],
+                'empresa_giro' => 'required|string|max:200',
+                'empresa_direccion' => 'required|string|max:255',
+                'empresa_region' => 'required|string|max:100',
+                'empresa_comuna' => 'required|string|max:100',
+                'empresa_telefono' => 'required|string|max:25',
+                'cargo_practicante' => 'required|string|max:150',
+                'fecha_inicio' => 'required|date|before_or_equal:today',
+                'funciones' => 'required|string|max:10000',
+            ];
+        }
+
         $backgroundData = $request->validate($backgroundRules);
 
         $documentRules = [
@@ -148,6 +171,17 @@ class PracticeApplicationController extends Controller
 
             $documentRules['certificado_cotizaciones'] =
                 'required_without:certificado_antiguedad|nullable|file|mimes:pdf|max:5120';
+        }
+
+        if ($code === 'entrepreneurship') {
+            $documentRules['rtm_inicial'] =
+                'required|file|mimes:pdf|max:5120';
+
+            $documentRules['carpeta_tributaria'] =
+                'required|file|mimes:pdf|max:5120';
+
+            $documentRules['antecedentes_emprendimiento'] =
+                'required|file|mimes:pdf|max:5120';
         }
 
         $request->validate($documentRules, [

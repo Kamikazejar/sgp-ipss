@@ -61,12 +61,11 @@
 
                 @include('practices.conventional-form')
 
+            @elseif ($selected === 'entrepreneurship')
+
+                @include('practices.entrepreneurship-form')
+
             @else
-
-                <p class="mt-6 text-sm text-gray-600">
-                    Formulario de esta modalidad en desarrollo.
-                </p>
-
             @endif
 
         </div>
