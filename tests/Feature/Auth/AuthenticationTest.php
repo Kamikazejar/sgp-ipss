@@ -1,6 +1,9 @@
 <?php
 
-use App\Models\User;
+use App\Models\Estudiante;
+use App\Models\Rol;
+use App\Models\Usuario;
+use Database\Seeders\RoleSeeder;
 use Livewire\Volt\Volt;
 
 test('login screen can be rendered', function () {
@@ -12,7 +15,7 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = Usuario::factory()->create();
 
     $component = Volt::test('pages.auth.login')
         ->set('form.email', $user->email)
@@ -28,7 +31,7 @@ test('users can authenticate using the login screen', function () {
 });
 
 test('users can not authenticate with invalid password', function () {
-    $user = User::factory()->create();
+    $user = Usuario::factory()->create();
 
     $component = Volt::test('pages.auth.login')
         ->set('form.email', $user->email)
@@ -44,11 +47,19 @@ test('users can not authenticate with invalid password', function () {
 });
 
 test('navigation menu can be rendered', function () {
-    $user = User::factory()->create();
+    $this->seed(RoleSeeder::class);
+
+    $user = Usuario::factory()->create();
+
+    $rol = Rol::where('nombre', 'estudiante')->firstOrFail();
+
+    $user->roles()->attach($rol->id);
+
+    Estudiante::factory()->create(['usuario_id' => $user->id]);
 
     $this->actingAs($user);
 
-    $response = $this->get('/dashboard');
+    $response = $this->get('/dashboard/estudiante');
 
     $response
         ->assertOk()
@@ -56,7 +67,7 @@ test('navigation menu can be rendered', function () {
 });
 
 test('users can logout', function () {
-    $user = User::factory()->create();
+    $user = Usuario::factory()->create();
 
     $this->actingAs($user);
 

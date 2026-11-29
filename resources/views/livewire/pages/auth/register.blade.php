@@ -1,8 +1,10 @@
 <?php
 
-use App\Models\User;
+use App\Models\Rol;
+use App\Models\Usuario;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
@@ -22,15 +24,40 @@ new #[Layout('layouts.guest')] class extends Component
     {
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                'ends_with:@estudiante.ipss.cl',
+                'unique:'.Usuario::class,
+            ],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'email.ends_with' => 'Debes utilizar tu correo institucional de estudiante (@estudiante.ipss.cl).',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
 
-        event(new Registered($user = User::create($validated)));
+        $usuario = DB::transaction(function () use ($validated) {
+            $rol = Rol::where('nombre', 'estudiante')->firstOrFail();
 
-        Auth::login($user);
+            // El formulario usa "name"; la columna de la tabla usuarios es "nombre".
+            $usuario = Usuario::create([
+                'nombre' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+
+            $usuario->roles()->attach($rol->id);
+
+            return $usuario;
+        });
+
+        event(new Registered($usuario));
+
+        Auth::login($usuario);
 
         $this->redirect(route('dashboard', absolute: false), navigate: true);
     }
