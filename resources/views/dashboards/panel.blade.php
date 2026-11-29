@@ -37,22 +37,22 @@
                 </span>
 
             </a>
+            
+            <a href="{{ route('student.practices.index') }}"
+               class="sgp-card">
 
-            <div class="sgp-card">
+            <h3>› Mis solicitudes</h3>
 
-                <h3>› Mis solicitudes</h3>
+            <p>
+                Consulta el estado de tus solicitudes,
+                documentación y antecedentes registrados.
+            </p>
 
-                <p>
-                    Consulta el estado de tus solicitudes,
-                    documentación y observaciones.
-                </p>
+            <span class="sgp-card-action">
+                Consultar solicitudes →
+            </span>
 
-                <span class="sgp-card-action"
-                      style="color: var(--sgp-muted);">
-                    Módulo en desarrollo
-                </span>
-
-            </div>
+            </a>
 
         @elseif (request()->routeIs('coordinator.dashboard'))
 

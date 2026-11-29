@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PracticeApplicationController;
+use App\Http\Controllers\PracticeTrackingController;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/practicas/clinica-tecnologica', [PracticeApplicationController::class, 'storeClinic'])
     ->middleware('can:access-student-panel')
     ->name('student.practices.clinic.store');    
+    Route::get('/mis-solicitudes', [PracticeTrackingController::class, 'index'])
+    ->middleware('can:access-student-panel')
+    ->name('student.practices.index');
+    Route::get('/mis-solicitudes/{application}', [PracticeTrackingController::class, 'show'])
+    ->middleware('can:access-student-panel')
+    ->whereNumber('application')
+    ->name('student.practices.show');
+    Route::get('/mis-solicitudes/{application}/documentos/{document}', [PracticeTrackingController::class, 'download'])
+    ->middleware('can:access-student-panel')
+    ->whereNumber(['application', 'document'])
+    ->name('student.practices.documents.download');
 
 });
 

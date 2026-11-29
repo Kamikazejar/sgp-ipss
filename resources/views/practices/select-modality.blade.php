@@ -17,8 +17,8 @@
                 una nueva inscripción.
             </p>
 
-            <a href="{{ route('student.dashboard') }}">
-                Volver al panel del estudiante →
+            <a href="{{ route('student.practices.index') }}">
+                Ver mis solicitudes →
             </a>
 
         </div>
