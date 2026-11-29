@@ -236,7 +236,7 @@ class DemoPracticeSeeder extends Seeder
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
 
             '<< /Length '.strlen($stream)." >>\n"
-                ."stream\n".$stream."endstream",
+                ."stream\n".$stream.'endstream',
         ];
 
         $pdf = "%PDF-1.4\n";

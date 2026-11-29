@@ -1,9 +1,9 @@
 
 <?php
 
+use App\Http\Controllers\CoordinationPracticeController;
 use App\Http\Controllers\PracticeApplicationController;
 use App\Http\Controllers\PracticeTrackingController;
-use App\Http\Controllers\CoordinationPracticeController;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 

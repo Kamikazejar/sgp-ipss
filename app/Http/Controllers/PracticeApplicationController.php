@@ -55,9 +55,9 @@ class PracticeApplicationController extends Controller
         return view('practices.select-modality', [
             'modalities' => $modalities,
             'selected' => $validated['modality'] ?? null,
-             'hasBlockingApplication' => $this
-        ->blockingApplications($request->user()->id)
-        ->exists(),
+            'hasBlockingApplication' => $this
+                ->blockingApplications($request->user()->id)
+                ->exists(),
         ]);
 
     }
@@ -66,6 +66,7 @@ class PracticeApplicationController extends Controller
     {
         return $this->storeApplication($request, 'conventional');
     }
+
     private function blockingApplications(int $userId)
     {
         return PracticeApplication::query()
@@ -74,6 +75,7 @@ class PracticeApplicationController extends Controller
                 $query->where('codigo', '!=', 'rejected');
             });
     }
+
     public function storeEmployment(Request $request): RedirectResponse
     {
         return $this->storeApplication($request, 'employment');
@@ -83,10 +85,11 @@ class PracticeApplicationController extends Controller
     {
         return $this->storeApplication($request, 'entrepreneurship');
     }
+
     public function storeClinic(Request $request): RedirectResponse
-{
-    return $this->storeApplication($request, 'clinic');
-}
+    {
+        return $this->storeApplication($request, 'clinic');
+    }
 
     private function storeApplication(
         Request $request,
@@ -99,11 +102,11 @@ class PracticeApplicationController extends Controller
 
         $status = PracticeStatus::where('codigo', 'received')
             ->firstOrFail();
-            if ($this->blockingApplications($request->user()->id)->exists()) {
-                throw ValidationException::withMessages([
+        if ($this->blockingApplications($request->user()->id)->exists()) {
+            throw ValidationException::withMessages([
                 'solicitud' => 'Ya tienes una solicitud vigente. No puedes enviar una nueva inscripción.',
-           ]);
-}    
+            ]);
+        }
 
         $request->merge([
             'nombre_estudiante' => $request->user()->name,
@@ -215,10 +218,8 @@ class PracticeApplicationController extends Controller
             'required' => 'El campo :attribute es obligatorio.',
             'mimes' => 'El documento debe estar en formato PDF.',
             'max.file' => 'El archivo no puede superar los 5 MB.',
-            'certificado_antiguedad.required_without' =>
-                'Debes adjuntar el certificado de antigüedad o de cotizaciones.',
-            'certificado_cotizaciones.required_without' =>
-                'Debes adjuntar el certificado de cotizaciones o de antigüedad.',
+            'certificado_antiguedad.required_without' => 'Debes adjuntar el certificado de antigüedad o de cotizaciones.',
+            'certificado_cotizaciones.required_without' => 'Debes adjuntar el certificado de cotizaciones o de antigüedad.',
         ]);
 
         $paths = [];
@@ -272,12 +273,12 @@ class PracticeApplicationController extends Controller
                     ->firstOrFail();
 
                 if ($this->blockingApplications($request->user()->id)
-                ->lockForUpdate()
-                ->first(['id'])) {
-                throw ValidationException::withMessages([
-                'solicitud' => 'Ya tienes una solicitud vigente. No puedes enviar una nueva inscripción.',
-                ]);
-    }
+                    ->lockForUpdate()
+                    ->first(['id'])) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'Ya tienes una solicitud vigente. No puedes enviar una nueva inscripción.',
+                    ]);
+                }
                 $application = PracticeApplication::create([
                     ...$studentData,
                     'user_id' => $request->user()->id,

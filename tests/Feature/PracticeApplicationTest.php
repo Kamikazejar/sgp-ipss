@@ -3,8 +3,8 @@
 use App\Models\PracticeModality;
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Database\Seeders\PracticeCatalogSeeder;
+use Database\Seeders\RoleSeeder;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);

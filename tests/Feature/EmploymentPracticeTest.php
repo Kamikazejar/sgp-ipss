@@ -216,12 +216,12 @@ test('employment application accepts a fixed term contract', function () {
 
     $application = PracticeApplication::firstOrFail();
 
-$background = $application->background;
+    $background = $application->background;
 
-expect($background->contrato_indefinido)->toBeFalse();
+    expect($background->contrato_indefinido)->toBeFalse();
 
-expect($background->fecha_termino->format('Y-m-d'))
-    ->toBe('2027-12-31');
+    expect($background->fecha_termino->format('Y-m-d'))
+        ->toBe('2027-12-31');
 });
 
 test('fixed term contracts require an end date', function () {
