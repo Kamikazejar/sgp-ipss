@@ -5,106 +5,123 @@
         <h2>Inscripción de práctica profesional</h2>
     </x-slot>
 
-    <div class="sgp-info">
-        Selecciona la modalidad de práctica profesional
-        que corresponda a tu situación académica y laboral.
-    </div>
+    @if ($hasBlockingApplication && !session('practice_success'))
+        <div class="sgp-warning" role="alert">
 
-    <div class="sgp-grid">
+            <h3>Ya tienes una solicitud registrada</h3>
 
-        @foreach ($modalities as $key => $modality)
+            <p>
+                No puedes enviar una nueva inscripción mientras
+                tengas una solicitud en proceso o aprobada.
+                Si tu solicitud es rechazada, podrás realizar
+                una nueva inscripción.
+            </p>
 
-            <a href="{{ route('student.practices.create', ['modality' => $key]) }}#formulario-practica"
-               class="sgp-card {{ $selected === $key ? 'selected' : '' }}"
-               @if ($selected === $key) aria-current="true" @endif>
-
-                <h3>
-                    › &nbsp; {{ $modality['name'] }}
-                </h3>
-
-                <p>
-                    {{ $modality['description'] }}
-                </p>
-
-                <span class="sgp-card-action">
-                    {{ $selected === $key
-                        ? 'Modalidad seleccionada ✓'
-                        : 'Seleccionar modalidad →' }}
-                </span>
-
+            <a href="{{ route('student.dashboard') }}">
+                Volver al panel del estudiante →
             </a>
 
-        @endforeach
+        </div>
+    @else
 
-    </div>
+        <div class="sgp-info">
+            Selecciona la modalidad de práctica profesional
+            que corresponda a tu situación académica y laboral.
+        </div>
 
-    @if ($selected)
+        <div class="sgp-grid">
 
-        <div id="formulario-practica"
-             style="scroll-margin-top: 80px;">
+            @foreach ($modalities as $key => $modality)
 
-            <div class="sgp-confirmation">
+                <a href="{{ route('student.practices.create', ['modality' => $key]) }}#formulario-practica"
+                   class="sgp-card {{ $selected === $key ? 'selected' : '' }}"
+                   @if ($selected === $key) aria-current="true" @endif>
 
-                <strong>Modalidad seleccionada correctamente</strong>
+                    <h3>
+                        › &nbsp; {{ $modality['name'] }}
+                    </h3>
 
-                <p>{{ $modalities[$selected]['name'] }}</p>
+                    <p>
+                        {{ $modality['description'] }}
+                    </p>
 
-            </div>
+                    <span class="sgp-card-action">
+                        {{ $selected === $key
+                            ? 'Modalidad seleccionada ✓'
+                            : 'Seleccionar modalidad →' }}
+                    </span>
 
-            @if (session('practice_success'))
+                </a>
 
-                <div class="sgp-confirmation">
-                    <strong>{{ session('practice_success') }}</strong>
-                </div>
-
-            @elseif ($selected === 'conventional')
-
-                @include('practices.conventional-form')
-
-            @elseif ($selected === 'employment')
-
-                @include('practices.conventional-form')
-
-            @elseif ($selected === 'entrepreneurship')
-
-                @include('practices.entrepreneurship-form')
-
-            @elseif ($selected === 'clinic')
-
-                @include('practices.clinic-form')
-
-            @else
-
-                <p class="mt-6 text-sm text-gray-600">
-                    Formulario no disponible.
-                </p>
-
-            @endif
+            @endforeach
 
         </div>
 
-        <script>
-            window.addEventListener('load', function () {
-                setTimeout(function () {
-                    const formulario = document.getElementById(
-                        'formulario-practica'
-                    );
+        @if ($selected)
 
-                    if (formulario) {
-                        formulario.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'start'
-                        });
-                    }
-                }, 200);
-            });
-        </script>
+            <div id="formulario-practica"
+                 style="scroll-margin-top: 80px;">
+
+                <div class="sgp-confirmation">
+
+                    <strong>Modalidad seleccionada correctamente</strong>
+
+                    <p>{{ $modalities[$selected]['name'] }}</p>
+
+                </div>
+
+                @if (session('practice_success'))
+
+                    <div class="sgp-confirmation">
+
+                        <strong>{{ session('practice_success') }}</strong>
+
+                    </div>
+
+                @elseif ($selected === 'conventional')
+
+                    @include('practices.conventional-form')
+
+                @elseif ($selected === 'employment')
+
+                    @include('practices.conventional-form')
+
+                @elseif ($selected === 'entrepreneurship')
+
+                    @include('practices.entrepreneurship-form')
+
+                @elseif ($selected === 'clinic')
+
+                    @include('practices.clinic-form')
+
+                @endif
+
+            </div>
+
+            <script>
+                window.addEventListener('load', function () {
+                    setTimeout(function () {
+                        const formulario = document.getElementById(
+                            'formulario-practica'
+                        );
+
+                        if (formulario) {
+                            formulario.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start'
+                            });
+                        }
+                    }, 200);
+                });
+            </script>
+
+        @endif
+
+        <a href="{{ route('student.dashboard') }}"
+           class="sgp-back">
+            ← Volver al inicio
+        </a>
 
     @endif
-
-    <a href="{{ route('student.dashboard') }}"
-       class="sgp-back">
-        ← Volver al inicio
-    </a>
 
 </x-app-layout>
