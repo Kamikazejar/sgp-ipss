@@ -50,6 +50,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:access-student-panel')
         ->name('student.practices.conventional.store');
 
+    Route::post('/practicas/experiencia-profesional', [PracticeApplicationController::class, 'storeEmployment'])
+        ->middleware('can:access-student-panel')
+        ->name('student.practices.employment.store');
+
 });
 
 Route::view('profile', 'profile')

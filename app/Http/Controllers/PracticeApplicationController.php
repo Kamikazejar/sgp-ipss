@@ -59,8 +59,20 @@ class PracticeApplicationController extends Controller
 
     public function storeConventional(Request $request): RedirectResponse
     {
+        return $this->storeApplication($request, 'conventional');
+    }
+
+    public function storeEmployment(Request $request): RedirectResponse
+    {
+        return $this->storeApplication($request, 'employment');
+    }
+
+    private function storeApplication(
+        Request $request,
+        string $code
+    ): RedirectResponse {
         $modality = PracticeModality::query()
-            ->where('codigo', 'conventional')
+            ->where('codigo', $code)
             ->where('activa', true)
             ->firstOrFail();
 
@@ -86,7 +98,7 @@ class PracticeApplicationController extends Controller
             'comuna' => 'required|string|max:100',
         ]);
 
-        $backgroundData = $request->validate([
+        $backgroundRules = [
             'empresa_nombre' => 'required|string|max:200',
             'empresa_rut' => [
                 'required',
@@ -108,52 +120,70 @@ class PracticeApplicationController extends Controller
             'fecha_termino' => 'required|date|after_or_equal:fecha_inicio',
             'horario' => 'required|string|max:255',
             'funciones' => 'required|string|max:10000',
-        ]);
+        ];
 
-        $request->validate([
-            'ficha_inscripcion' => 'required|file|mimes:pdf|max:5120',
-        ], [
-            'ficha_inscripcion.required' => 'Debes adjuntar la ficha de inscripción.',
-            'ficha_inscripcion.mimes' => 'La ficha debe estar en formato PDF.',
-            'ficha_inscripcion.max' => 'El archivo no puede superar los 5 MB.',
-        ]);
+        if ($code === 'employment') {
+            $backgroundRules['contrato_indefinido'] = 'sometimes|boolean';
 
-        $file = $request->file('ficha_inscripcion');
-
-        $path = Storage::disk('local')
-            ->putFile('practice-documents', $file);
-
-        if (! $path) {
-            throw ValidationException::withMessages([
-                'ficha_inscripcion' => 'No fue posible guardar el documento.',
-            ]);
+            $backgroundRules['fecha_termino'] = [
+                Rule::excludeIf($request->boolean('contrato_indefinido')),
+                'required',
+                'date',
+                'after_or_equal:fecha_inicio',
+            ];
         }
 
+        $backgroundData = $request->validate($backgroundRules);
+
+        $documentRules = [
+            'ficha_inscripcion' => 'required|file|mimes:pdf|max:5120',
+        ];
+
+        if ($code === 'employment') {
+            $documentRules['rtm_inicial'] =
+                'required|file|mimes:pdf|max:5120';
+
+            $documentRules['certificado_antiguedad'] =
+                'required_without:certificado_cotizaciones|nullable|file|mimes:pdf|max:5120';
+
+            $documentRules['certificado_cotizaciones'] =
+                'required_without:certificado_antiguedad|nullable|file|mimes:pdf|max:5120';
+        }
+
+        $request->validate($documentRules, [
+            'required' => 'El campo :attribute es obligatorio.',
+            'mimes' => 'El documento debe estar en formato PDF.',
+            'max.file' => 'El archivo no puede superar los 5 MB.',
+            'certificado_antiguedad.required_without' =>
+                'Debes adjuntar el certificado de antigüedad o de cotizaciones.',
+            'certificado_cotizaciones.required_without' =>
+                'Debes adjuntar el certificado de cotizaciones o de antigüedad.',
+        ]);
+
+        $paths = [];
+        $documents = [];
+
         try {
-            $application = DB::transaction(function () use (
-                $request,
-                $modality,
-                $status,
-                $studentData,
-                $backgroundData,
-                $file,
-                $path
-            ) {
-                $application = PracticeApplication::create([
-                    ...$studentData,
-                    'user_id' => $request->user()->id,
-                    'modalidad_id' => $modality->id,
-                    'estado_id' => $status->id,
-                    'fecha_envio' => now(),
-                ]);
+            foreach (array_keys($documentRules) as $type) {
+                if (! $request->hasFile($type)) {
+                    continue;
+                }
 
-                $application->background()->create(
-                    $backgroundData
-                );
+                $file = $request->file($type);
 
-                DB::table('documentos_solicitud')->insert([
-                    'solicitud_id' => $application->id,
-                    'tipo' => 'ficha_inscripcion',
+                $path = Storage::disk('local')
+                    ->putFile('practice-documents', $file);
+
+                if (! $path) {
+                    throw ValidationException::withMessages([
+                        $type => 'No fue posible guardar el documento.',
+                    ]);
+                }
+
+                $paths[] = $path;
+
+                $documents[] = [
+                    'tipo' => $type,
                     'nombre_original' => mb_substr(
                         $file->getClientOriginalName(),
                         0,
@@ -164,19 +194,46 @@ class PracticeApplicationController extends Controller
                     'tamano_bytes' => $file->getSize(),
                     'created_at' => now(),
                     'updated_at' => now(),
+                ];
+            }
+
+            $application = DB::transaction(function () use (
+                $request,
+                $modality,
+                $status,
+                $studentData,
+                $backgroundData,
+                $documents
+            ) {
+                $application = PracticeApplication::create([
+                    ...$studentData,
+                    'user_id' => $request->user()->id,
+                    'modalidad_id' => $modality->id,
+                    'estado_id' => $status->id,
+                    'fecha_envio' => now(),
                 ]);
+
+                $application->background()->create($backgroundData);
+
+                foreach ($documents as $document) {
+                    DB::table('documentos_solicitud')->insert([
+                        ...$document,
+                        'solicitud_id' => $application->id,
+                    ]);
+                }
 
                 return $application;
             });
+
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('local')->delete($paths);
 
             throw $exception;
         }
 
         return redirect()
             ->route('student.practices.create', [
-                'modality' => 'conventional',
+                'modality' => $code,
             ])
             ->with(
                 'practice_success',

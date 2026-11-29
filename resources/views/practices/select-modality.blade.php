@@ -1,3 +1,4 @@
+
 <x-app-layout>
 
     <x-slot name="header">
@@ -13,7 +14,7 @@
 
         @foreach ($modalities as $key => $modality)
 
-            <a href="{{ route('student.practices.create', ['modality' => $key]) }}"
+            <a href="{{ route('student.practices.create', ['modality' => $key]) }}#formulario-practica"
                class="sgp-card {{ $selected === $key ? 'selected' : '' }}"
                @if ($selected === $key) aria-current="true" @endif>
 
@@ -39,31 +40,53 @@
 
     @if ($selected)
 
-        <div class="sgp-confirmation">
+        <div id="formulario-practica"
+             style="scroll-margin-top: 80px;">
 
-            <strong>Modalidad seleccionada correctamente</strong>
+            <div class="sgp-confirmation">
 
-            <p>{{ $modalities[$selected]['name'] }}</p>
+                <strong>Modalidad seleccionada correctamente</strong>
+
+                <p>{{ $modalities[$selected]['name'] }}</p>
+
+            </div>
+
+            @if (session('practice_success'))
+
+                <div class="sgp-confirmation">
+                    <strong>{{ session('practice_success') }}</strong>
+                </div>
+
+            @elseif (in_array($selected, ['conventional', 'employment'], true))
+
+                @include('practices.conventional-form')
+
+            @else
+
+                <p class="mt-6 text-sm text-gray-600">
+                    Formulario de esta modalidad en desarrollo.
+                </p>
+
+            @endif
 
         </div>
 
-    @endif
+        <script>
+            window.addEventListener('load', function () {
+                setTimeout(function () {
+                    const formulario = document.getElementById(
+                        'formulario-practica'
+                    );
 
-    @if (session('practice_success'))
-
-        <div class="sgp-confirmation">
-            <strong>{{ session('practice_success') }}</strong>
-        </div>
-
-    @elseif ($selected === 'conventional')
-
-        @include('practices.conventional-form')
-
-    @elseif ($selected)
-
-        <p class="mt-6 text-sm text-gray-600">
-            Formulario de esta modalidad en desarrollo.
-        </p>
+                    if (formulario) {
+                        formulario.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }, 200);
+            });
+        </script>
 
     @endif
 
