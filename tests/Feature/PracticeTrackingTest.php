@@ -164,7 +164,7 @@ test('student can download their own document', function () {
         ]));
 
     $response->assertOk()
-        ->assertDownload('documento-'.$document.'.pdf')
+        ->assertDownload('ficha-prueba.pdf')
         ->assertHeader('Content-Type', 'application/pdf');
 
     expect($response->streamedContent())

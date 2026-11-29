@@ -1,3 +1,4 @@
+
 <x-app-layout>
 
     <x-slot name="header">
@@ -37,56 +38,56 @@
                 </span>
 
             </a>
-            
+
             <a href="{{ route('student.practices.index') }}"
                class="sgp-card">
 
-            <h3>› Mis solicitudes</h3>
+                <h3>› Mis solicitudes</h3>
 
-            <p>
-                Consulta el estado de tus solicitudes,
-                documentación y antecedentes registrados.
-            </p>
+                <p>
+                    Consulta el estado de tus solicitudes,
+                    documentación y antecedentes registrados.
+                </p>
 
-            <span class="sgp-card-action">
-                Consultar solicitudes →
-            </span>
+                <span class="sgp-card-action">
+                    Consultar solicitudes →
+                </span>
 
             </a>
 
         @elseif (request()->routeIs('coordinator.dashboard'))
 
-            <div class="sgp-card">
+            <a href="{{ route('coordinator.practices.index') }}"
+               class="sgp-card">
 
                 <h3>› Solicitudes recibidas</h3>
 
                 <p>
-                    Consulta y revisa las solicitudes de práctica
-                    profesional enviadas por los estudiantes.
+                    Consulta las solicitudes de los estudiantes,
+                    sus estados y antecedentes registrados.
                 </p>
 
-                <span class="sgp-card-action"
-                      style="color: var(--sgp-muted);">
-                    Módulo en desarrollo
+                <span class="sgp-card-action">
+                    Gestionar solicitudes →
                 </span>
 
-            </div>
+            </a>
 
-            <div class="sgp-card">
+            <a href="{{ route('coordinator.practices.index', ['status' => 'received']) }}"
+               class="sgp-card">
 
                 <h3>› Revisión documental</h3>
 
                 <p>
-                    Revisa los antecedentes presentados y registra
-                    las observaciones correspondientes.
+                    Consulta los antecedentes y documentos PDF
+                    de las solicitudes recepcionadas.
                 </p>
 
-                <span class="sgp-card-action"
-                      style="color: var(--sgp-muted);">
-                    Módulo en desarrollo
+                <span class="sgp-card-action">
+                    Revisar documentos →
                 </span>
 
-            </div>
+            </a>
 
         @elseif (request()->routeIs('director.dashboard'))
 

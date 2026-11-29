@@ -536,3 +536,64 @@ a.sgp-card:focus-visible {
         grid-template-columns: 1fr;
     }
 }
+
+/* Filtros del panel de coordinación */
+
+.sgp-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 18px;
+    align-items: end;
+}
+
+.sgp-filters label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #344454;
+    margin-bottom: 8px;
+}
+
+.sgp-filters select {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 14px;
+    color: #102b40;
+}
+
+.sgp-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.sgp-primary-button {
+    background: #102b40;
+    color: #ffffff;
+    padding: 12px 22px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+
+.sgp-primary-button:hover {
+    background: #244d6c;
+}
+
+.sgp-clear-filter {
+    color: #244d6c;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .sgp-filters {
+        grid-template-columns: 1fr;
+    }
+}

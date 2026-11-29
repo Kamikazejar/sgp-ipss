@@ -66,7 +66,7 @@ class PracticeTrackingController extends Controller
 
         return Storage::disk('local')->download(
             $document->ruta,
-            'documento-'.$document->id.'.pdf',
+            $document->nombre_original,
             [
                 'Content-Type' => 'application/pdf',
                 'Cache-Control' => 'private, no-store',

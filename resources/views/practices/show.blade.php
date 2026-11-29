@@ -200,7 +200,7 @@
 
                                 <td>
 
-                                    <a href="{{ route('student.practices.documents.download', [
+                                    <a href="{{ route(($reviewMode ?? false) ? 'coordinator.practices.documents.download' : 'student.practices.documents.download', [
                                         'application' => $application->id,
                                         'document' => $document->id,
                                     ]) }}">
@@ -223,9 +223,13 @@
 
     </div>
 
-    <a href="{{ route('student.practices.index') }}"
-       class="sgp-back">
-        ← Volver a mis solicitudes
+    <a href="{{ route(($reviewMode ?? false) ? 'coordinator.practices.index' : 'student.practices.index') }}"
+    class="sgp-back">
+
+        {{ ($reviewMode ?? false)
+            ? '← Volver a solicitudes recibidas'
+            : '← Volver a mis solicitudes' }}
+
     </a>
 
 </x-app-layout>
