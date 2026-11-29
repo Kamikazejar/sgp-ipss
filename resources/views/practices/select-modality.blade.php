@@ -57,7 +57,11 @@
                     <strong>{{ session('practice_success') }}</strong>
                 </div>
 
-            @elseif (in_array($selected, ['conventional', 'employment'], true))
+            @elseif ($selected === 'conventional')
+
+                @include('practices.conventional-form')
+
+            @elseif ($selected === 'employment')
 
                 @include('practices.conventional-form')
 
@@ -65,7 +69,16 @@
 
                 @include('practices.entrepreneurship-form')
 
+            @elseif ($selected === 'clinic')
+
+                @include('practices.clinic-form')
+
             @else
+
+                <p class="mt-6 text-sm text-gray-600">
+                    Formulario no disponible.
+                </p>
+
             @endif
 
         </div>

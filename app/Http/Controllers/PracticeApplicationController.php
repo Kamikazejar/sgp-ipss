@@ -71,6 +71,10 @@ class PracticeApplicationController extends Controller
     {
         return $this->storeApplication($request, 'entrepreneurship');
     }
+    public function storeClinic(Request $request): RedirectResponse
+{
+    return $this->storeApplication($request, 'clinic');
+}
 
     private function storeApplication(
         Request $request,
@@ -156,6 +160,10 @@ class PracticeApplicationController extends Controller
             ];
         }
 
+        if ($code === 'clinic') {
+            $backgroundRules = [];
+        }
+
         $backgroundData = $request->validate($backgroundRules);
 
         $documentRules = [
@@ -183,7 +191,9 @@ class PracticeApplicationController extends Controller
             $documentRules['antecedentes_emprendimiento'] =
                 'required|file|mimes:pdf|max:5120';
         }
-
+        if ($code === 'clinic') {
+            $documentRules = [];
+        }
         $request->validate($documentRules, [
             'required' => 'El campo :attribute es obligatorio.',
             'mimes' => 'El documento debe estar en formato PDF.',
@@ -247,7 +257,9 @@ class PracticeApplicationController extends Controller
                     'fecha_envio' => now(),
                 ]);
 
-                $application->background()->create($backgroundData);
+                if ($backgroundData !== []) {
+                    $application->background()->create($backgroundData);
+                }
 
                 foreach ($documents as $document) {
                     DB::table('documentos_solicitud')->insert([
