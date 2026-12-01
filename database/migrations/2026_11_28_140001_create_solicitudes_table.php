@@ -21,10 +21,14 @@ return new class extends Migration
             $table->foreignId('modalidad_id')->constrained('modalidades')->restrictOnDelete();
             // NULL cuando la modalidad no requiere centro de práctica.
             $table->foreignId('supervisor_id')->nullable()->constrained('supervisores')->restrictOnDelete();
+            // Empresa asociada. Con supervisor, el código la copia del supervisor.
+            // NULL = sin empresa (clinica) o emprendimiento independiente.
+            $table->foreignId('centro_practica_id')->nullable()->constrained('centros_practica')->restrictOnDelete();
             $table->text('descripcion_funciones')->nullable();
             $table->date('fecha_inicio_practica');
             $table->date('fecha_termino_practica');
-            $table->unsignedSmallInteger('horas_comprometidas');
+            $table->unsignedSmallInteger('horas_comprometidas')->nullable()->comment('NULL = no aplica (clinica)');
+            $table->boolean('titulo_intermedio')->default(false)->comment('Solo Ingeniería desde 1.er año');
             $table->timestamps();
         });
     }

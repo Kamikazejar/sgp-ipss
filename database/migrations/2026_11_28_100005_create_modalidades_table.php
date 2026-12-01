@@ -14,9 +14,10 @@ return new class extends Migration
         // Nivel 0. Modalidades de práctica y lo que exige cada una.
         Schema::create('modalidades', function (Blueprint $table) {
             $table->id();
-            $table->string('codigo')->unique()->comment('convencional, convalidacion, clinica');
+            $table->string('codigo')->unique()->comment('clinica, convencional, convalidacion_experiencia, convalidacion_emprendimiento');
             $table->string('nombre');
-            $table->unsignedSmallInteger('horas_requeridas')->comment('360 en convencional');
+            $table->text('descripcion')->nullable()->comment('Requisitos que se muestran al estudiante al elegir');
+            $table->unsignedSmallInteger('horas_requeridas')->nullable()->comment('360 en convencional y convalidaciones; NULL = no aplica (clinica)');
             $table->boolean('requiere_centro')->default(false)->comment('Solo convencional');
             $table->boolean('requiere_funciones')->default(false)->comment('false en clinica');
             $table->boolean('requiere_seguro')->default(false)->comment('Solo convencional');

@@ -11,18 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Nivel 0. Periodos académicos (año + semestre).
+        // Nivel 0. Periodos académicos (año + trimestre, ej. T3-2026).
+        // La solicitud se asocia al periodo cuya ventana de inscripción incluye la fecha de envío.
         Schema::create('periodos_academicos', function (Blueprint $table) {
             $table->id();
             $table->unsignedSmallInteger('anio');
-            $table->unsignedTinyInteger('semestre');
+            $table->unsignedTinyInteger('trimestre')->comment('1, 2 o 3');
             $table->date('fecha_inicio');
             $table->date('fecha_fin');
+            $table->date('apertura_inscripcion');
             $table->date('cierre_inscripcion');
             $table->boolean('activo')->default(false)->comment('Periodo en curso');
             $table->timestamps();
 
-            $table->unique(['anio', 'semestre']);
+            $table->unique(['anio', 'trimestre']);
         });
     }
 

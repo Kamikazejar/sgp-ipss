@@ -15,7 +15,7 @@ beforeEach(function () {
     $this->usuario = Usuario::factory()->create();
     $this->usuario->roles()->attach(Rol::where('nombre', 'estudiante')->firstOrFail()->id);
 
-    $this->carrera = Carrera::where('codigo', '01')->firstOrFail();
+    $this->carrera = Carrera::where('nombre', 'Ingeniería en Informática')->firstOrFail();
 });
 
 function formularioPerfilValido(): Livewire\Features\SupportTesting\Testable
