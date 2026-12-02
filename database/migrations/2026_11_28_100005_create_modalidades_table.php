@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('nombre');
             $table->text('descripcion')->nullable()->comment('Requisitos que se muestran al estudiante al elegir');
             $table->unsignedSmallInteger('horas_requeridas')->nullable()->comment('360 en convencional y convalidaciones; NULL = no aplica (clinica)');
-            $table->boolean('requiere_centro')->default(false)->comment('Solo convencional');
+            $table->boolean('requiere_centro')->default(false)->comment('Empresa + supervisor obligatorios: convencional y convalidacion_experiencia');
             $table->boolean('requiere_funciones')->default(false)->comment('false en clinica');
             $table->boolean('requiere_seguro')->default(false)->comment('Solo convencional');
             $table->string('modalidad_taller')->comment('individual, grupal');

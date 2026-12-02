@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('codigo')->unique();
             $table->string('nombre');
             $table->boolean('activa')->default(true);
+            $table->boolean('otorga_titulo_intermedio')->default(false)
+                ->comment('true = sus estudiantes pueden titularse con un título técnico intermedio (ingenierías)');
             $table->timestamps();
         });
     }

@@ -18,8 +18,10 @@ return new class extends Migration
             $table->string('rut', 12);
             $table->string('nombre');
             $table->string('cargo');
+            $table->string('departamento')->comment('Departamento o área');
             $table->string('email');
             $table->string('telefono', 20);
+            $table->string('celular', 20)->nullable();
             // Un supervisor con historial no se borra: se desactiva.
             $table->boolean('activo')->default(true);
             $table->timestamps();

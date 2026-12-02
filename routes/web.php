@@ -1,5 +1,9 @@
+
 <?php
 
+use App\Http\Controllers\CoordinationPracticeController;
+use App\Http\Controllers\PracticeApplicationController;
+use App\Http\Controllers\PracticeTrackingController;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -37,8 +41,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 'title' => 'Panel del estudiante',
                 'description' => 'Gestiona tu inscripción, documentación y seguimiento de práctica profesional.',
             ])->name('student.dashboard');
+
+            // Inscripción de prácticas
+
+            Route::get('/practicas/nueva', [PracticeApplicationController::class, 'create'])
+                ->name('student.practices.create');
+
+            // Una sola ruta de envío: las reglas dependen de la modalidad (StoreSolicitudRequest).
+            Route::post('/practicas/{modalidad:codigo}', [PracticeApplicationController::class, 'store'])
+                ->name('student.practices.store');
+
+            // Seguimiento de solicitudes del estudiante
+
+            Route::get('/mis-solicitudes', [PracticeTrackingController::class, 'index'])
+                ->name('student.practices.index');
+
+            Route::get('/mis-solicitudes/{solicitud}', [PracticeTrackingController::class, 'show'])
+                ->whereNumber('solicitud')
+                ->name('student.practices.show');
+
+            Route::get('/mis-solicitudes/{solicitud}/documentos/{documento}', [PracticeTrackingController::class, 'download'])
+                ->whereNumber(['solicitud', 'documento'])
+                ->name('student.practices.documents.download');
         });
     });
+
+    // Panel de coordinación
 
     Route::view('/dashboard/coordinacion', 'dashboards.panel', [
         'title' => 'Panel de coordinación académica',
@@ -46,11 +74,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
     ])->middleware('can:access-coordinator-panel')
         ->name('coordinator.dashboard');
 
+    // Panel de dirección
+
     Route::view('/dashboard/direccion', 'dashboards.panel', [
         'title' => 'Panel de dirección de carrera',
         'description' => 'Gestiona la aprobación y resolución de las solicitudes de práctica profesional.',
     ])->middleware('can:access-director-panel')
         ->name('director.dashboard');
+
+    // Gestión de solicitudes de coordinación
+
+    Route::middleware('can:access-coordinator-panel')
+        ->prefix('coordinacion')
+        ->name('coordinator.')
+        ->group(function () {
+
+            Route::get('/solicitudes', [CoordinationPracticeController::class, 'index'])
+                ->name('practices.index');
+
+            Route::get('/solicitudes/{solicitud}', [CoordinationPracticeController::class, 'show'])
+                ->whereNumber('solicitud')
+                ->name('practices.show');
+
+            Route::get('/solicitudes/{solicitud}/documentos/{documento}', [CoordinationPracticeController::class, 'download'])
+                ->whereNumber(['solicitud', 'documento'])
+                ->name('practices.documents.download');
+
+        });
+
 });
 
 Route::view('profile', 'profile')

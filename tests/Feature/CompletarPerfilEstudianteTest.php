@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\Carrera;
+use App\Models\Comuna;
 use App\Models\Estudiante;
 use App\Models\Rol;
 use App\Models\Usuario;
 use App\Rules\RutChileno;
 use Database\Seeders\CarreraSeeder;
 use Database\Seeders\RoleSeeder;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Volt\Volt;
 
 beforeEach(function () {
@@ -16,14 +18,17 @@ beforeEach(function () {
     $this->usuario->roles()->attach(Rol::where('nombre', 'estudiante')->firstOrFail()->id);
 
     $this->carrera = Carrera::where('nombre', 'Ingeniería en Informática')->firstOrFail();
+    $this->comuna = Comuna::factory()->create(['nombre' => 'Santiago']);
 });
 
-function formularioPerfilValido(): Livewire\Features\SupportTesting\Testable
+function formularioPerfilValido(): Testable
 {
     return Volt::test('pages.estudiante.completar-perfil')
         ->set('rut', '12.345.678-5')
         ->set('carrera_id', (string) test()->carrera->id)
         ->set('telefono', '+56 9 1234 5678')
+        ->set('direccion', 'Calle Prueba 123')
+        ->set('comuna_id', (string) test()->comuna->id)
         ->set('anio_ingreso', '2023')
         ->set('trabaja_en_area', true);
 }
@@ -58,6 +63,8 @@ test('a student can complete the profile and then use the panel', function () {
         'carrera_id' => $this->carrera->id,
         'rut' => '12345678-5',
         'telefono' => '+56 9 1234 5678',
+        'direccion' => 'Calle Prueba 123',
+        'comuna_id' => $this->comuna->id,
         'anio_ingreso' => 2023,
         'trabaja_en_area' => true,
     ]);

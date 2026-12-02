@@ -24,6 +24,9 @@ return new class extends Migration
             // Empresa asociada. Con supervisor, el código la copia del supervisor.
             // NULL = sin empresa (clinica) o emprendimiento independiente.
             $table->foreignId('centro_practica_id')->nullable()->constrained('centros_practica')->restrictOnDelete();
+            $table->string('cargo')->nullable()->comment('Cargo del estudiante; NULL en clinica');
+            $table->string('horario')->nullable()->comment('Horario de trabajo; NULL en clinica');
+            $table->boolean('contrato_indefinido')->default(false)->comment('Solo convalidacion_experiencia; las fechas de práctica igual son obligatorias');
             $table->text('descripcion_funciones')->nullable();
             $table->date('fecha_inicio_practica');
             $table->date('fecha_termino_practica');

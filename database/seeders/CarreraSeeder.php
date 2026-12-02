@@ -10,6 +10,7 @@ class CarreraSeeder extends Seeder
     /**
      * Carreras del formulario oficial "Inscripción Proceso de Título" (T3-2026).
      * Los códigos son provisionales (orden del formulario) hasta tener los oficiales del IPSS.
+     * Las ingenierías otorgan título técnico intermedio; se puede corregir por carrera.
      */
     public function run(): void
     {
@@ -42,7 +43,11 @@ class CarreraSeeder extends Seeder
         foreach ($carreras as $indice => $nombre) {
             Carrera::updateOrCreate(
                 ['codigo' => str_pad((string) ($indice + 1), 2, '0', STR_PAD_LEFT)],
-                ['nombre' => $nombre, 'activa' => true]
+                [
+                    'nombre' => $nombre,
+                    'activa' => true,
+                    'otorga_titulo_intermedio' => str_starts_with($nombre, 'Ingeniería'),
+                ]
             );
         }
     }

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Modalidad extends Model
+{
+    public const CLINICA = 'clinica';
+
+    public const CONVENCIONAL = 'convencional';
+
+    public const EXPERIENCIA = 'convalidacion_experiencia';
+
+    public const EMPRENDIMIENTO = 'convalidacion_emprendimiento';
+
+    protected $table = 'modalidades';
+
+    protected $fillable = [
+        'codigo',
+        'nombre',
+        'descripcion',
+        'horas_requeridas',
+        'requiere_centro',
+        'requiere_funciones',
+        'requiere_seguro',
+        'modalidad_taller',
+        'activa',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'horas_requeridas' => 'integer',
+            'requiere_centro' => 'boolean',
+            'requiere_funciones' => 'boolean',
+            'requiere_seguro' => 'boolean',
+            'activa' => 'boolean',
+        ];
+    }
+
+    /**
+     * Documentos que exige la modalidad, en el orden en que se piden.
+     */
+    public function requisitos(): BelongsToMany
+    {
+        return $this->belongsToMany(TipoDocumento::class, 'modalidad_tipo_documento', 'modalidad_id', 'tipo_documento_id')
+            ->withPivot('obligatorio', 'grupo_alternativo', 'orden', 'instrucciones')
+            ->orderByPivot('orden')
+            ->orderBy('tipos_documentos.id');
+    }
+
+    public function solicitudes(): HasMany
+    {
+        return $this->hasMany(Solicitud::class, 'modalidad_id');
+    }
+
+    public function scopeActivas(Builder $query): Builder
+    {
+        return $query->where('activa', true);
+    }
+
+    public function esClinica(): bool
+    {
+        return $this->codigo === self::CLINICA;
+    }
+
+    public function esExperiencia(): bool
+    {
+        return $this->codigo === self::EXPERIENCIA;
+    }
+
+    public function esEmprendimiento(): bool
+    {
+        return $this->codigo === self::EMPRENDIMIENTO;
+    }
+}

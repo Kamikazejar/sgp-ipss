@@ -6,6 +6,7 @@ use Database\Factories\EstudianteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ficha académica del usuario que es estudiante (1 a 1 con usuarios).
@@ -23,6 +24,8 @@ class Estudiante extends Model
         'carrera_id',
         'rut',
         'telefono',
+        'direccion',
+        'comuna_id',
         'anio_ingreso',
         'trabaja_en_area',
     ];
@@ -43,5 +46,15 @@ class Estudiante extends Model
     public function carrera(): BelongsTo
     {
         return $this->belongsTo(Carrera::class, 'carrera_id');
+    }
+
+    public function comuna(): BelongsTo
+    {
+        return $this->belongsTo(Comuna::class, 'comuna_id');
+    }
+
+    public function solicitudes(): HasMany
+    {
+        return $this->hasMany(Solicitud::class, 'estudiante_id');
     }
 }

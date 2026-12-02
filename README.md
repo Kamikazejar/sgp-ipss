@@ -1,5 +1,10 @@
+
 # SGP-IPSS
 ### Sistema de Gestión de Práctica Profesional y Titulación
+
+**Instituto Profesional San Sebastián (IPSS)**
+
+**Avance 2 — Prototipo funcional**
 
 ## 1. Descripción del proyecto
 
@@ -7,78 +12,140 @@ SGP-IPSS es una plataforma web desarrollada en el contexto de la Clínica Tecnol
 
 El proyecto busca apoyar la gestión de los procesos relacionados con la práctica profesional y titulación, facilitando la administración de información y documentación mediante una plataforma centralizada.
 
-## 2. Tecnologías utilizadas
+El prototipo desarrollado para el Avance 2 (EA2) permite realizar inscripciones de práctica profesional, almacenar antecedentes y documentación, consultar solicitudes y facilitar su revisión por parte de coordinación académica.
 
-| Tecnología | Versión de referencia |
+## 2. Objetivo general
+
+Desarrollar una plataforma web que permita centralizar y digitalizar los procesos asociados a la práctica profesional y titulación, mejorando la organización de los antecedentes, la trazabilidad de las solicitudes y la gestión académica.
+
+## 3. Tecnologías utilizadas
+
+| Tecnología | Versión de referencia o función |
 |---|---|
 | PHP | 8.3.x |
 | Laravel | 13.x |
 | Composer | 2.x |
 | MySQL | 8.4 LTS |
+| SQLite | Base de datos para pruebas |
+| Laravel Breeze | Autenticación |
 | Livewire | Según composer.lock |
-| Node.js | 22 LTS |
+| Blade | Motor de plantillas |
+| Tailwind CSS | Estilos de interfaz |
+| CSS personalizado | Diseño institucional |
+| Vite | Compilación de recursos |
+| Node.js | 22.x, desde 22.12 |
 | NPM | Incluido con Node.js |
+| Pest | Pruebas automatizadas |
+| Xdebug | 3.5.3, utilizado para cobertura |
 | Git | 2.x |
+| GitHub | Repositorio colaborativo |
 | Visual Studio Code | Versión estable |
 
 Las versiones exactas de las dependencias del proyecto se encuentran registradas en `composer.lock` y `package-lock.json`.
 
-## 3. Programas necesarios y enlaces de descarga
+## 4. Arquitectura del sistema
+
+El proyecto utiliza una arquitectura basada en el patrón Modelo-Vista-Controlador (MVC) de Laravel.
+
+- Modelos: representan las entidades y relaciones de la base de datos.
+- Vistas: presentan las interfaces mediante Blade y Livewire.
+- Controladores: administran las solicitudes y la lógica de negocio.
+- Middleware y Gates: controlan la autenticación y autorización.
+- Migraciones: administran la estructura de la base de datos.
+- Seeders: inicializan los catálogos y datos de demostración.
+- Tests: verifican funcionalidades, validaciones y restricciones de seguridad.
+
+### Estructura principal
+
+```text
+app/
+    Http/Controllers/
+    Models/
+    Providers/
+    Livewire/
+
+database/
+    migrations/
+    seeders/
+
+resources/
+    views/
+
+public/
+    css/
+
+routes/
+
+tests/
+    Feature/
+    Unit/
+```
+
+### Controladores principales
+
+| Controlador | Responsabilidad |
+|---|---|
+| PracticeApplicationController | Inscripción, validación y almacenamiento de solicitudes |
+| PracticeTrackingController | Seguimiento y descarga de documentos del estudiante |
+| CoordinationPracticeController | Consulta, filtrado y revisión documental de coordinación |
+
+## 5. Programas necesarios y enlaces de descarga
 
 Antes de comenzar, cada integrante debe instalar los siguientes programas en su computador.
 
-### 3.1. Visual Studio Code
+### 5.1. Visual Studio Code
 
-Editor de código que utilizaremos para desarrollar el proyecto.
+Editor de código utilizado para desarrollar el proyecto.
 
 **Descarga:** https://code.visualstudio.com/Download
 
-### 3.2. Git para Windows
+### 5.2. Git para Windows
 
 Herramienta para administrar las versiones del código y trabajar colaborativamente mediante GitHub.
 
 **Descarga:** https://git-scm.com/install/win
 
-### 3.3. PHP 8.3
+### 5.3. PHP 8.3
 
 Lenguaje de programación utilizado por Laravel.
 
 **Descarga:** https://www.php.net/downloads.php?os=windows&version=8.3
 
-Seleccionar una versión Windows x64 de PHP 8.3.
+Seleccionar una versión Windows x64 de PHP 8.3 compatible con el proyecto.
 
-Es necesario habilitar las extensiones requeridas por Laravel, especialmente `pdo_mysql`.
+Es necesario habilitar las extensiones requeridas por Laravel, especialmente `pdo_mysql` y `pdo_sqlite`.
 
-### 3.4. Composer
+### 5.4. Composer
 
-Administrador de dependencias de PHP. Se utiliza para instalar Laravel y las bibliotecas necesarias para el funcionamiento del proyecto.
+Administrador de dependencias de PHP.
 
 **Descarga:** https://getcomposer.org/download/
 
-### 3.5. Node.js y NPM
+### 5.5. Node.js y NPM
 
 Herramientas necesarias para administrar y compilar los recursos del frontend.
 
 **Descarga:** https://nodejs.org/en/download/
 
-Se recomienda utilizar Node.js 22 LTS.
+El entorno de desarrollo utiliza Node.js 22.12 o una versión compatible posterior.
 
 NPM se instala junto con Node.js.
 
-### 3.6. MySQL Community Server 8.4
+### 5.6. MySQL Community Server 8.4
 
-Sistema gestor de bases de datos que utilizaremos para almacenar la información de SGP-IPSS.
+Sistema gestor de bases de datos utilizado para almacenar la información de SGP-IPSS.
 
 **Descarga:** https://dev.mysql.com/downloads/mysql/8.4.html?os=3
 
 Seleccionar:
+
 - Windows (x86, 64-bit).
 - MSI Installer.
 - MySQL Community Server 8.4 LTS.
 
 Durante la instalación se debe configurar la contraseña del usuario administrador `root`.
 
-### 3.7. MySQL Workbench
+### 5.7. MySQL Workbench
 
 Herramienta gráfica para administrar MySQL, crear bases de datos y ejecutar consultas SQL.
 
@@ -88,11 +155,21 @@ Seleccionar la versión correspondiente a Windows de 64 bits.
 
 MySQL Workbench es complementario: no reemplaza la instalación de MySQL Server.
 
-**Importante:** no es necesario instalar XAMPP para este proyecto. Si ya está instalado, evitar ejecutar simultáneamente su servicio MySQL y el servidor MySQL independiente utilizando el mismo puerto 3306.
+**Importante:** no es necesario instalar XAMPP. Si ya está instalado, evitar ejecutar simultáneamente su servicio MySQL y el servidor MySQL independiente utilizando el mismo puerto 3306.
 
-## 4. Requisitos previos
+### 5.8. Xdebug (opcional)
 
-Una vez instalados los programas, comprobar desde PowerShell que funcionan:
+Extensión PHP utilizada para medir la cobertura del código durante las pruebas automatizadas.
+
+**Descarga:** https://xdebug.org/download
+
+La versión descargada debe ser compatible con la versión de PHP, arquitectura, compilador y configuración Thread Safety de cada computador.
+
+Xdebug no es necesario para ejecutar normalmente la aplicación.
+
+## 6. Requisitos previos
+
+Comprobar desde PowerShell que los programas funcionan:
 
 ```powershell
 php -v
@@ -102,15 +179,30 @@ npm -v
 git --version
 ```
 
-Comprobar que PHP tenga habilitado PDO MySQL:
+Comprobar las extensiones PDO:
 
 ```powershell
-php -m | findstr /I "PDO mysql"
+php -m | Select-String "PDO|pdo_mysql|pdo_sqlite"
 ```
 
-Debe aparecer `PDO` y `pdo_mysql`.
+Se requiere `pdo_mysql` para la aplicación y `pdo_sqlite` para las pruebas automatizadas.
 
-## 5. Descargar el proyecto desde GitHub
+Los documentos se suben en PDF de hasta 10 MB y una solicitud puede llevar hasta 5 (emprendimiento, si se adjuntan ambos documentos alternativos). En el `php.ini` que usa `php artisan serve` (se ve con `php --ini`), ajustar y reiniciar el servidor:
+
+```ini
+upload_max_filesize = 12M
+post_max_size = 64M
+```
+
+- `upload_max_filesize` es el tope por archivo. Va 2 MB por encima del límite de la aplicación para que un PDF de 11 MB llegue a Laravel y el estudiante vea «no puede superar los 10 MB». Si PHP lo corta antes, solo puede decir «no se pudo cargar».
+- `post_max_size` es el tope del envío completo: 5 archivos × 12 MB + los campos de texto. Si se supera, PHP descarta todo el formulario.
+- Con los valores por defecto de PHP (2M / 8M), los archivos de más de 2 MB se rechazan antes de llegar a la aplicación.
+- Son topes, no reservas: PHP escribe cada archivo en una carpeta temporal del disco (no en memoria), así que subirlos no aumenta el consumo de `memory_limit`.
+- El formulario revisa formato y tamaño al elegir cada archivo, para no subir algo que el servidor rechazará.
+
+En producción, el servidor web también debe aceptar envíos de ese tamaño. Por ejemplo, en Nginx `client_max_body_size 64m;` (por defecto es 1 MB).
+
+## 7. Descargar el proyecto desde GitHub
 
 Repositorio oficial:
 
@@ -128,7 +220,13 @@ Ingresar a la carpeta:
 cd sgp-ipss
 ```
 
-## 6. Instalar las dependencias
+Seleccionar la rama que contiene el prototipo funcional de la EA2:
+
+```powershell
+git switch feature/inscripcion-practicas
+```
+
+## 8. Instalar las dependencias
 
 Instalar las dependencias de PHP:
 
@@ -142,9 +240,11 @@ Instalar las dependencias de JavaScript:
 npm ci
 ```
 
-## 7. Configurar el entorno
+Estos comandos permiten utilizar las versiones de dependencias registradas en los archivos de bloqueo del proyecto.
 
-Crear el archivo de configuración local:
+## 9. Configurar el entorno
+
+Para una instalación nueva, crear el archivo de configuración local:
 
 ```powershell
 Copy-Item .env.example .env
@@ -156,7 +256,9 @@ Generar la clave de aplicación:
 php artisan key:generate
 ```
 
-## 8. Configurar la base de datos MySQL
+No sobrescribir el archivo `.env` ni regenerar la clave de una instalación existente sin una razón justificada.
+
+## 10. Configurar la base de datos MySQL
 
 Cada integrante debe crear su propia base de datos local.
 
@@ -194,22 +296,31 @@ FLUSH PRIVILEGES;
 
 Reemplazar todas las apariciones de `CAMBIAR_POR_CLAVE_PROPIA` por una misma contraseña privada.
 
+Estas instrucciones corresponden a la configuración inicial de un entorno local. Si el usuario MySQL ya existe y funciona correctamente, no es necesario cambiar su contraseña.
+
 Posteriormente, abrir el archivo `.env` y configurar:
 
 ```ini
+APP_NAME=SGP-IPSS
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=sgp_ipss
 DB_USERNAME=sgp_user
 DB_PASSWORD=CLAVE_PROPIA
+
+MAIL_MAILER=log
 ```
 
 Cada integrante debe utilizar sus propias credenciales locales.
 
 **Importante:** el archivo `.env` no debe subirse a GitHub ni compartirse con otros integrantes.
 
-## 9. Crear las tablas de la base de datos
+## 11. Crear las tablas y catálogos
 
 Ejecutar:
 
@@ -220,12 +331,80 @@ php artisan config:clear
 Después:
 
 ```powershell
-php artisan migrate
+php artisan migrate --seed
 ```
 
-Este comando creará las tablas correspondientes a las migraciones existentes en el proyecto.
+Si la base de datos ya tenía tablas de una versión anterior del esquema, usar `php artisan migrate:fresh --seed` (borra todos los datos locales).
 
-## 10. Ejecutar la aplicación
+Este comando ejecuta las migraciones e inicializa los catálogos:
+
+- Roles de usuario (estudiante, coordinador, director).
+- Las 23 carreras del formulario institucional (códigos provisionales). Las ingenierías quedan marcadas con título técnico intermedio.
+- Las 16 regiones y 346 comunas de Chile.
+- Las 4 modalidades del formulario "Inscripción Proceso de Título", con sus requisitos documentales e instrucciones.
+- Los 5 estados de la solicitud.
+- El periodo T3-2026 (inscripción del 12-08-2026 al 25-09-2026).
+
+### Entidades principales
+
+| Tabla | Descripción |
+|---|---|
+| usuarios, roles, rol_usuario | Usuarios y sus roles |
+| carreras, responsables_carrera | Carreras y sus directores/coordinadores |
+| estudiantes | Datos académicos y domicilio del estudiante |
+| regiones, comunas | División político-administrativa |
+| periodos_academicos | Trimestres y su ventana de inscripción |
+| modalidades, tipos_documentos, modalidad_tipo_documento | Modalidades y documentos que exige cada una |
+| centros_practica, supervisores | Empresas y supervisores (se reutilizan por RUT) |
+| solicitudes | Solicitud de práctica (folio, fechas, cargo, título intermedio) |
+| documentos | PDF adjuntos (con hash SHA-256) |
+| historial_estados | Cambios de estado; el estado actual es el último registro |
+
+No ejecutar `migrate:fresh` ni `db:wipe` sobre una base de datos que contenga información que se necesite conservar.
+
+## 12. Crear datos de demostración
+
+### 12.1. Usuarios de coordinación y dirección
+
+Ejecutar:
+
+```powershell
+php artisan db:seed --class=DemoUserSeeder
+```
+
+El Seeder permite configurar las cuentas:
+
+- coordinacion.prueba@ipss.cl
+- direccion.prueba@ipss.cl
+
+Las contraseñas se configuran localmente y no se almacenan directamente en el código fuente.
+
+### 12.2. Estudiantes y solicitudes ficticias
+
+Ejecutar (después de 12.1):
+
+```powershell
+php artisan db:seed --class=DemoPracticeSeeder
+```
+
+Este Seeder genera seis estudiantes ficticios de Ingeniería en Informática, cada uno con una solicitud del T3-2026 y sus documentos PDF de demostración:
+
+| Estudiante | Modalidad | Estado |
+|---|---|---|
+| Estudiante Demo 01 | Práctica Convencional | Pendiente de validación |
+| Estudiante Demo 02 | Convalidación Experiencia Profesional | En revisión |
+| Estudiante Demo 03 | Convalidación por Emprendimiento | Requiere corrección |
+| Estudiante Demo 04 | Clínica Tecnológica | Aprobada |
+| Estudiante Demo 05 | Práctica Convencional | Aprobada |
+| Estudiante Demo 06 | Convalidación Experiencia Profesional | Rechazada |
+
+El Seeder está restringido al entorno local y omite los usuarios de demostración que ya existen.
+
+Las cuentas demo de coordinación y dirección quedan a cargo de Ingeniería en Informática, por lo que la coordinación demo ve estas solicitudes.
+
+Los cambios de estado de demostración quedan registrados en el historial a nombre de la cuenta de coordinación demo.
+
+## 13. Ejecutar la aplicación
 
 Compilar los recursos del frontend:
 
@@ -243,40 +422,284 @@ Abrir en el navegador:
 
 http://127.0.0.1:8000
 
-Para trabajar con recarga automática de recursos frontend, se puede ejecutar `npm run dev` en una segunda terminal.
+Para trabajar con recarga automática de recursos frontend, se puede ejecutar:
 
-## 11. Ejecutar pruebas
+```powershell
+npm run dev
+```
 
-Para ejecutar las pruebas automatizadas:
+Este último comando debe mantenerse activo en una segunda terminal durante el desarrollo.
+
+## 14. Perfiles de usuario
+
+### 14.1. Estudiante
+
+Funcionalidades implementadas:
+
+- Registro mediante dominio institucional estudiantil autorizado.
+- Completar perfil (RUT, carrera, teléfono, domicilio) antes de usar el panel.
+- Inicio y cierre de sesión.
+- Selección de modalidad e inscripción de práctica durante la ventana de inscripción del periodo.
+- Formulario según la modalidad, con los datos personales tomados del perfil.
+- Carga de los documentos PDF que exige cada modalidad.
+- Pregunta de título intermedio para las carreras que lo otorgan.
+- Consulta de solicitudes propias, su estado e historial.
+- Descarga de documentación propia.
+
+### 14.2. Coordinación académica
+
+Funcionalidades implementadas:
+
+- Acceso mediante autorización por rol.
+- Listado de las solicitudes de las carreras a su cargo (responsables_carrera).
+- Filtros por modalidad y estado.
+- Consulta del detalle, los documentos y el historial de estados.
+- Descarga de archivos PDF.
+
+La gestión de cambios de estado (revisión, corrección, aprobación) se encuentra pendiente.
+
+### 14.3. Dirección de carrera
+
+Funcionalidades implementadas:
+
+- Autenticación.
+- Autorización por rol.
+- Panel independiente.
+
+Los procesos de aprobación, rechazo y resolución de solicitudes quedan pendientes para la siguiente etapa.
+
+## 15. Modalidades de práctica profesional
+
+Las modalidades y sus documentos siguen el formulario institucional "Inscripción Proceso de Título":
+
+| Modalidad | Documentos (PDF) | Otros datos |
+|---|---|---|
+| Clínica Tecnológica (Taller de Integración) | Ficha de inscripción (sin firma del empleador) | Usa las fechas del periodo |
+| Taller de Integración + Práctica Convencional | Ficha firmada por el empleador | Empresa, supervisor y práctica (360 h) |
+| Taller de Integración + Convalidación Experiencia Profesional | Ficha · certificado de antigüedad **o** de cotizaciones · RTM firmado por el empleador | Empresa, jefatura y práctica; contrato indefinido |
+| Taller de Integración + Convalidación por Emprendimiento | Ficha · inicio de actividades SII · boletas/facturas **o** contrato · RTM firmado por el cliente | Empresa opcional, sin supervisor |
+
+Los requisitos de cada modalidad (documentos, alternativas e instrucciones) están en la tabla `modalidad_tipo_documento` y se cargan con `TipoDocumentoSeeder`.
+
+## 16. Estados de las solicitudes
+
+- Pendiente de validación (estado inicial al enviar).
+- En revisión.
+- Requiere corrección.
+- Aprobada (final).
+- Rechazada (final).
+
+El estado actual no es una columna de la solicitud: es el último registro de `historial_estados`.
+
+## 17. Reglas de negocio implementadas
+
+- Acceso a funcionalidades según el rol asignado.
+- Registro de estudiantes mediante el dominio autorizado y perfil obligatorio.
+- La solicitud se asocia al periodo cuya ventana de inscripción incluye la fecha de envío.
+- Validación de campos y documentos obligatorios según la modalidad.
+- Solo documentos PDF, de hasta 10 MB.
+- Validación de RUT (dígito verificador) de empresa y supervisor.
+- Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica.
+- Empresas y supervisores se reutilizan por RUT; los datos ya registrados no se sobrescriben.
+- Folio de solicitud con formato `AAAA-Tn-00000`.
+- Bloqueo de nuevas inscripciones cuando existe una solicitud en proceso (en cualquier periodo) o aprobada en el mismo periodo.
+- Una solicitud rechazada no bloquea; una aprobada de otro periodo tampoco (título intermedio y luego final).
+- Acceso del estudiante exclusivamente a sus propias solicitudes y del coordinador a las de sus carreras.
+- Verificación de pertenencia de los documentos a cada solicitud.
+
+## 18. Seguridad
+
+El sistema incorpora los siguientes mecanismos:
+
+- Contraseñas almacenadas mediante hashing.
+- Protección CSRF.
+- Autenticación de usuarios.
+- Autorización mediante roles, middleware y Gates.
+- Validaciones del lado del servidor.
+- Restricción de acceso a rutas protegidas.
+- Almacenamiento documental mediante el disco local de Laravel.
+- Verificación de propiedad de las solicitudes estudiantiles.
+- Descarga de documentos mediante rutas autorizadas.
+- Verificación de existencia de archivos.
+- Alcance del coordinador limitado a las carreras a su cargo.
+- Integridad de los documentos mediante hash SHA-256.
+
+Los documentos se almacenan con nombres internos únicos y se descargan utilizando el nombre original registrado.
+
+La autenticación actual corresponde a una implementación local. La utilización de un dominio institucional no constituye una verificación de identidad mediante Microsoft 365.
+
+El prototipo no debe utilizarse con información personal real ni desplegarse como sistema institucional de producción.
+
+## 19. Rutas principales
+
+| Ruta | Funcionalidad |
+|---|---|
+| /login | Inicio de sesión |
+| /register | Registro de estudiantes |
+| /dashboard | Acceso al panel según rol |
+| /dashboard/estudiante | Panel del estudiante |
+| /dashboard/coordinacion | Panel de coordinación |
+| /dashboard/direccion | Panel de dirección |
+| /practicas/nueva | Inscripción de práctica |
+| /mis-solicitudes | Seguimiento del estudiante |
+| /coordinacion/solicitudes | Gestión de solicitudes |
+| /profile | Perfil de usuario |
+
+Las rutas protegidas requieren autenticación y autorización según el perfil correspondiente.
+
+## 20. Ejecutar pruebas automatizadas
+
+El proyecto utiliza Pest para verificar funcionalidades, reglas de negocio y restricciones de seguridad.
+
+Ejecutar todas las pruebas:
 
 ```powershell
 php artisan test
 ```
 
-## 12. Trabajo colaborativo con GitHub
+Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando corresponde, evitando modificar los registros de MySQL del entorno de desarrollo.
 
-El repositorio utiliza GitHub para mantener el código fuente y coordinar el trabajo entre los integrantes.
+### Áreas evaluadas
+
+- Autenticación y registro.
+- Autorización por roles.
+- Catálogos de modalidades y estados.
+- Inscripción convencional.
+- Convalidación por experiencia profesional.
+- Convalidación por emprendimiento.
+- Inscripción en Clínica Tecnológica.
+- Validación y almacenamiento documental.
+- Restricción de solicitudes vigentes.
+- Seguimiento de solicitudes.
+- Privacidad de antecedentes estudiantiles.
+- Descarga autorizada de documentos.
+- Listado y filtros de coordinación.
+- Alcance de coordinación por carrera.
+- Título intermedio según la carrera.
+
+### Resultados obtenidos en la EA2
+
+Medición realizada el 29 de noviembre de 2026 mediante Pest y Xdebug 3.5.3.
+
+| Indicador | Resultado |
+|---|---:|
+| Pruebas ejecutadas | 150 |
+| Pruebas aprobadas | 150 |
+| Pruebas fallidas | 0 |
+| Aserciones verificadas | 493 |
+| Cobertura total reportada | 93,8 % |
+| Duración con cobertura | 41,52 segundos |
+
+### Cobertura de controladores principales
+
+| Componente | Cobertura |
+|---|---:|
+| PracticeApplicationController | 96 % |
+| PracticeTrackingController | 100 % |
+| CoordinationPracticeController | 100 % |
+| AppServiceProvider | 100 % |
+
+Los resultados superan el umbral del 60 % considerado para la evaluación de cobertura de la lógica de negocio.
+
+La cobertura corresponde a las líneas de código incluidas en la configuración de medición. No garantiza por sí sola la ausencia de defectos ni la validación completa de todos los requerimientos institucionales.
+
+## 21. Medición de cobertura
+
+Para medir la cobertura es necesario disponer de Xdebug o de otra extensión compatible.
+
+Comprobar la instalación:
+
+```powershell
+php -m | Select-String "xdebug|pcov"
+```
+
+Si se utiliza Xdebug, activar el modo de cobertura:
+
+```powershell
+$env:XDEBUG_MODE = "coverage"
+```
+
+Ejecutar:
+
+```powershell
+php artisan test --coverage
+```
+
+### Generar informe HTML
+
+```powershell
+.\vendor\bin\pest.bat --coverage --coverage-html storage/app/coverage
+```
+
+Abrir el informe:
+
+```powershell
+Start-Process "storage/app/coverage/index.html"
+```
+
+Desactivar el modo de cobertura:
+
+```powershell
+Remove-Item Env:XDEBUG_MODE
+```
+
+Los informes HTML generados localmente no deben incorporarse al repositorio de código fuente.
+
+## 22. Calidad del código
+
+El proyecto utiliza Laravel Pint para verificar la consistencia del formato del código PHP.
+
+Ejecutar la revisión sin modificar archivos:
+
+```powershell
+.\vendor\bin\pint.bat --test
+```
+
+También se recomienda verificar errores de espacios en los cambios pendientes:
+
+```powershell
+git diff --check
+```
+
+Las correcciones de formato deben revisarse y quedar respaldadas mediante commits descriptivos.
+
+## 23. Trabajo colaborativo con GitHub
 
 Repositorio:
 
 https://github.com/Kamikazejar/sgp-ipss
 
+### Ramas de trabajo
+
+| Rama | Propósito |
+|---|---|
+| main | Rama principal |
+| feature/perfiles-usuarios | Autenticación y perfiles |
+| feature/inscripcion-practicas | Desarrollo del prototipo funcional EA2 |
+| feature/migraciones_bbdd | Propuesta de ampliación del modelo de datos |
+
+La versión funcional de la EA2 se encuentra en la rama:
+
+`feature/inscripcion-practicas`
+
 ### Recomendaciones de trabajo
 
-- Evitar realizar modificaciones directamente en la rama `main`.
+- Evitar realizar modificaciones directamente en `main`.
 - Cada integrante debe trabajar en una rama independiente.
 - Actualizar el código antes de comenzar nuevas tareas.
 - Realizar commits descriptivos.
-- Revisar los cambios antes de integrarlos a la rama principal.
-- Utilizar Pull Requests para integrar las modificaciones.
+- Revisar los cambios antes de integrarlos.
+- Utilizar Pull Requests para revisar las modificaciones.
+- Ejecutar las pruebas antes y después de una integración.
+- Coordinar previamente los cambios que afecten la estructura de la base de datos.
 
 ### Crear una rama de trabajo
 
-Actualizar la rama principal:
+Para continuar el desarrollo desde el prototipo funcional EA2:
 
 ```powershell
-git switch main
-git pull origin main
+git switch feature/inscripcion-practicas
+git pull --ff-only origin feature/inscripcion-practicas
 ```
 
 Crear una rama para una nueva funcionalidad:
@@ -285,10 +708,17 @@ Crear una rama para una nueva funcionalidad:
 git switch -c feature/nombre-funcionalidad
 ```
 
-Guardar los cambios:
+Revisar los archivos modificados:
 
 ```powershell
-git add .
+git status --short
+git diff
+```
+
+Agregar únicamente los archivos correspondientes a la funcionalidad y realizar un commit:
+
+```powershell
+git add ruta-del-archivo
 git commit -m "feat: descripcion del cambio"
 ```
 
@@ -298,19 +728,56 @@ Subir la rama:
 git push -u origin feature/nombre-funcionalidad
 ```
 
-Posteriormente, crear un Pull Request en GitHub para revisar e integrar los cambios.
+Posteriormente, crear un Pull Request en GitHub hacia la rama de integración acordada por el equipo.
 
-## 13. Consideraciones importantes
+## 24. Funcionalidades pendientes para la EA3
+
+- Plantillas descargables (ficha, RTM) que coordinación pueda reemplazar.
+- Autenticación institucional mediante Microsoft 365.
+- Registro de observaciones.
+- Corrección de solicitudes observadas.
+- Gestión de transiciones de estado por coordinación y dirección.
+- Aprobación y rechazo por dirección de carrera.
+- Generación de documentación institucional.
+- Notificaciones (incluido el recordatorio del RTM).
+- Gestión de seguro escolar.
+- Conformación de grupos de Clínica Tecnológica.
+- Mantención de periodos académicos por coordinación.
+- Validación de reglas de negocio con el actor de interés.
+- Preparación del entorno de producción.
+- Desarrollo de las funcionalidades asociadas a titulación.
+
+La priorización definitiva deberá acordarse con el equipo y el actor de interés.
+
+## 25. Consideraciones importantes
 
 - No subir archivos `.env`.
 - No compartir contraseñas ni claves privadas.
 - No subir las carpetas `vendor` ni `node_modules`.
+- No subir documentos privados de los estudiantes.
+- No incorporar informes generados automáticamente al código fuente.
 - No ejecutar `composer update` o `npm update` sin coordinación del equipo.
-- Mantener actualizados los archivos `composer.lock` y `package-lock.json` cuando existan cambios justificados en las dependencias.
-- Las modificaciones de la estructura de la base de datos deben realizarse mediante migraciones de Laravel y compartirse en GitHub.
+- Mantener actualizados `composer.lock` y `package-lock.json` cuando existan cambios justificados en las dependencias.
+- Realizar las modificaciones de estructura mediante migraciones de Laravel.
+- Evitar la eliminación de datos locales mediante comandos destructivos.
+- Utilizar exclusivamente información ficticia durante las demostraciones.
+
+## 26. Alcance del Avance 2
+
+La EA2 presenta un prototipo funcional que permite ejecutar el proceso de inscripción de práctica profesional en sus cuatro modalidades, almacenar antecedentes y documentos, consultar solicitudes y realizar su revisión documental preliminar.
+
+Las funcionalidades implementadas fueron sometidas a pruebas automatizadas, obteniendo 150 pruebas aprobadas y una cobertura total reportada del 93,8 %.
+
+La ampliación e integración del modelo de datos, los procesos completos de aprobación y las funcionalidades de titulación se contemplan para etapas posteriores.
+
+Los datos generados para demostración son ficticios y no poseen validez institucional ni legal.
 
 ---
 
 **Proyecto académico — Clínica Tecnológica IPSS**
 
-Repositorio de desarrollo: GitHub / Kamikazejar / sgp-ipss
+**Estado:** Avance 2 — Prototipo funcional
+
+**Año:** 2026
+
+**Repositorio de desarrollo:** GitHub / Kamikazejar / sgp-ipss

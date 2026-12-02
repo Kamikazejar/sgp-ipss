@@ -5,12 +5,12 @@ namespace App\Models;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-
 
 #[Fillable([
     'microsoft_id',
@@ -49,6 +49,18 @@ class Usuario extends Authenticatable
         ];
     }
 
+    /**
+     * Nombre y apellidos, como se muestra en solicitudes y listados.
+     */
+    protected function nombreCompleto(): Attribute
+    {
+        return Attribute::get(fn () => trim(implode(' ', array_filter([
+            $this->nombre,
+            $this->apellido_paterno,
+            $this->apellido_materno,
+        ]))));
+    }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Rol::class, 'rol_usuario', 'usuario_id', 'rol_id')
@@ -68,5 +80,14 @@ class Usuario extends Authenticatable
     public function estudiante(): HasOne
     {
         return $this->hasOne(Estudiante::class, 'usuario_id');
+    }
+
+    /**
+     * Carreras de las que el usuario es director o coordinador (responsables_carrera).
+     */
+    public function carrerasACargo(): BelongsToMany
+    {
+        return $this->belongsToMany(Carrera::class, 'responsables_carrera', 'usuario_id', 'carrera_id')
+            ->withPivot('cargo');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Carrera;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Database\Seeder;
@@ -41,7 +42,11 @@ class DemoUserSeeder extends Seeder
             ],
         ];
 
-        DB::transaction(function () use ($users, $password) {
+        // Las cuentas demo quedan a cargo de esta carrera (responsables_carrera):
+        // el coordinador solo ve las solicitudes de sus carreras.
+        $carrera = Carrera::where('nombre', 'Ingeniería en Informática')->firstOrFail();
+
+        DB::transaction(function () use ($users, $password, $carrera) {
             foreach ($users as $data) {
                 $rol = Rol::where('nombre', $data['rol'])
                     ->firstOrFail();
@@ -56,6 +61,10 @@ class DemoUserSeeder extends Seeder
 
                 $usuario->roles()->syncWithoutDetaching([
                     $rol->id,
+                ]);
+
+                $usuario->carrerasACargo()->syncWithoutDetaching([
+                    $carrera->id => ['cargo' => $data['rol']],
                 ]);
             }
         });

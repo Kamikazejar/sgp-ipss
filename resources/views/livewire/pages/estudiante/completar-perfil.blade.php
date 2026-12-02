@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Carrera;
+use App\Models\Region;
 use App\Models\Estudiante;
 use App\Rules\RutChileno;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,8 @@ new #[Layout('layouts.app')] class extends Component
     public string $rut = '';
     public string $carrera_id = '';
     public string $telefono = '';
+    public string $direccion = '';
+    public string $comuna_id = '';
     public string $anio_ingreso = '';
     public bool $trabaja_en_area = false;
 
@@ -30,6 +33,7 @@ new #[Layout('layouts.app')] class extends Component
     {
         return [
             'carreras' => Carrera::where('activa', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'regiones' => Region::with(['comunas' => fn ($query) => $query->orderBy('nombre')])->orderBy('id')->get(),
         ];
     }
 
@@ -44,12 +48,15 @@ new #[Layout('layouts.app')] class extends Component
             'rut' => ['required', 'string', 'max:12', new RutChileno, Rule::unique('estudiantes', 'rut')],
             'carrera_id' => ['required', 'integer', Rule::exists('carreras', 'id')->where('activa', true)],
             'telefono' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,19}$/'],
+            'direccion' => ['required', 'string', 'max:255'],
+            'comuna_id' => ['required', 'integer', Rule::exists('comunas', 'id')],
             'anio_ingreso' => ['required', 'integer', 'min:1990', 'max:'.now()->year],
             'trabaja_en_area' => ['boolean'],
         ], [
             'required' => 'Debes completar el campo :attribute.',
             'rut.unique' => 'Este RUT ya está registrado por otro estudiante.',
             'carrera_id.exists' => 'Selecciona una carrera de la lista.',
+            'comuna_id.exists' => 'Selecciona una comuna de la lista.',
             'telefono.regex' => 'Ingresa solo números (puedes anteponer +56), entre 8 y 19 dígitos.',
             'anio_ingreso.integer' => 'El año de ingreso debe ser un número.',
             'anio_ingreso.min' => 'El año de ingreso no puede ser anterior a :min.',
@@ -58,6 +65,8 @@ new #[Layout('layouts.app')] class extends Component
             'rut' => 'RUT',
             'carrera_id' => 'carrera',
             'telefono' => 'teléfono',
+            'direccion' => 'dirección',
+            'comuna_id' => 'comuna',
             'anio_ingreso' => 'año de ingreso',
         ]);
 
@@ -113,6 +122,29 @@ new #[Layout('layouts.app')] class extends Component
                     <x-input-label for="telefono" value="Teléfono" />
                     <x-text-input wire:model="telefono" id="telefono" class="block mt-1 w-full" type="tel" placeholder="+56 9 1234 5678" required />
                     <x-input-error :messages="$errors->get('telefono')" class="mt-2" />
+                </div>
+
+                <!-- Domicilio -->
+                <div class="mt-4">
+                    <x-input-label for="direccion" value="Dirección (domicilio)" />
+                    <x-text-input wire:model="direccion" id="direccion" class="block mt-1 w-full" type="text" placeholder="Calle, número, depto." required />
+                    <x-input-error :messages="$errors->get('direccion')" class="mt-2" />
+                </div>
+
+                <div class="mt-4">
+                    <x-input-label for="comuna_id" value="Comuna" />
+                    <select wire:model="comuna_id" id="comuna_id" required
+                            class="block mt-1 w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-sm">
+                        <option value="">Selecciona tu comuna</option>
+                        @foreach ($regiones as $region)
+                            <optgroup label="{{ $region->nombre }}">
+                                @foreach ($region->comunas as $comuna)
+                                    <option value="{{ $comuna->id }}">{{ $comuna->nombre }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    <x-input-error :messages="$errors->get('comuna_id')" class="mt-2" />
                 </div>
 
                 <!-- Trabaja en el área -->
