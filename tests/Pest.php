@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Carrera;
-use App\Models\Comuna;
+use App\Models\CentroPractica;
 use App\Models\Documento;
 use App\Models\Estado;
 use App\Models\Estudiante;
@@ -10,6 +10,7 @@ use App\Models\Modalidad;
 use App\Models\PeriodoAcademico;
 use App\Models\Rol;
 use App\Models\Solicitud;
+use App\Models\Supervisor;
 use App\Models\TipoDocumento;
 use App\Models\Usuario;
 use Database\Seeders\CarreraSeeder;
@@ -38,8 +39,8 @@ pest()->extend(TestCase::class)
 | Helpers de solicitudes de práctica
 |--------------------------------------------------------------------------
 |
-| Se usan en tests/Feature/Solicitudes. Las comunas se crean con factories
-| (no se siembran las 346 en cada prueba).
+| Se usan en tests/Feature/Solicitudes. Las comunas (del estudiante) se crean
+| con factories: no se siembran las 346 en cada prueba.
 |
 */
 
@@ -107,11 +108,6 @@ function datosEmpresa(): array
     return [
         'empresa_razon_social' => 'Empresa Tecnológica SpA',
         'empresa_rut' => '76.123.456-0',
-        'empresa_giro' => 'Desarrollo de software',
-        'empresa_direccion' => 'Avenida Prueba 456',
-        'empresa_comuna_id' => Comuna::factory()->create()->id,
-        'empresa_telefono' => '+56 2 2000 0000',
-        'empresa_email' => 'contacto@empresa.cl',
     ];
 }
 
@@ -120,11 +116,34 @@ function datosSupervisor(): array
     return [
         'supervisor_nombre' => 'Supervisora de Prueba',
         'supervisor_rut' => '11.111.111-1',
-        'supervisor_cargo' => 'Jefa de Informática',
-        'supervisor_departamento' => 'Tecnologías de la Información',
         'supervisor_telefono' => '+56 9 0000 0001',
         'supervisor_email' => 'supervisora@empresa.cl',
     ];
+}
+
+/** Empresa ya registrada en la BD (con los mismos datos que datosEmpresa()). */
+function empresaRegistrada(array $atributos = []): CentroPractica
+{
+    return CentroPractica::create([
+        'rut_empresa' => '76123456-0',
+        'razon_social' => 'Empresa Tecnológica SpA',
+        'activo' => true,
+        ...$atributos,
+    ]);
+}
+
+/** Supervisor ya registrado en la empresa indicada (con los datos de datosSupervisor()). */
+function supervisorRegistrado(CentroPractica $centro, array $atributos = []): Supervisor
+{
+    return Supervisor::create([
+        'centro_practica_id' => $centro->id,
+        'rut' => '11111111-1',
+        'nombre' => 'Supervisora de Prueba',
+        'email' => 'supervisora@empresa.cl',
+        'telefono' => '+56 9 0000 0001',
+        'activo' => true,
+        ...$atributos,
+    ]);
 }
 
 function datosPractica(): array

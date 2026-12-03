@@ -592,3 +592,27 @@ a.sgp-card:focus-visible {
         grid-template-columns: 1fr;
     }
 }
+
+/* Avisos del autocompletado por RUT (formulario de inscripción) */
+.sgp-aviso-rut {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.sgp-aviso-rut.informacion {
+    color: var(--sgp-navy);
+}
+
+.sgp-aviso-rut.advertencia {
+    padding: 6px 10px;
+    color: #805500;
+    background-color: #fff7df;
+    border-left: 3px solid #d49b18;
+    border-radius: 4px;
+}
+
+/* Alpine: oculta los elementos con x-show hasta que Alpine se inicializa (evita que parpadeen). */
+[x-cloak] {
+    display: none !important;
+}

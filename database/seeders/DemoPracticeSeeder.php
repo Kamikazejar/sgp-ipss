@@ -100,7 +100,7 @@ class DemoPracticeSeeder extends Seeder
                         $estudiante,
                         $modalidad,
                         $periodo,
-                        $this->datos($modalidad, $comuna, $numero),
+                        $this->datos($modalidad),
                         $this->archivos($modalidad),
                     );
 
@@ -116,7 +116,7 @@ class DemoPracticeSeeder extends Seeder
         }
     }
 
-    private function datos(Modalidad $modalidad, Comuna $comuna, string $numero): array
+    private function datos(Modalidad $modalidad): array
     {
         $datos = [
             'titulo_intermedio' => false,
@@ -132,15 +132,8 @@ class DemoPracticeSeeder extends Seeder
             $datos += [
                 'empresa_rut' => '76123456-0',
                 'empresa_razon_social' => 'Empresa Demo SpA',
-                'empresa_giro' => 'Servicios informáticos',
-                'empresa_direccion' => 'Avenida Demostración 100',
-                'empresa_comuna_id' => $comuna->id,
-                'empresa_telefono' => '+56 2 2000 0000',
-                'empresa_email' => 'contacto@empresa-demo.cl',
                 'supervisor_rut' => '11111111-1',
                 'supervisor_nombre' => 'Supervisora Demo',
-                'supervisor_cargo' => 'Jefa de Informática',
-                'supervisor_departamento' => 'Tecnología',
                 'supervisor_telefono' => '+56 9 0000 0001',
                 'supervisor_email' => 'supervisora@empresa-demo.cl',
             ];

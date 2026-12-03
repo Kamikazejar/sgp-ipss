@@ -3,6 +3,7 @@
 
 use App\Http\Controllers\CoordinationPracticeController;
 use App\Http\Controllers\PracticeApplicationController;
+use App\Http\Controllers\PracticeLookupController;
 use App\Http\Controllers\PracticeTrackingController;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             Route::get('/practicas/nueva', [PracticeApplicationController::class, 'create'])
                 ->name('student.practices.create');
+
+            // Autocompletado por RUT (empresa y supervisor): 30 consultas por minuto por estudiante,
+            // sumando ambas. El prefijo le da un contador propio (sin él, lo compartiría con
+            // las demás rutas con throttle, como la verificación de correo).
+            Route::middleware('throttle:30,1,consulta-rut')->controller(PracticeLookupController::class)->group(function () {
+                Route::get('/practicas/consulta/empresa', 'empresa')->name('student.practices.lookup.company');
+                Route::get('/practicas/consulta/supervisor', 'supervisor')->name('student.practices.lookup.supervisor');
+            });
 
             // Una sola ruta de envío: las reglas dependen de la modalidad (StoreSolicitudRequest).
             Route::post('/practicas/{modalidad:codigo}', [PracticeApplicationController::class, 'store'])

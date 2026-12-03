@@ -16,12 +16,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('centro_practica_id')->constrained('centros_practica')->restrictOnDelete();
             $table->string('rut', 12);
+            // Solo los datos de contacto: cargo y área vienen en la ficha de inscripción en PDF.
             $table->string('nombre');
-            $table->string('cargo');
-            $table->string('departamento')->comment('Departamento o área');
             $table->string('email');
             $table->string('telefono', 20);
-            $table->string('celular', 20)->nullable();
             // Un supervisor con historial no se borra: se desactiva.
             $table->boolean('activo')->default(true);
             $table->timestamps();

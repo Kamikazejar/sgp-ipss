@@ -6,7 +6,6 @@ use App\Actions\RegistrarSolicitud;
 use App\Http\Requests\StoreSolicitudRequest;
 use App\Models\Modalidad;
 use App\Models\PeriodoAcademico;
-use App\Models\Region;
 use App\Models\Solicitud;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -42,9 +41,6 @@ class PracticeApplicationController extends Controller
             'modalidades' => $modalidades,
             'seleccionada' => $seleccionada,
             'solicitudVigente' => $solicitudVigente,
-            'regiones' => $seleccionada
-                ? Region::with(['comunas' => fn ($query) => $query->orderBy('nombre')])->orderBy('id')->get()
-                : collect(),
         ]);
     }
 

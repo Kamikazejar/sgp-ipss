@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CentroPractica extends Model
@@ -13,11 +12,6 @@ class CentroPractica extends Model
     protected $fillable = [
         'rut_empresa',
         'razon_social',
-        'giro',
-        'direccion',
-        'comuna_id',
-        'telefono',
-        'email',
         'activo',
     ];
 
@@ -26,11 +20,6 @@ class CentroPractica extends Model
         return [
             'activo' => 'boolean',
         ];
-    }
-
-    public function comuna(): BelongsTo
-    {
-        return $this->belongsTo(Comuna::class, 'comuna_id');
     }
 
     public function supervisores(): HasMany

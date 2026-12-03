@@ -14,11 +14,8 @@ class Supervisor extends Model
         'centro_practica_id',
         'rut',
         'nombre',
-        'cargo',
-        'departamento',
         'email',
         'telefono',
-        'celular',
         'activo',
     ];
 

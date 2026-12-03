@@ -11,24 +11,18 @@
     $pideEmpresa = $modalidad->requiere_centro || $modalidad->esEmprendimiento();
     $empresaOpcional = $modalidad->esEmprendimiento();
 
+    // El RUT va primero: al escribirlo se cargan los datos si la empresa o el supervisor ya están registrados.
+    // Solo se piden los datos que identifican a la empresa y al contacto: el resto viene en la ficha en PDF.
     $camposEmpresa = [
-        ['empresa_razon_social', $empresaOpcional ? 'Razón social del emprendimiento' : 'Razón social de la empresa', 'text'],
         ['empresa_rut', 'RUT de la empresa', 'text'],
-        ['empresa_giro', 'Giro o actividad económica', 'text'],
-        ['empresa_direccion', 'Dirección', 'text'],
-        ['empresa_comuna_id', 'Comuna', 'comuna'],
-        ['empresa_telefono', 'Teléfono', 'tel'],
-        ['empresa_email', 'Correo electrónico de la empresa', 'email'],
+        ['empresa_razon_social', $empresaOpcional ? 'Razón social del emprendimiento' : 'Razón social de la empresa', 'text'],
     ];
 
     $camposSupervisor = [
-        ['supervisor_nombre', 'Nombre completo', 'text', true],
-        ['supervisor_rut', 'RUT', 'text', true],
-        ['supervisor_cargo', 'Cargo', 'text', true],
-        ['supervisor_departamento', 'Departamento o área', 'text', true],
-        ['supervisor_telefono', 'Teléfono', 'tel', true],
-        ['supervisor_celular', 'Celular (opcional)', 'tel', false],
-        ['supervisor_email', 'Correo electrónico', 'email', true],
+        ['supervisor_rut', 'RUT', 'text'],
+        ['supervisor_nombre', 'Nombre completo', 'text'],
+        ['supervisor_telefono', 'Teléfono', 'tel'],
+        ['supervisor_email', 'Correo electrónico', 'email'],
     ];
 
     // Numeración de secciones: se salta las que no aplican a la modalidad.
@@ -44,10 +38,180 @@
 
     <p class="mb-6 text-sm text-gray-600">{{ $modalidad->descripcion }}</p>
 
+    <script>
+        /*
+         * Autocompletado por RUT. Si la empresa (o el supervisor, dentro de esa empresa) ya está
+         * registrada, se cargan sus datos. El estudiante puede corregirlos, salvo el RUT; al enviar,
+         * RegistrarSolicitud los actualiza y deja el valor anterior en la bitácora.
+         *
+         * La búsqueda parte sola cuando el estudiante deja de escribir un RUT válido (sin Tab ni clic).
+         * El aviso de dígito verificador incorrecto espera a que el RUT esté completo (con guion y
+         * dígito verificador) o a que salga del campo, para no aparecer mientras aún escribe.
+         */
+        window.inscripcionPractica = function (config) {
+            const valor = (id) => (document.getElementById(id)?.value ?? '').trim();
+
+            // Sigue escribiendo si el campo tiene el foco y no se disparó al salir (change).
+            const escribiendo = (id, alSalir) => ! alSalir && document.activeElement?.id === id;
+            const pareceCompleto = (rut) => /-[0-9kK]$/.test(rut);
+
+            // Misma regla que App\Rules\RutChileno (módulo 11, cuerpo de 7 u 8 dígitos).
+            const rutValido = (rut) => {
+                const limpio = rut.replace(/[^0-9kK]/g, '').toUpperCase();
+                const cuerpo = limpio.slice(0, -1);
+
+                if (! /^\d{7,8}$/.test(cuerpo)) return false;
+
+                let suma = 0;
+                let multiplicador = 2;
+
+                for (let i = cuerpo.length - 1; i >= 0; i--) {
+                    suma += Number(cuerpo[i]) * multiplicador;
+                    multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
+                }
+
+                const resto = 11 - (suma % 11);
+
+                return limpio.slice(-1) === (resto === 11 ? '0' : resto === 10 ? 'K' : String(resto));
+            };
+
+            const textos = {
+                empresa: {
+                    registrado: 'Esta empresa ya está registrada: cargamos su razón social. Revisa que esté al día.',
+                    inactivo: 'Esta empresa estaba marcada como inactiva y su razón social podría estar desactualizada. Revísala antes de enviar.',
+                    nuevo: 'Esta empresa no está registrada. Escribe su razón social: quedará registrada al enviar la solicitud.',
+                },
+                supervisor: {
+                    registrado: 'Esta persona ya está registrada en esta empresa: cargamos sus datos. Revisa que estén al día y corrige lo que haya cambiado.',
+                    inactivo: 'Esta persona estaba marcada como inactiva en esta empresa y sus datos podrían estar desactualizados. Revísalos y corrígelos antes de enviar.',
+                    nuevo: 'Esta persona no está registrada en esta empresa. Completa sus datos: quedará registrada al enviar la solicitud.',
+                },
+            };
+
+            return {
+                tieneEmpresa: config.tieneEmpresa,
+                avisos: { empresa: null, supervisor: null },
+                consultas: { empresa: null, supervisor: null },
+                rellenados: { empresa: [], supervisor: [] },
+                empresaLista: false,
+
+                // El supervisor se busca dentro de la empresa: su sección aparece cuando la empresa
+                // tiene RUT válido y razón social. Una vez que aparece, se queda (no parpadea si
+                // después el estudiante corrige el RUT de la empresa).
+                revisarEmpresa() {
+                    if (! this.empresaLista) {
+                        this.empresaLista = rutValido(valor('empresa_rut')) && valor('empresa_razon_social') !== '';
+                    }
+                },
+
+                // alSalir: true cuando se dispara al salir del campo (change).
+                buscarEmpresa(alSalir = false) {
+                    const rut = valor('empresa_rut');
+
+                    this.revisarEmpresa();
+
+                    if (rut && ! rutValido(rut)) {
+                        if (escribiendo('empresa_rut', alSalir) && ! pareceCompleto(rut)) {
+                            this.avisar('empresa', null); // Aún lo está escribiendo.
+                        } else {
+                            this.avisar('empresa', 'advertencia', 'El RUT de la empresa no es válido: el dígito después del guion no corresponde. Revisa que esté bien escrito.');
+                        }
+                    } else {
+                        this.buscar('empresa', config.urlEmpresa, { rut });
+                    }
+
+                    // Con otra empresa, el supervisor se vuelve a buscar dentro de ella.
+                    if (valor('supervisor_rut')) this.buscarSupervisor();
+                },
+
+                buscarSupervisor(alSalir = false) {
+                    const empresa = valor('empresa_rut');
+                    const rut = valor('supervisor_rut');
+
+                    if (rut && ! rutValido(rut)) {
+                        if (escribiendo('supervisor_rut', alSalir) && ! pareceCompleto(rut)) {
+                            this.avisar('supervisor', null);
+                        } else {
+                            this.avisar('supervisor', 'advertencia', 'El RUT no es válido: el dígito después del guion no corresponde. Revisa que esté bien escrito.');
+                        }
+                    } else if (empresa && rutValido(empresa)) {
+                        this.buscar('supervisor', config.urlSupervisor, { empresa_rut: empresa, rut });
+                    } else {
+                        this.avisar('supervisor', null);
+                    }
+                },
+
+                avisar(tipo, clase, texto = '') {
+                    this.consultas[tipo] = null; // Descarta respuestas de consultas anteriores.
+                    this.avisos[tipo] = clase ? { clase, texto } : null;
+                },
+
+                async buscar(tipo, url, parametros) {
+                    const consulta = new URLSearchParams(parametros).toString();
+
+                    // Mismo RUT que la última búsqueda (por ejemplo, al salir del campo después de
+                    // escribirlo): no se consulta de nuevo.
+                    if (this.consultas[tipo] === consulta) return;
+
+                    this.avisar(tipo, null);
+
+                    if (Object.values(parametros).some((rut) => ! rut)) return;
+
+                    this.consultas[tipo] = consulta;
+
+                    let datos = null;
+
+                    try {
+                        const respuesta = await fetch(url + '?' + consulta, { headers: { Accept: 'application/json' } });
+                        datos = respuesta.ok ? await respuesta.json() : null;
+                    } catch (error) {
+                        // Sin conexión o sin respuesta: el estudiante completa los datos a mano.
+                    }
+
+                    // Si el RUT cambió mientras se consultaba, esta respuesta ya no sirve.
+                    if (this.consultas[tipo] !== consulta) return;
+
+                    // Falló la consulta (sin conexión, límite por minuto): se puede reintentar.
+                    if (! datos) {
+                        this.consultas[tipo] = null;
+
+                        return;
+                    }
+
+                    if (! datos.encontrado) {
+                        // Borra solo lo que cargó una búsqueda anterior, no lo que escribió el estudiante.
+                        this.rellenados[tipo].forEach((campo) => document.getElementById(campo).value = '');
+                        this.rellenados[tipo] = [];
+                        this.avisos[tipo] = { clase: 'informacion', texto: textos[tipo].nuevo };
+
+                        return;
+                    }
+
+                    for (const [campo, dato] of Object.entries(datos.campos)) {
+                        const elemento = document.getElementById(campo);
+
+                        if (elemento) elemento.value = dato ?? '';
+                    }
+
+                    this.rellenados[tipo] = Object.keys(datos.campos).filter((campo) => document.getElementById(campo));
+                    this.revisarEmpresa(); // Con la razón social cargada, ya se puede ingresar al supervisor.
+                    this.avisos[tipo] = datos.activo
+                        ? { clase: 'informacion', texto: textos[tipo].registrado }
+                        : { clase: 'advertencia', texto: textos[tipo].inactivo };
+                },
+            };
+        };
+    </script>
+
     <form method="POST"
           action="{{ route('student.practices.store', $modalidad->codigo) }}"
           enctype="multipart/form-data"
-          x-data="{ tieneEmpresa: @js((bool) old('tiene_empresa', false)) }">
+          x-data="inscripcionPractica({
+              tieneEmpresa: @js((bool) old('tiene_empresa', false)),
+              urlEmpresa: @js(route('student.practices.lookup.company')),
+              urlSupervisor: @js(route('student.practices.lookup.supervisor')),
+          })"
+          x-init="revisarEmpresa()">
 
         @csrf
 
@@ -115,31 +279,29 @@
                 <div class="grid grid-cols-1 gap-5 md:grid-cols-2"
                      @if ($empresaOpcional) x-show="tieneEmpresa" @endif>
 
+                    <p class="text-sm text-gray-600 md:col-span-2">
+                        Escribe primero el RUT: si la empresa ya está registrada, cargaremos su razón social apenas termines de escribirlo.
+                    </p>
+
                     @foreach ($camposEmpresa as [$nombre, $etiqueta, $tipo])
                         <div>
                             <label for="{{ $nombre }}" class="mb-2 block text-sm font-medium text-gray-700">
                                 {{ $etiqueta }} <span class="text-red-600">*</span>
                             </label>
 
-                            @if ($tipo === 'comuna')
-                                <select id="{{ $nombre }}" name="{{ $nombre }}"
-                                        @if ($empresaOpcional) :required="tieneEmpresa" :disabled="!tieneEmpresa" @else required @endif
-                                        class="w-full rounded-md border-gray-300 bg-white text-gray-900">
-                                    <option value="">Selecciona la comuna</option>
-                                    @foreach ($regiones as $region)
-                                        <optgroup label="{{ $region->nombre }}">
-                                            @foreach ($region->comunas as $comuna)
-                                                <option value="{{ $comuna->id }}" @selected((string) old($nombre) === (string) $comuna->id)>
-                                                    {{ $comuna->nombre }}
-                                                </option>
-                                            @endforeach
-                                        </optgroup>
-                                    @endforeach
-                                </select>
-                            @else
-                                <input id="{{ $nombre }}" type="{{ $tipo }}" name="{{ $nombre }}" value="{{ old($nombre) }}"
-                                       @if ($empresaOpcional) :required="tieneEmpresa" :disabled="!tieneEmpresa" @else required @endif
-                                       class="w-full rounded-md border-gray-300 bg-white text-gray-900">
+                            <input id="{{ $nombre }}" type="{{ $tipo }}" name="{{ $nombre }}" value="{{ old($nombre) }}"
+                                   @if ($empresaOpcional) :required="tieneEmpresa" :disabled="!tieneEmpresa" @else required @endif
+                                   @if ($nombre === 'empresa_rut')
+                                       x-on:input.debounce.400ms="buscarEmpresa()" x-on:change="buscarEmpresa(true)"
+                                       autocomplete="off" placeholder="12.345.678-5"
+                                   @else
+                                       x-on:input="revisarEmpresa()"
+                                   @endif
+                                   class="w-full rounded-md border-gray-300 bg-white text-gray-900">
+
+                            @if ($nombre === 'empresa_rut')
+                                <p x-show="avisos.empresa" x-text="avisos.empresa?.texto" :class="avisos.empresa?.clase"
+                                   class="sgp-aviso-rut" aria-live="polite"></p>
                             @endif
 
                             @error($nombre)
@@ -159,17 +321,36 @@
                     {{ $numeros[$seccion++] }}. {{ $modalidad->esExperiencia() ? 'Jefatura directa' : 'Supervisor de práctica' }}
                 </h3>
 
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    @foreach ($camposSupervisor as [$nombre, $etiqueta, $tipo, $obligatorio])
+                {{-- Se muestra cuando la empresa tiene RUT y razón social: el supervisor se busca dentro de ella.
+                     Mientras está oculta, sus campos van deshabilitados (no bloquean el envío ni se envían). --}}
+                <div x-show="! empresaLista" x-cloak class="sgp-info">
+                    Primero completa el RUT y la razón social de la empresa. Después podrás ingresar
+                    {{ $modalidad->esExperiencia() ? 'a tu jefatura directa' : 'a tu supervisor' }}.
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2" x-show="empresaLista" x-cloak>
+                    <p class="text-sm text-gray-600 md:col-span-2">
+                        Escribe primero el RUT: si esta persona ya está registrada en la empresa, cargaremos sus datos apenas termines de escribirlo.
+                    </p>
+
+                    @foreach ($camposSupervisor as [$nombre, $etiqueta, $tipo])
                         <div>
                             <label for="{{ $nombre }}" class="mb-2 block text-sm font-medium text-gray-700">
-                                {{ $etiqueta }}
-                                @if ($obligatorio) <span class="text-red-600">*</span> @endif
+                                {{ $etiqueta }} <span class="text-red-600">*</span>
                             </label>
 
-                            <input id="{{ $nombre }}" type="{{ $tipo }}" name="{{ $nombre }}" value="{{ old($nombre) }}"
-                                   @required($obligatorio)
+                            <input id="{{ $nombre }}" type="{{ $tipo }}" name="{{ $nombre }}" value="{{ old($nombre) }}" required
+                                   :disabled="! empresaLista"
+                                   @if ($nombre === 'supervisor_rut')
+                                       x-on:input.debounce.400ms="buscarSupervisor()" x-on:change="buscarSupervisor(true)"
+                                       autocomplete="off" placeholder="12.345.678-5"
+                                   @endif
                                    class="w-full rounded-md border-gray-300 bg-white text-gray-900">
+
+                            @if ($nombre === 'supervisor_rut')
+                                <p x-show="avisos.supervisor" x-text="avisos.supervisor?.texto" :class="avisos.supervisor?.clase"
+                                   class="sgp-aviso-rut" aria-live="polite"></p>
+                            @endif
 
                             @error($nombre)
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

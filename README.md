@@ -355,10 +355,11 @@ Este comando ejecuta las migraciones e inicializa los catálogos:
 | regiones, comunas | División político-administrativa |
 | periodos_academicos | Trimestres y su ventana de inscripción |
 | modalidades, tipos_documentos, modalidad_tipo_documento | Modalidades y documentos que exige cada una |
-| centros_practica, supervisores | Empresas y supervisores (se reutilizan por RUT) |
+| centros_practica, supervisores | Empresas (RUT y razón social) y supervisores (RUT, nombre, teléfono y correo). Se buscan por RUT; el estudiante puede actualizar sus datos |
 | solicitudes | Solicitud de práctica (folio, fechas, cargo, título intermedio) |
 | documentos | PDF adjuntos (con hash SHA-256) |
 | historial_estados | Cambios de estado; el estado actual es el último registro |
+| bitacora_auditoria | Registro de auditoría (por ahora, los cambios a empresas y supervisores) |
 
 No ejecutar `migrate:fresh` ni `db:wipe` sobre una base de datos que contenga información que se necesite conservar.
 
@@ -500,9 +501,12 @@ El estado actual no es una columna de la solicitud: es el último registro de `h
 - Solo documentos PDF, de hasta 10 MB.
 - Validación de RUT (dígito verificador) de empresa y supervisor.
 - Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica.
-- Empresas y supervisores se reutilizan por RUT; los datos ya registrados no se sobrescriben.
+- De la empresa solo se pide RUT y razón social; del supervisor, RUT, nombre, teléfono y correo. El resto del detalle (giro, dirección, cargo, área) viene en la ficha de inscripción en PDF.
+- Autocompletado por RUT: si la empresa (o el supervisor, dentro de esa empresa) ya está registrada, el formulario carga sus datos apenas el estudiante termina de escribir un RUT válido, sin salir del campo. Si no, el estudiante la registra al enviar.
+- El estudiante puede corregir los datos de una empresa o supervisor registrado, salvo el RUT. Cada cambio queda en `bitacora_auditoria` con el valor anterior y el nuevo, porque las solicitudes antiguas pasan a mostrar los datos actualizados.
+- Usar una empresa o un supervisor inactivo lo reactiva (también queda en la bitácora). Si un supervisor se cambia de empresa, se registra en la nueva y el registro anterior se conserva.
 - Folio de solicitud con formato `AAAA-Tn-00000`.
-- Bloqueo de nuevas inscripciones cuando existe una solicitud en proceso (en cualquier periodo) o aprobada en el mismo periodo.
+- Bloqueo de nuevas inscripciones cuando existe una solicitud en proceso (en cualquier periodo) o aprobada en el mismo periodo. El aviso indica cuál es la solicitud y qué hacer; si quedó abierta una de otro periodo, pide contactar a coordinación para cerrarla.
 - Una solicitud rechazada no bloquea; una aprobada de otro periodo tampoco (título intermedio y luego final).
 - Acceso del estudiante exclusivamente a sus propias solicitudes y del coordinador a las de sus carreras.
 - Verificación de pertenencia de los documentos a cada solicitud.
@@ -541,6 +545,7 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | /dashboard/coordinacion | Panel de coordinación |
 | /dashboard/direccion | Panel de dirección |
 | /practicas/nueva | Inscripción de práctica |
+| /practicas/consulta/empresa, /practicas/consulta/supervisor | Autocompletado por RUT (JSON, máximo 30 consultas por minuto) |
 | /mis-solicitudes | Seguimiento del estudiante |
 | /coordinacion/solicitudes | Gestión de solicitudes |
 | /profile | Perfil de usuario |

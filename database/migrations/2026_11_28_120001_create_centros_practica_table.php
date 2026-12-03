@@ -12,15 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         // Nivel 2. Empresas donde se realiza la práctica convencional.
+        // Solo se identifica la empresa: el detalle (giro, dirección, teléfonos) viene en la
+        // ficha de inscripción en PDF que firma el empleador.
         Schema::create('centros_practica', function (Blueprint $table) {
             $table->id();
             $table->string('rut_empresa', 12)->unique();
             $table->string('razon_social');
-            $table->string('giro');
-            $table->string('direccion');
-            $table->foreignId('comuna_id')->constrained('comunas')->restrictOnDelete();
-            $table->string('telefono', 20);
-            $table->string('email');
             // Un centro con historial no se borra: se desactiva.
             $table->boolean('activo')->default(true);
             $table->timestamps();

@@ -8,7 +8,6 @@ use App\Models\PeriodoAcademico;
 use App\Models\Solicitud;
 use App\Rules\RutChileno;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -82,11 +81,6 @@ class StoreSolicitudRequest extends FormRequest
             $reglas += [
                 'empresa_razon_social' => ['required', 'string', 'max:255'],
                 'empresa_rut' => ['required', 'string', 'max:12', new RutChileno],
-                'empresa_giro' => ['required', 'string', 'max:255'],
-                'empresa_direccion' => ['required', 'string', 'max:255'],
-                'empresa_comuna_id' => ['required', 'integer', Rule::exists('comunas', 'id')],
-                'empresa_telefono' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,19}$/'],
-                'empresa_email' => ['required', 'email', 'max:255'],
             ];
         }
 
@@ -94,10 +88,7 @@ class StoreSolicitudRequest extends FormRequest
             $reglas += [
                 'supervisor_nombre' => ['required', 'string', 'max:255'],
                 'supervisor_rut' => ['required', 'string', 'max:12', new RutChileno],
-                'supervisor_cargo' => ['required', 'string', 'max:255'],
-                'supervisor_departamento' => ['required', 'string', 'max:255'],
                 'supervisor_telefono' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,19}$/'],
-                'supervisor_celular' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,19}$/'],
                 'supervisor_email' => ['required', 'email', 'max:255'],
             ];
         }
@@ -175,13 +166,11 @@ class StoreSolicitudRequest extends FormRequest
         $mensajes = [
             'required' => 'Debes completar el campo :attribute.',
             'string' => 'El campo :attribute no es válido.',
-            'integer' => 'El campo :attribute no es válido.',
             'boolean' => 'El campo :attribute no es válido.',
             'date' => 'El campo :attribute debe ser una fecha válida.',
             'email' => 'El campo :attribute debe ser un correo válido.',
             'max' => ['string' => 'El campo :attribute no puede superar :max caracteres.'],
             'regex' => 'El campo :attribute solo admite números (puedes anteponer +56), entre 8 y 19 dígitos.',
-            'exists' => 'Selecciona una opción válida en :attribute.',
             'fecha_termino_practica.after' => 'La fecha de término debe ser posterior a la fecha de inicio.',
             'titulo_intermedio.required' => 'Indica si tu proceso corresponde a título intermedio.',
         ];
@@ -206,17 +195,9 @@ class StoreSolicitudRequest extends FormRequest
         $atributos = [
             'empresa_razon_social' => 'razón social de la empresa',
             'empresa_rut' => 'RUT de la empresa',
-            'empresa_giro' => 'giro de la empresa',
-            'empresa_direccion' => 'dirección de la empresa',
-            'empresa_comuna_id' => 'comuna de la empresa',
-            'empresa_telefono' => 'teléfono de la empresa',
-            'empresa_email' => 'correo de la empresa',
             'supervisor_nombre' => 'nombre del supervisor',
             'supervisor_rut' => 'RUT del supervisor',
-            'supervisor_cargo' => 'cargo del supervisor',
-            'supervisor_departamento' => 'departamento del supervisor',
             'supervisor_telefono' => 'teléfono del supervisor',
-            'supervisor_celular' => 'celular del supervisor',
             'supervisor_email' => 'correo del supervisor',
             'cargo' => 'cargo',
             'fecha_inicio_practica' => 'fecha de inicio',

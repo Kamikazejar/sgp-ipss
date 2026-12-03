@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BitacoraAuditoria;
 use App\Models\CentroPractica;
 use App\Models\Documento;
 use App\Models\Estado;
@@ -46,7 +47,9 @@ test('una práctica convencional crea la solicitud completa', function () {
 
     expect($solicitud->supervisor)
         ->rut->toBe('11111111-1')
-        ->departamento->toBe('Tecnologías de la Información')
+        ->nombre->toBe('Supervisora de Prueba')
+        ->telefono->toBe('+56 9 0000 0001')
+        ->email->toBe('supervisora@empresa.cl')
         ->centro_practica_id->toBe($solicitud->centro_practica_id);
 
     // Primer registro del historial: pendiente de validación, hecho por el estudiante.
@@ -66,32 +69,108 @@ test('una práctica convencional crea la solicitud completa', function () {
     Storage::disk(Documento::DISCO)->assertExists($documento->ruta_almacenamiento);
 });
 
-test('una empresa y un supervisor ya registrados se reutilizan por RUT', function () {
-    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
-
+/** Otro estudiante inscribe la convencional con la empresa y el supervisor ya registrados. */
+function inscribirConEmpresaRegistrada(array $cambios = []): Solicitud
+{
     $otro = crearEstudiante();
-    $this->actingAs($otro->usuario)
+
+    test()->actingAs($otro->usuario)
         ->post(route('student.practices.store', Modalidad::CONVENCIONAL), [
             ...datosSolicitud(Modalidad::CONVENCIONAL),
-            'empresa_razon_social' => 'Nombre escrito distinto',
+            ...$cambios,
         ])
         ->assertSessionHasNoErrors();
 
-    expect(CentroPractica::count())->toBe(1)
-        ->and(Supervisor::count())->toBe(1)
-        ->and(CentroPractica::first()->razon_social)->toBe('Empresa Tecnológica SpA');
+    return Solicitud::where('estudiante_id', $otro->id)->sole();
+}
+
+test('al registrar una empresa y un supervisor nuevos no se escribe en la bitácora', function () {
+    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
+
+    expect(BitacoraAuditoria::count())->toBe(0);
 });
 
-test('una empresa desactivada no recibe nuevas solicitudes', function () {
-    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL));
+test('una empresa y un supervisor ya registrados se reutilizan por RUT; sin cambios no hay bitácora', function () {
+    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
+
+    $segunda = inscribirConEmpresaRegistrada();
+
+    expect(CentroPractica::count())->toBe(1)
+        ->and(Supervisor::count())->toBe(1)
+        ->and($segunda->centro_practica_id)->toBe(CentroPractica::first()->id)
+        ->and(BitacoraAuditoria::count())->toBe(0);
+});
+
+test('lo que corrige el estudiante actualiza la empresa y el supervisor, y queda en la bitácora', function () {
+    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
+
+    $segunda = inscribirConEmpresaRegistrada([
+        'empresa_razon_social' => 'Empresa Tecnológica Limitada',
+        'supervisor_email' => 'nuevo.correo@empresa.cl',
+        'supervisor_telefono' => '+56 9 1234 5678',
+    ]);
+
+    $centro = CentroPractica::sole();
+    $supervisor = Supervisor::sole();
+
+    expect($centro->razon_social)->toBe('Empresa Tecnológica Limitada')
+        ->and($supervisor->email)->toBe('nuevo.correo@empresa.cl')
+        ->and($supervisor->rut)->toBe('11111111-1');
+
+    expect(BitacoraAuditoria::where('accion', 'actualizar_centro_practica')->sole())
+        ->usuario_id->toBe($segunda->estudiante->usuario_id)
+        ->entidad->toBe('centros_practica')
+        ->registro_id->toBe($centro->id)
+        ->detalle->toEqual([
+            'antes' => ['razon_social' => 'Empresa Tecnológica SpA'],
+            'despues' => ['razon_social' => 'Empresa Tecnológica Limitada'],
+            'solicitud_id' => $segunda->id,
+            'folio' => $segunda->folio,
+        ]);
+
+    expect(BitacoraAuditoria::where('accion', 'actualizar_supervisor')->sole())
+        ->entidad->toBe('supervisores')
+        ->registro_id->toBe($supervisor->id)
+        ->detalle->toMatchArray([
+            'antes' => ['email' => 'supervisora@empresa.cl', 'telefono' => '+56 9 0000 0001'],
+            'despues' => ['email' => 'nuevo.correo@empresa.cl', 'telefono' => '+56 9 1234 5678'],
+        ]);
+});
+
+test('usar una empresa o un supervisor inactivo los reactiva y queda en la bitácora', function () {
+    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
     CentroPractica::query()->update(['activo' => false]);
+    Supervisor::query()->update(['activo' => false]);
 
-    $otro = crearEstudiante();
-    $this->actingAs($otro->usuario)
-        ->post(route('student.practices.store', Modalidad::CONVENCIONAL), datosSolicitud(Modalidad::CONVENCIONAL))
-        ->assertSessionHasErrors('empresa_rut');
+    inscribirConEmpresaRegistrada();
 
-    expect(Solicitud::count())->toBe(1);
+    expect(Solicitud::count())->toBe(2)
+        ->and(CentroPractica::sole()->activo)->toBeTrue()
+        ->and(Supervisor::sole()->activo)->toBeTrue();
+
+    foreach (['actualizar_centro_practica', 'actualizar_supervisor'] as $accion) {
+        expect(BitacoraAuditoria::where('accion', $accion)->sole()->detalle)
+            ->toMatchArray(['antes' => ['activo' => false], 'despues' => ['activo' => true]]);
+    }
+});
+
+test('si el supervisor se cambió de empresa, queda registrado en la nueva y el registro anterior se conserva', function () {
+    enviarSolicitud(Modalidad::CONVENCIONAL, datosSolicitud(Modalidad::CONVENCIONAL))->assertSessionHasNoErrors();
+
+    $segunda = inscribirConEmpresaRegistrada([
+        'empresa_rut' => '77.777.777-7',
+        'empresa_razon_social' => 'Otra Empresa SpA',
+    ]);
+
+    $primera = Solicitud::oldest('id')->first();
+
+    expect(CentroPractica::count())->toBe(2)
+        ->and(Supervisor::count())->toBe(2)
+        ->and($primera->supervisor->centro_practica_id)->toBe($primera->centro_practica_id)
+        ->and($segunda->supervisor->centro_practica_id)->toBe($segunda->centro_practica_id)
+        ->and($segunda->supervisor_id)->not->toBe($primera->supervisor_id)
+        ->and($primera->centroPractica->razon_social)->toBe('Empresa Tecnológica SpA')
+        ->and(BitacoraAuditoria::count())->toBe(0);
 });
 
 test('la convencional exige empresa, supervisor y fechas', function (string $campo) {
@@ -102,10 +181,28 @@ test('la convencional exige empresa, supervisor y fechas', function (string $cam
 
     expect(Solicitud::count())->toBe(0);
 })->with([
-    'empresa_rut', 'empresa_razon_social', 'empresa_comuna_id', 'empresa_email',
-    'supervisor_rut', 'supervisor_nombre', 'supervisor_departamento', 'supervisor_email',
+    'empresa_rut', 'empresa_razon_social',
+    'supervisor_rut', 'supervisor_nombre', 'supervisor_telefono', 'supervisor_email',
     'cargo', 'horario', 'descripcion_funciones', 'fecha_inicio_practica', 'fecha_termino_practica',
 ]);
+
+test('de la empresa solo se guardan RUT y razón social, y del supervisor sus datos de contacto', function () {
+    // Campos que ya no tiene el formulario: si llegan, se ignoran.
+    enviarSolicitud(Modalidad::CONVENCIONAL, [
+        ...datosSolicitud(Modalidad::CONVENCIONAL),
+        'empresa_giro' => 'Desarrollo de software',
+        'empresa_email' => 'contacto@empresa.cl',
+        'supervisor_cargo' => 'Jefa de Informática',
+    ])->assertSessionHasNoErrors();
+
+    expect(CentroPractica::sole()->getAttributes())
+        ->toHaveKeys(['rut_empresa', 'razon_social'])
+        ->not->toHaveKeys(['giro', 'direccion', 'comuna_id', 'telefono', 'email']);
+
+    expect(Supervisor::sole()->getAttributes())
+        ->toHaveKeys(['rut', 'nombre', 'telefono', 'email'])
+        ->not->toHaveKeys(['cargo', 'departamento', 'celular']);
+});
 
 test('la fecha de término debe ser posterior a la de inicio', function () {
     enviarSolicitud(Modalidad::CONVENCIONAL, [
@@ -120,7 +217,10 @@ test('los RUT se validan con el dígito verificador', function () {
         ...datosSolicitud(Modalidad::CONVENCIONAL),
         'empresa_rut' => '76.123.456-1',
         'supervisor_rut' => '11.111.111-2',
-    ])->assertSessionHasErrors(['empresa_rut', 'supervisor_rut']);
+    ])->assertSessionHasErrors([
+        'empresa_rut' => 'El RUT de la empresa no es válido: el dígito después del guion no corresponde. Revisa que esté bien escrito.',
+        'supervisor_rut' => 'El RUT del supervisor no es válido: el dígito después del guion no corresponde. Revisa que esté bien escrito.',
+    ]);
 });
 
 test('solo se aceptan PDF de hasta 10 MB', function () {

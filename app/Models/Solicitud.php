@@ -125,7 +125,7 @@ class Solicitud extends Model
             'estudiante.usuario',
             'estudiante.carrera',
             'estudiante.comuna.region',
-            'centroPractica.comuna.region',
+            'centroPractica',
             'supervisor',
             'documentos.tipoDocumento',
             'historial.estado',

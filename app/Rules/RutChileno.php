@@ -52,7 +52,9 @@ class RutChileno implements ValidationRule
         }
 
         if (self::digitoVerificador($partes[1]) !== $partes[2]) {
-            $fail('El :attribute no es válido: el dígito verificador no coincide.');
+            // No se indica el dígito correcto: si el error está en otro número, el estudiante
+            // lo copiaría y el sistema aceptaría un RUT equivocado.
+            $fail('El :attribute no es válido: el dígito después del guion no corresponde. Revisa que esté bien escrito.');
         }
     }
 }
