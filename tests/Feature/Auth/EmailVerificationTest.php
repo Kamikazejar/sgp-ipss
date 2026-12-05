@@ -1,12 +1,15 @@
 <?php
 
-use App\Models\User;
+use App\Models\Usuario;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 
+// UsuarioFactory no tiene el estado ->unverified() que usaba User: Usuario no tiene la columna
+// email_verified_at, así que todo usuario creado parte sin verificar.
+
 test('email verification screen can be rendered', function () {
-    $user = User::factory()->unverified()->create();
+    $user = Usuario::factory()->create();
 
     $response = $this->actingAs($user)->get('/verify-email');
 
@@ -14,7 +17,7 @@ test('email verification screen can be rendered', function () {
 });
 
 test('email can be verified', function () {
-    $user = User::factory()->unverified()->create();
+    $user = Usuario::factory()->create();
 
     Event::fake();
 
@@ -32,7 +35,7 @@ test('email can be verified', function () {
 });
 
 test('email is not verified with invalid hash', function () {
-    $user = User::factory()->unverified()->create();
+    $user = Usuario::factory()->create();
 
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',

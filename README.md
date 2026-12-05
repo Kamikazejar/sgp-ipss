@@ -437,7 +437,8 @@ Este último comando debe mantenerse activo en una segunda terminal durante el d
 
 Funcionalidades implementadas:
 
-- Registro mediante dominio institucional estudiantil autorizado.
+- Registro mediante dominio institucional estudiantil autorizado, con nombres, apellido paterno y apellido materno (opcional) por separado.
+- "Mi perfil": datos personales solo de lectura y cambio de contraseña (temporal, mientras el ingreso sea local).
 - Completar perfil (RUT, carrera, teléfono, domicilio) antes de usar el panel.
 - Inicio y cierre de sesión.
 - Selección de modalidad e inscripción de práctica durante la ventana de inscripción del periodo.
@@ -531,6 +532,34 @@ El sistema incorpora los siguientes mecanismos:
 Los documentos se almacenan con nombres internos únicos y se descargan utilizando el nombre original registrado.
 
 La autenticación actual corresponde a una implementación local. La utilización de un dominio institucional no constituye una verificación de identidad mediante Microsoft 365.
+
+### Paso a Microsoft 365 (Entra ID)
+
+El ingreso con correo y contraseña es temporal: sirve para mostrar el sistema en local. En la versión oficial se ingresará con la cuenta institucional de Microsoft.
+
+Lo que ya está preparado:
+
+- `usuarios.microsoft_id` (único, admite NULL) guardará el identificador de la cuenta de Entra ID.
+- `usuarios.password` admite NULL: los usuarios que entren con Microsoft no tendrán contraseña.
+- En "Mi perfil" los datos personales (nombre, apellidos y correo) son solo de lectura, porque vendrán de la cuenta institucional.
+- "Cambiar contraseña" aparece solo si el usuario tiene contraseña (`Usuario::tieneContrasenaLocal()`). Con Microsoft se oculta sola.
+- La inscripción, el seguimiento y el panel de coordinación dependen del usuario autenticado, no de la forma de ingreso. No hay que cambiarlos.
+
+Lo que falta hacer ese día:
+
+1. Que TI del IPSS registre la aplicación en Entra ID. Después, agregar Laravel Socialite con el proveedor de Microsoft.
+2. Crear las rutas de ingreso y de retorno (callback). Buscar al usuario por `microsoft_id`; si no existe, crearlo. Mantener el bloqueo de usuarios con `activo = false`.
+   - Vincular por correo solo las cuentas creadas por la institución que nunca se han usado: `microsoft_id` y `password` en NULL, como las de coordinación y dirección cargadas antes del lanzamiento.
+   - Nunca vincular por correo una cuenta creada con el registro local. Ese registro no comprueba que la persona sea dueña del correo, así que alguien podría registrar el correo de otro estudiante y quedarse con su cuenta.
+   - La versión oficial parte con una base de datos limpia, sin los usuarios inventados de la demo.
+3. En cada ingreso, actualizar nombre, apellidos y correo con los datos de la cuenta institucional. Entra ID entrega los nombres (`givenName`) y los apellidos (`surname`) en dos campos. Si `surname` trae los dos apellidos juntos, habrá que definir cómo separarlos en paterno y materno; los apellidos compuestos son un riesgo.
+4. Roles: los correos `@estudiante.ipss.cl` reciben el rol `estudiante`, igual que en el registro actual. Coordinación y dirección se asignan aparte; hoy se crean con `DemoUserSeeder`.
+5. Quitar el ingreso local:
+   - rutas de `routes/auth.php`: `register`, `forgot-password`, `reset-password`, `confirm-password` y el formulario de `login`;
+   - vistas `resources/views/livewire/pages/auth/*` y `app/Livewire/Forms/LoginForm.php`;
+   - `resources/views/livewire/profile/update-password-form.blade.php` y su bloque en `profile.blade.php`;
+   - la contraseña que pide `DemoUserSeeder`, y las pruebas de `tests/Feature/Auth`.
+6. La columna `usuarios.password` puede quedarse con NULL. Borrarla es opcional.
 
 El prototipo no debe utilizarse con información personal real ni desplegarse como sistema institucional de producción.
 

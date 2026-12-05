@@ -61,6 +61,16 @@ class Usuario extends Authenticatable
         ]))));
     }
 
+    /**
+     * Si el usuario entra con correo y contraseña (login local de la demo).
+     * Los que entren con Microsoft (Entra ID) tendrán password NULL, y para
+     * ellos se ocultan las opciones de contraseña, como "Cambiar contraseña".
+     */
+    public function tieneContrasenaLocal(): bool
+    {
+        return $this->password !== null;
+    }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Rol::class, 'rol_usuario', 'usuario_id', 'rol_id')
