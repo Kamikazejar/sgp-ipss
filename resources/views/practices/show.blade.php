@@ -1,22 +1,52 @@
-{{-- Detalle de una solicitud. Lo usan el estudiante ($modoRevision = false) y coordinación (true). --}}
+{{-- Detalle de una solicitud. Lo usan el estudiante ($modoRevision = false) y los revisores (true). --}}
 @php
     $estudiante = $solicitud->estudiante;
     $centro = $solicitud->centroPractica;
     $supervisor = $solicitud->supervisor;
     $estado = $solicitud->estado_actual;
-    $rutaDescarga = $modoRevision ? 'coordinator.practices.documents.download' : 'student.practices.documents.download';
+    $esClinica = $solicitud->modalidad->esClinica();
+    $rutaDescarga = $modoRevision ? 'staff.practices.documents.download' : 'student.practices.documents.download';
+    $rutaAdjunto = $modoRevision ? 'staff.practices.attachments.download' : 'student.practices.attachments.download';
+    $rutaVolver = route($modoRevision ? 'staff.practices.index' : 'student.practices.index');
+    $textoVolver = $modoRevision ? '← Volver a solicitudes recibidas' : '← Volver a mis solicitudes';
+    $acciones ??= [];
+    $pendienteDeEstudiante = $estado?->codigo === \App\Models\Estado::REQUIERE_CORRECCION;
+    $respuestaPorRevisar = $modoRevision && $solicitud->tieneRespuestaPorRevisar();
+    // Enlace para corregir sus datos o su carrera (casilla estudiantes.editar), si lo ve en "Estudiantes".
+    $corregirEstudiante = $modoRevision
+        && auth()->user()->can(\App\Models\Permiso::ESTUDIANTES_EDITAR)
+        && (new \App\Support\AlcanceEstudiantes(auth()->user()))->puedeVer($estudiante->usuario);
+
+    // Orden del historial: más antiguos primero (por defecto) o más recientes primero.
+    $historialReciente = request('historial') === 'recientes';
+    $historial = $historialReciente ? $solicitud->historial->sortByDesc('id') : $solicitud->historial;
 @endphp
 
 <x-app-layout>
 
     <x-slot name="header">
-        <h2>Solicitud N.º {{ $solicitud->folio }}</h2>
+        <a href="{{ $rutaVolver }}" class="sgp-back sgp-back-arriba">{{ $textoVolver }}</a>
+
+        <div class="sgp-solicitud-titulo">
+            <h2>Solicitud N.º {{ $solicitud->folio }}</h2>
+
+            @if ($modoRevision)
+                @include('practices.partials.estado-revision')
+            @endif
+        </div>
     </x-slot>
 
     @if (session('practice_success'))
         <div class="sgp-confirmation">
             <strong>{{ session('practice_success') }}</strong>
         </div>
+    @endif
+
+    {{-- Al revisor, este error se le muestra en el recuadro "Estado". --}}
+    @if (! $modoRevision)
+        @error('estado')
+            <div class="sgp-alerta-error" role="alert">{{ $message }}</div>
+        @enderror
     @endif
 
     <div class="sgp-detail-panel">
@@ -64,8 +94,79 @@
         </div>
     </div>
 
+    @if ($solicitud->observaciones->isNotEmpty())
+        <div class="sgp-detail-panel" id="observaciones">
+            <h3>Observaciones de la revisión</h3>
+
+            @if (! $modoRevision && $pendienteDeEstudiante)
+                <p class="sgp-observaciones-aviso">
+                    Tu solicitud necesita correcciones. Revisa lo que se te pide a continuación y envía tu respuesta
+                    en <a href="#responder">«Responder a las correcciones»</a>.
+                </p>
+            @elseif ($respuestaPorRevisar)
+                <p class="sgp-observaciones-aviso">
+                    El estudiante respondió las correcciones el {{ $solicitud->ultimoHistorial->created_at->format('d/m/Y \a \l\a\s H:i') }}.
+                    Revisa su respuesta y los documentos marcados como «Corregido».
+                </p>
+            @endif
+
+            @foreach ($solicitud->observaciones as $observacion)
+                <article class="sgp-observacion {{ $observacion->tipo }}">
+                    <header>
+                        <strong>
+                            {{ $observacion->titulo() }}
+                            @if ($observacion->resuelta)
+                                <span class="sgp-observacion-respondida">Respondida</span>
+                            @endif
+                        </strong>
+                        <span>{{ $observacion->usuario->nombre_completo }} · {{ $observacion->created_at->format('d/m/Y H:i') }}</span>
+                    </header>
+
+                    @if ($observacion->detalle !== '')
+                        <div class="sgp-texto-enriquecido">
+                            {!! \App\Support\TextoEnriquecido::limpiar($observacion->detalle) !!}
+                        </div>
+                    @else
+                        {{-- Una respuesta sin comentario siempre trae documentos corregidos. --}}
+                        <p class="sgp-observacion-sin-comentario">
+                            Sin comentario: respondió solo con documentos corregidos (ver «Documentación adjunta»).
+                        </p>
+                    @endif
+
+                    @if ($observacion->adjuntos->isNotEmpty())
+                        <div class="sgp-observacion-adjuntos">
+                            <strong>Archivos adjuntos</strong>
+
+                            <ul>
+                                @foreach ($observacion->adjuntos as $adjunto)
+                                    <li>
+                                        <a href="{{ route($rutaAdjunto, ['solicitud' => $solicitud->id, 'adjunto' => $adjunto->id]) }}">
+                                            {{ $adjunto->nombre_original }} ↓
+                                        </a>
+                                        <span>{{ $adjunto->tamanoLegible() }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </article>
+            @endforeach
+        </div>
+    @endif
+
+    @if (! $modoRevision && $pendienteDeEstudiante)
+        @include('practices.partials.responder-correccion')
+    @endif
+
     <div class="sgp-detail-panel">
-        <h3>Datos del estudiante</h3>
+        @if ($corregirEstudiante)
+            <div class="sgp-panel-encabezado">
+                <h3>Datos del estudiante</h3>
+                <a href="{{ route('staff.students.edit', $estudiante->usuario) }}" class="sgp-enlace-panel">Corregir datos o carrera →</a>
+            </div>
+        @else
+            <h3>Datos del estudiante</h3>
+        @endif
 
         <div class="sgp-detail-grid">
             @foreach ([
@@ -84,7 +185,8 @@
         </div>
     </div>
 
-    @if ($centro || $solicitud->cargo)
+    {{-- En la clínica el estudiante hace un proyecto del instituto: no tiene cargo, horario ni funciones. --}}
+    @if ($centro || ($solicitud->cargo && ! $esClinica))
         <div class="sgp-detail-panel">
             <h3>Antecedentes de la práctica</h3>
 
@@ -96,8 +198,8 @@
                     'RUT supervisor' => $supervisor?->rut,
                     'Teléfono supervisor' => $supervisor?->telefono,
                     'Correo supervisor' => $supervisor?->email,
-                    'Cargo del estudiante' => $solicitud->cargo,
-                    'Horario' => $solicitud->horario,
+                    'Cargo del estudiante' => $esClinica ? null : $solicitud->cargo,
+                    'Horario' => $esClinica ? null : $solicitud->horario,
                     'Tipo de contrato' => $solicitud->contrato_indefinido ? 'Indefinido' : null,
                 ], 'filled') as $etiqueta => $valor)
                     <div class="sgp-detail-field">
@@ -107,7 +209,7 @@
                 @endforeach
             </div>
 
-            @if ($solicitud->descripcion_funciones)
+            @if ($solicitud->descripcion_funciones && ! $esClinica)
                 <div class="sgp-detail-field mt-6">
                     <strong>Funciones</strong>
                     {{ $solicitud->descripcion_funciones }}
@@ -119,7 +221,12 @@
     <div class="sgp-detail-panel">
         <h3>Documentación adjunta</h3>
 
-        @if ($solicitud->documentos->isEmpty())
+        @php
+            // Solo las versiones vigentes: un documento corregido reemplaza al anterior.
+            $documentos = $solicitud->documentosEnOrden();
+        @endphp
+
+        @if ($documentos->isEmpty())
             <p>No hay documentos adjuntos en esta solicitud.</p>
         @else
             <div class="sgp-table-container">
@@ -134,10 +241,17 @@
                     </thead>
 
                     <tbody>
-                        @foreach ($solicitud->documentos as $documento)
+                        @foreach ($documentos as $documento)
                             <tr>
                                 <td>{{ $documento->tipoDocumento->nombre }}</td>
-                                <td>{{ $documento->nombre_original }}</td>
+                                <td>
+                                    {{ $documento->nombre_original }}
+                                    @if ($documento->esCorreccion())
+                                        <span class="sgp-documento-corregido">
+                                            Corregido · {{ $documento->created_at->format('d/m/Y H:i') }}
+                                        </span>
+                                    @endif
+                                </td>
                                 <td>{{ number_format($documento->tamano_kb, 0, ',', '.') }} KB</td>
                                 <td>
                                     <a href="{{ route($rutaDescarga, ['solicitud' => $solicitud->id, 'documento' => $documento->id]) }}">
@@ -152,14 +266,20 @@
         @endif
     </div>
 
-    <div class="sgp-detail-panel">
+    <div class="sgp-detail-panel" id="historial">
         <h3>Historial de estados</h3>
 
         <div class="sgp-table-container">
             <table class="sgp-table">
                 <thead>
                     <tr>
-                        <th>Fecha</th>
+                        <th aria-sort="{{ $historialReciente ? 'descending' : 'ascending' }}">
+                            <a href="{{ request()->fullUrlWithQuery(['historial' => $historialReciente ? 'antiguos' : 'recientes']) }}#historial"
+                               class="sgp-orden"
+                               title="{{ $historialReciente ? 'Ver primero los más antiguos' : 'Ver primero los más recientes' }}">
+                                Fecha {{ $historialReciente ? '↓' : '↑' }}
+                            </a>
+                        </th>
                         <th>Estado</th>
                         <th>Registrado por</th>
                         <th>Comentario</th>
@@ -167,7 +287,7 @@
                 </thead>
 
                 <tbody>
-                    @foreach ($solicitud->historial as $registro)
+                    @foreach ($historial as $registro)
                         <tr>
                             <td>{{ $registro->created_at->format('d/m/Y H:i') }}</td>
                             <td><span class="sgp-status {{ $registro->estado->codigo }}">{{ $registro->estado->nombre }}</span></td>
@@ -180,8 +300,10 @@
         </div>
     </div>
 
-    <a href="{{ route($modoRevision ? 'coordinator.practices.index' : 'student.practices.index') }}" class="sgp-back">
-        {{ $modoRevision ? '← Volver a solicitudes recibidas' : '← Volver a mis solicitudes' }}
-    </a>
+    <a href="{{ $rutaVolver }}" class="sgp-back">{{ $textoVolver }}</a>
+
+    @if ($modoRevision)
+        @include('practices.partials.ventanas-revision')
+    @endif
 
 </x-app-layout>

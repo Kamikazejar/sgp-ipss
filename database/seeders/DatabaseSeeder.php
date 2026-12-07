@@ -9,7 +9,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Catálogos. Los usuarios no se cargan aquí: los estudiantes se registran solos,
-        // y las cuentas demo de dirección y coordinación se crean con DemoUserSeeder (aparte).
+        // y las cuentas demo de dirección, coordinación y administración se crean con
+        // DemoUserSeeder (aparte). RoleSeeder siembra también los permisos (PermisoSeeder).
         $this->call([
             RoleSeeder::class,
             CarreraSeeder::class,

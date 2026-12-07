@@ -14,6 +14,9 @@ new #[Layout('layouts.guest')] class extends Component
      */
     public function login(): void
     {
+        // Con INGRESO_LOCAL=false no se ingresa con contraseña (config/sgp.php).
+        abort_unless(config('sgp.ingreso_local'), 404);
+
         $this->validate();
 
         $this->form->authenticate();
@@ -28,44 +31,57 @@ new #[Layout('layouts.guest')] class extends Component
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form wire:submit="login">
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="form.email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('form.email')" class="mt-2" />
+    {{-- Lo deja CuentaActiva al cerrar la sesión de una cuenta desactivada. --}}
+    @if (session('cuenta_desactivada'))
+        <div class="mb-4 text-sm font-medium text-red-600">
+            {{ session('cuenta_desactivada') }}
         </div>
+    @endif
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+    @if (config('sgp.ingreso_local'))
+        <form wire:submit="login">
+            <!-- Correo -->
+            <div>
+                <x-input-label for="email" value="Correo institucional" />
+                <x-text-input wire:model="form.email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
+                <x-input-error :messages="$errors->get('form.email')" class="mt-2" />
+            </div>
 
-            <x-text-input wire:model="form.password" id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+            <!-- Contraseña -->
+            <div class="mt-4">
+                <x-input-label for="password" value="Contraseña" />
 
-            <x-input-error :messages="$errors->get('form.password')" class="mt-2" />
-        </div>
+                <x-text-input wire:model="form.password" id="password" class="block mt-1 w-full"
+                                type="password"
+                                name="password"
+                                required autocomplete="current-password" />
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember" class="inline-flex items-center">
-                <input wire:model="form.remember" id="remember" type="checkbox" class="rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:focus:ring-offset-gray-800" name="remember">
-                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ __('Remember me') }}</span>
-            </label>
-        </div>
+                <x-input-error :messages="$errors->get('form.password')" class="mt-2" />
+            </div>
 
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}" wire:navigate>
-                    {{ __('Forgot your password?') }}
-                </a>
+            <div class="flex items-center justify-between mt-4">
+                @if (Route::has('password.request'))
+                    <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}" wire:navigate>
+                        ¿Olvidaste tu contraseña?
+                    </a>
+                @endif
+
+                <x-primary-button class="ms-3">
+                    Ingresar
+                </x-primary-button>
+            </div>
+
+            @if (Route::has('register'))
+                <p class="mt-6 text-sm text-gray-600">
+                    ¿Eres estudiante y no tienes cuenta?
+                    <a class="underline hover:text-gray-900" href="{{ route('register') }}" wire:navigate>Regístrate</a>
+                </p>
             @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
-    </form>
+        </form>
+    @else
+        {{-- Versión oficial: el botón de Microsoft se agrega al programar Entra ID (README, sección 18). --}}
+        <p class="text-sm text-gray-600">
+            El ingreso con correo y contraseña está desactivado. Ingresa con tu cuenta institucional de Microsoft.
+        </p>
+    @endif
 </div>

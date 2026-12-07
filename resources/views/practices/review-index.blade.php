@@ -6,7 +6,8 @@
     </x-slot>
 
     <div class="sgp-info">
-        Solicitudes de práctica de los estudiantes de las carreras a tu cargo,
+        Solicitudes de práctica de los estudiantes de
+        {{ auth()->user()->esAdministrador() ? 'todas las carreras' : 'las carreras a tu cargo' }},
         con sus antecedentes y documentación adjunta.
     </div>
 
@@ -14,15 +15,30 @@
 
         <h3>Filtros de búsqueda</h3>
 
+        {{-- Las listas filtran apenas se elige una opción; la búsqueda, con Enter o "Buscar". --}}
         <form method="GET"
-              action="{{ route('coordinator.practices.index') }}"
-              class="sgp-filters">
+              action="{{ route('staff.practices.index') }}"
+              class="sgp-filters"
+              x-data>
+
+            <div class="sgp-filter-search">
+
+                <label for="buscar">Buscar solicitud</label>
+
+                <input type="search"
+                       name="buscar"
+                       id="buscar"
+                       value="{{ $filtros['buscar'] ?? '' }}"
+                       maxlength="100"
+                       placeholder="N.º de solicitud, RUT o nombre del estudiante">
+
+            </div>
 
             <div>
 
                 <label for="modalidad">Modalidad de práctica</label>
 
-                <select name="modalidad" id="modalidad">
+                <select name="modalidad" id="modalidad" x-on:change="$el.form.submit()">
 
                     <option value="">Todas las modalidades</option>
 
@@ -45,7 +61,7 @@
 
                 <label for="estado">Estado de solicitud</label>
 
-                <select name="estado" id="estado">
+                <select name="estado" id="estado" x-on:change="$el.form.submit()">
 
                     <option value="">Todos los estados</option>
 
@@ -67,10 +83,10 @@
             <div class="sgp-filter-actions">
 
                 <button type="submit" class="sgp-primary-button">
-                    Filtrar
+                    Buscar
                 </button>
 
-                <a href="{{ route('coordinator.practices.index') }}"
+                <a href="{{ route('staff.practices.index') }}"
                    class="sgp-clear-filter">
                     Limpiar
                 </a>
@@ -78,6 +94,10 @@
             </div>
 
         </form>
+
+        @foreach ($erroresFiltros as $mensaje)
+            <p class="sgp-ventana-error" role="alert">{{ $mensaje }} Se muestran las solicitudes sin ese filtro.</p>
+        @endforeach
 
     </div>
 
@@ -147,11 +167,15 @@
                                         {{ $solicitud->estado_actual?->nombre }}
                                     </span>
 
+                                    @if ($solicitud->tieneRespuestaPorRevisar())
+                                        <span class="sgp-respondida">Respondida por el estudiante</span>
+                                    @endif
+
                                 </td>
 
                                 <td>
 
-                                    <a href="{{ route('coordinator.practices.show', $solicitud) }}">
+                                    <a href="{{ route('staff.practices.show', $solicitud) }}">
                                         Revisar solicitud →
                                     </a>
 
@@ -175,7 +199,7 @@
 
     </div>
 
-    <a href="{{ route('coordinator.dashboard') }}"
+    <a href="{{ route('staff.dashboard') }}"
        class="sgp-back">
         ← Volver al inicio
     </a>

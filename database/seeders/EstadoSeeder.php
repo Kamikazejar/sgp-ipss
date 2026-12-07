@@ -13,9 +13,10 @@ class EstadoSeeder extends Seeder
     public function run(): void
     {
         $estados = [
-            [Estado::PENDIENTE_VALIDACION, 'Pendiente de validación', 1, false],
+            [Estado::RECEPCIONADO, 'Recepcionado', 1, false],
             [Estado::EN_REVISION, 'En revisión', 2, false],
-            [Estado::REQUIERE_CORRECCION, 'Requiere corrección', 3, false],
+            // El código dice por qué está detenida; el nombre, de quién depende que avance.
+            [Estado::REQUIERE_CORRECCION, 'Pendiente de estudiante', 3, false],
             [Estado::APROBADA, 'Aprobada', 4, true],
             [Estado::RECHAZADA, 'Rechazada', 4, true],
         ];

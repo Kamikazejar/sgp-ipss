@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Estado extends Model
 {
-    public const PENDIENTE_VALIDACION = 'pendiente_validacion';
+    public const RECEPCIONADO = 'recepcionado';
 
     public const EN_REVISION = 'en_revision';
 

@@ -1,25 +1,27 @@
 
 <?php
 
-use App\Http\Controllers\CoordinationPracticeController;
+use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\PracticeApplicationController;
 use App\Http\Controllers\PracticeLookupController;
+use App\Http\Controllers\PracticeReviewController;
+use App\Http\Controllers\PracticeStatusController;
 use App\Http\Controllers\PracticeTrackingController;
+use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\StaffMemberController;
+use App\Http\Controllers\StudentController;
+use App\Models\Permiso;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 Route::view('/', 'welcome');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', function () {
-        if (Gate::allows('access-director-panel')) {
-            return redirect()->route('director.dashboard');
-        }
-
-        if (Gate::allows('access-coordinator-panel')) {
-            return redirect()->route('coordinator.dashboard');
+        if (Gate::allows('access-staff-panel')) {
+            return redirect()->route('staff.dashboard');
         }
 
         if (Gate::allows('access-student-panel')) {
@@ -69,46 +71,120 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->whereNumber('solicitud')
                 ->name('student.practices.show');
 
+            // Respuesta a las correcciones: documentos corregidos y/o comentario.
+            // La solicitud vuelve sola a «En revisión».
+            Route::post('/mis-solicitudes/{solicitud}/respuesta', [PracticeTrackingController::class, 'responder'])
+                ->whereNumber('solicitud')
+                ->name('student.practices.respond');
+
             Route::get('/mis-solicitudes/{solicitud}/documentos/{documento}', [PracticeTrackingController::class, 'download'])
                 ->whereNumber(['solicitud', 'documento'])
                 ->name('student.practices.documents.download');
+
+            // Archivos que el revisor adjuntó a una observación.
+            Route::get('/mis-solicitudes/{solicitud}/adjuntos/{adjunto}', [PracticeTrackingController::class, 'downloadAttachment'])
+                ->whereNumber(['solicitud', 'adjunto'])
+                ->name('student.practices.attachments.download');
         });
     });
 
-    // Panel de coordinación
+    // Panel de funcionarios: director, coordinador y administrador. Es el mismo para
+    // todos; cada tarjeta y cada pantalla aparece según los permisos de sus roles.
 
-    Route::view('/dashboard/coordinacion', 'dashboards.panel', [
-        'title' => 'Panel de coordinación académica',
-        'description' => 'Revisa solicitudes, documentación y observaciones de los estudiantes.',
-    ])->middleware('can:access-coordinator-panel')
-        ->name('coordinator.dashboard');
+    Route::view('/dashboard/funcionarios', 'dashboards.panel', [
+        'title' => 'Panel de gestión',
+        'description' => 'Revisa las solicitudes de práctica, la documentación y el historial de los estudiantes.',
+    ])->middleware('can:access-staff-panel')
+        ->name('staff.dashboard');
 
-    // Panel de dirección
+    // Revisión de solicitudes. Se protege con el permiso, no con el nombre del rol:
+    // quien tenga un rol con la casilla "solicitudes.ver" marcada, entra.
 
-    Route::view('/dashboard/direccion', 'dashboards.panel', [
-        'title' => 'Panel de dirección de carrera',
-        'description' => 'Gestiona la aprobación y resolución de las solicitudes de práctica profesional.',
-    ])->middleware('can:access-director-panel')
-        ->name('director.dashboard');
-
-    // Gestión de solicitudes de coordinación
-
-    Route::middleware('can:access-coordinator-panel')
-        ->prefix('coordinacion')
-        ->name('coordinator.')
+    Route::middleware('can:'.Permiso::SOLICITUDES_VER)
+        ->name('staff.')
         ->group(function () {
 
-            Route::get('/solicitudes', [CoordinationPracticeController::class, 'index'])
+            Route::get('/solicitudes', [PracticeReviewController::class, 'index'])
                 ->name('practices.index');
 
-            Route::get('/solicitudes/{solicitud}', [CoordinationPracticeController::class, 'show'])
+            Route::get('/solicitudes/{solicitud}', [PracticeReviewController::class, 'show'])
                 ->whereNumber('solicitud')
                 ->name('practices.show');
 
-            Route::get('/solicitudes/{solicitud}/documentos/{documento}', [CoordinationPracticeController::class, 'download'])
+            Route::get('/solicitudes/{solicitud}/documentos/{documento}', [PracticeReviewController::class, 'download'])
                 ->whereNumber(['solicitud', 'documento'])
                 ->name('practices.documents.download');
 
+            Route::get('/solicitudes/{solicitud}/adjuntos/{adjunto}', [PracticeReviewController::class, 'downloadAttachment'])
+                ->whereNumber(['solicitud', 'adjunto'])
+                ->name('practices.attachments.download');
+
+            // Cambios de estado (recuadro "Estado" de la solicitud). Además de "ver",
+            // cada uno exige su casilla: revisar (tomar, pedir corrección) o resolver
+            // (aprobar, rechazar).
+            Route::controller(PracticeStatusController::class)
+                ->prefix('/solicitudes/{solicitud}')
+                ->whereNumber('solicitud')
+                ->name('practices.')
+                ->group(function () {
+                    Route::middleware('can:'.Permiso::SOLICITUDES_REVISAR)->group(function () {
+                        Route::post('/revision', 'tomar')->name('take');
+                        Route::post('/correccion', 'corregir')->name('request-correction');
+                    });
+
+                    Route::middleware('can:'.Permiso::SOLICITUDES_RESOLVER)->group(function () {
+                        Route::post('/aprobacion', 'aprobar')->name('approve');
+                        Route::post('/rechazo', 'rechazar')->name('reject');
+                    });
+                });
+
+        });
+
+    // Funcionarios: casilla "funcionarios.gestionar" (de inicio, Dirección) y el administrador.
+    // Qué ve y cambia cada uno: App\Support\AlcanceFuncionarios.
+
+    Route::middleware('can:'.Permiso::FUNCIONARIOS_GESTIONAR)
+        ->name('staff.members.')
+        ->controller(StaffMemberController::class)
+        ->group(function () {
+            Route::get('/funcionarios', 'index')->name('index');
+            Route::get('/funcionarios/nuevo', 'create')->name('create');
+            Route::post('/funcionarios', 'store')->name('store');
+            Route::get('/funcionarios/{funcionario}/editar', 'edit')->whereNumber('funcionario')->name('edit');
+            Route::put('/funcionarios/{funcionario}', 'update')->whereNumber('funcionario')->name('update');
+        });
+
+    // Estudiantes: casilla "estudiantes.editar" (de inicio, Dirección y Coordinación) y el
+    // administrador. Qué estudiantes ve cada uno: App\Support\AlcanceEstudiantes.
+
+    Route::middleware('can:'.Permiso::ESTUDIANTES_EDITAR)
+        ->name('staff.students.')
+        ->controller(StudentController::class)
+        ->group(function () {
+            Route::get('/estudiantes', 'index')->name('index');
+            Route::get('/estudiantes/{estudiante}/editar', 'edit')->whereNumber('estudiante')->name('edit');
+            Route::put('/estudiantes/{estudiante}', 'update')->whereNumber('estudiante')->name('update');
+        });
+
+    // Administración del sistema: solo el administrador (gate administrar-sistema),
+    // fijo en el código y no como casilla, para que nadie se dé más acceso a sí mismo.
+
+    Route::middleware('can:administrar-sistema')
+        ->name('admin.')
+        ->controller(RolePermissionController::class)
+        ->group(function () {
+            Route::get('/roles', 'index')->name('roles.index');
+            Route::put('/roles/permisos', 'updatePermissions')->name('roles.permissions');
+            Route::post('/roles', 'store')->name('roles.store');
+            Route::delete('/roles/{rol}', 'destroy')->whereNumber('rol')->name('roles.destroy');
+        });
+
+    Route::middleware('can:administrar-sistema')
+        ->name('admin.accounts.')
+        ->controller(AccountStatusController::class)
+        ->group(function () {
+            Route::patch('/usuarios/{usuario}/desactivar', 'deactivate')->whereNumber('usuario')->name('deactivate');
+            Route::patch('/usuarios/{usuario}/reactivar', 'reactivate')->whereNumber('usuario')->name('reactivate');
         });
 
 });

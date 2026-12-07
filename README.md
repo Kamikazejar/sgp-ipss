@@ -87,7 +87,12 @@ tests/
 |---|---|
 | PracticeApplicationController | Inscripción, validación y almacenamiento de solicitudes |
 | PracticeTrackingController | Seguimiento y descarga de documentos del estudiante |
-| CoordinationPracticeController | Consulta, filtrado y revisión documental de coordinación |
+| PracticeReviewController | Consulta, búsqueda, filtrado y revisión documental para director, coordinador y administrador (permiso `solicitudes.ver`) |
+| PracticeStatusController | Cambios de estado desde la solicitud: tomar en revisión, pedir corrección, aprobar y rechazar (`App\Actions\CambiarEstadoSolicitud`) |
+| StaffMemberController | Funcionarios: lista, registro y edición de roles y carreras (`App\Support\AlcanceFuncionarios`) |
+| StudentController | Estudiantes: lista y corrección de datos y carrera (`App\Support\AlcanceEstudiantes`, `App\Support\DatosEstudiante`) |
+| AccountStatusController | Desactivar y reactivar cuentas (solo el administrador) |
+| RolePermissionController | Roles y permisos (solo el administrador) |
 
 ## 5. Programas necesarios y enlaces de descarga
 
@@ -195,7 +200,7 @@ post_max_size = 64M
 ```
 
 - `upload_max_filesize` es el tope por archivo. Va 2 MB por encima del límite de la aplicación para que un PDF de 11 MB llegue a Laravel y el estudiante vea «no puede superar los 10 MB». Si PHP lo corta antes, solo puede decir «no se pudo cargar».
-- `post_max_size` es el tope del envío completo: 5 archivos × 12 MB + los campos de texto. Si se supera, PHP descarta todo el formulario.
+- `post_max_size` es el tope del envío completo: 5 archivos × 12 MB + los campos de texto. Si se supera, PHP descarta todo el formulario. Lo mismo vale para los archivos que adjunta el revisor al pedir una corrección o al rechazar (hasta 5 de 10 MB).
 - Con los valores por defecto de PHP (2M / 8M), los archivos de más de 2 MB se rechazan antes de llegar a la aplicación.
 - Son topes, no reservas: PHP escribe cada archivo en una carpeta temporal del disco (no en memoria), así que subirlos no aumenta el consumo de `memory_limit`.
 - El formulario revisa formato y tamaño al elegir cada archivo, para no subir algo que el servidor rechazará.
@@ -257,6 +262,33 @@ php artisan key:generate
 ```
 
 No sobrescribir el archivo `.env` ni regenerar la clave de una instalación existente sin una razón justificada.
+
+### 9.1. Interruptor del ingreso local (`INGRESO_LOCAL`)
+
+La variable `INGRESO_LOCAL` del `.env` decide si se puede ingresar con correo y contraseña. Se lee en `config/sgp.php`.
+
+| Valor | Uso | Qué pasa |
+|---|---|---|
+| `true` | Demostración (local) | Funcionan el registro de estudiantes, el ingreso con contraseña, "¿Olvidaste tu contraseña?" y "Cambiar contraseña" en "Mi perfil". |
+| `false` | Versión oficial | Todo lo anterior se apaga: sus rutas dejan de existir (404), el login muestra el aviso de ingresar con Microsoft y "Mi perfil" no ofrece cambiar la contraseña. |
+
+- Si la variable no está en el `.env`, vale `true`, porque el ingreso con Microsoft todavía no está programado (sección 18).
+- Después de cambiarla, ejecutar `php artisan optimize:clear`. Si no, Laravel puede seguir usando la configuración y las rutas guardadas en caché.
+- En la demostración, el correo de "¿Olvidaste tu contraseña?" no se envía: queda escrito en `storage/logs/laravel.log` (`MAIL_MAILER=log`). Ahí se copia el enlace.
+- No hay verificación de correo. En la demostración los correos son inventados, y con Microsoft la cuenta institucional ya está verificada.
+
+### 9.2. Inscripción abierta para la demostración (`INSCRIPCION_ABIERTA_DEMO`)
+
+El único periodo cargado es el T3-2026 real, cuya inscripción cerró el 25-09-2026. Para probar inscripciones en cualquier fecha, agregar al `.env`:
+
+```env
+INSCRIPCION_ABIERTA_DEMO=true
+```
+
+- Si ningún periodo tiene la inscripción abierta hoy, el periodo activo (`activo = 1`, hoy el T3-2026) recibe inscripciones igual. La pantalla de inscripción dice "inscripción abierta para la demostración" en vez de la fecha de cierre.
+- Solo funciona con `APP_ENV=local`. En la versión oficial no tiene efecto aunque quede en `true`.
+- Si la variable no está en el `.env`, vale `false` y se respetan las fechas de cada periodo.
+- Después de cambiarla, ejecutar `php artisan optimize:clear`.
 
 ## 10. Configurar la base de datos MySQL
 
@@ -338,7 +370,7 @@ Si la base de datos ya tenía tablas de una versión anterior del esquema, usar 
 
 Este comando ejecuta las migraciones e inicializa los catálogos:
 
-- Roles de usuario (estudiante, coordinador, director).
+- Roles de usuario (estudiante, coordinador, director, administrador) y el catálogo de permisos, con las casillas por defecto (sección 14).
 - Las 23 carreras del formulario institucional (códigos provisionales). Las ingenierías quedan marcadas con título técnico intermedio.
 - Las 16 regiones y 346 comunas de Chile.
 - Las 4 modalidades del formulario "Inscripción Proceso de Título", con sus requisitos documentales e instrucciones.
@@ -357,15 +389,16 @@ Este comando ejecuta las migraciones e inicializa los catálogos:
 | modalidades, tipos_documentos, modalidad_tipo_documento | Modalidades y documentos que exige cada una |
 | centros_practica, supervisores | Empresas (RUT y razón social) y supervisores (RUT, nombre, teléfono y correo). Se buscan por RUT; el estudiante puede actualizar sus datos |
 | solicitudes | Solicitud de práctica (folio, fechas, cargo, título intermedio) |
-| documentos | PDF adjuntos (con hash SHA-256) |
+| documentos | PDF adjuntos (con hash SHA-256). Un documento corregido apunta al que reemplaza (`documento_anterior_id`): la versión anterior se conserva, pero solo se muestran las vigentes |
 | historial_estados | Cambios de estado; el estado actual es el último registro |
+| observaciones, adjuntos_observacion | Correcciones pedidas, respuestas del estudiante y motivos de rechazo; archivos de evidencia que adjunta el revisor (PDF, JPG o PNG, con hash SHA-256) |
 | bitacora_auditoria | Registro de auditoría (por ahora, los cambios a empresas y supervisores) |
 
 No ejecutar `migrate:fresh` ni `db:wipe` sobre una base de datos que contenga información que se necesite conservar.
 
 ## 12. Crear datos de demostración
 
-### 12.1. Usuarios de coordinación y dirección
+### 12.1. Usuarios de coordinación, dirección y administración
 
 Ejecutar:
 
@@ -375,10 +408,17 @@ php artisan db:seed --class=DemoUserSeeder
 
 El Seeder permite configurar las cuentas:
 
-- coordinacion.prueba@ipss.cl
-- direccion.prueba@ipss.cl
+- coordinacion.prueba@ipss.cl (a cargo de Ingeniería en Informática)
+- direccion.prueba@ipss.cl (a cargo de Ingeniería en Informática)
+- administracion.prueba@ipss.cl (sin carreras a cargo: como soporte, ve todas)
 
 Las contraseñas se configuran localmente y no se almacenan directamente en el código fuente.
+
+La contraseña se pide dos veces, sin mostrarla. Si las cuentas ya existían, el Seeder les pone la contraseña nueva y las reactiva. Así, si la contraseña se olvida o no funciona, basta con volver a ejecutarlo.
+
+En Windows, la contraseña oculta se lee en la codificación de la consola (página 850), no en UTF-8. El Seeder y `sgp:admin` la convierten, para que una ñ o una tilde funcionen después en el navegador (`App\Support\ContrasenaConsola`).
+
+En la versión oficial no se usa este Seeder: el primer administrador se crea con `php artisan sgp:admin` (sección 18).
 
 ### 12.2. Estudiantes y solicitudes ficticias
 
@@ -388,22 +428,34 @@ Ejecutar (después de 12.1):
 php artisan db:seed --class=DemoPracticeSeeder
 ```
 
-Este Seeder genera seis estudiantes ficticios de Ingeniería en Informática, cada uno con una solicitud del T3-2026 y sus documentos PDF de demostración:
+Este Seeder genera ocho estudiantes ficticios, cada uno con una solicitud del T3-2026 y sus documentos PDF de demostración:
 
-| Estudiante | Modalidad | Estado |
-|---|---|---|
-| Estudiante Demo 01 | Práctica Convencional | Pendiente de validación |
-| Estudiante Demo 02 | Convalidación Experiencia Profesional | En revisión |
-| Estudiante Demo 03 | Convalidación por Emprendimiento | Requiere corrección |
-| Estudiante Demo 04 | Clínica Tecnológica | Aprobada |
-| Estudiante Demo 05 | Práctica Convencional | Aprobada |
-| Estudiante Demo 06 | Convalidación Experiencia Profesional | Rechazada |
+| Estudiante | Carrera | Modalidad | Estado |
+|---|---|---|---|
+| Estudiante Demo 01 | Ingeniería en Informática | Práctica Convencional | Recepcionado |
+| Estudiante Demo 02 | Ingeniería en Informática | Convalidación Experiencia Profesional | En revisión |
+| Estudiante Demo 03 | Ingeniería en Informática | Convalidación por Emprendimiento | Pendiente de estudiante (con correcciones de ejemplo) |
+| Estudiante Demo 04 | Ingeniería en Informática | Clínica Tecnológica | Aprobada |
+| Estudiante Demo 05 | Ingeniería en Informática | Práctica Convencional | Aprobada |
+| Estudiante Demo 06 | Ingeniería en Informática | Convalidación Experiencia Profesional | Rechazada (con motivo de ejemplo) |
+| Estudiante Demo 07 | Técnico en Logística | Práctica Convencional | Recepcionado |
+| Estudiante Demo 08 | Técnico en Logística | Clínica Tecnológica | Recepcionado |
 
-El Seeder está restringido al entorno local y omite los usuarios de demostración que ya existen.
+El Seeder está restringido al entorno local y omite los usuarios de demostración que ya existen. Para volver a generar todo desde cero:
 
-Las cuentas demo de coordinación y dirección quedan a cargo de Ingeniería en Informática, por lo que la coordinación demo ve estas solicitudes.
+```powershell
+php artisan migrate:fresh --seed
+php artisan db:seed --class=DemoUserSeeder
+php artisan db:seed --class=DemoPracticeSeeder
+```
+
+`migrate:fresh` borra **todos** los datos locales, incluidas las cuentas de estudiante registradas a mano.
+
+Las cuentas demo de coordinación y dirección quedan a cargo de Ingeniería en Informática: ven las seis primeras solicitudes. Las dos de Técnico en Logística solo las ve la cuenta de administración, que ve todas las carreras.
 
 Los cambios de estado de demostración quedan registrados en el historial a nombre de la cuenta de coordinación demo.
+
+Los estudiantes demo no pueden ingresar (tienen una contraseña al azar). Para probar como estudiante, registrar una cuenta en `/register`. Para que esa cuenta pueda inscribir una solicitud fuera de las fechas reales, activar `INSCRIPCION_ABIERTA_DEMO` (sección 9.2).
 
 ## 13. Ejecutar la aplicación
 
@@ -438,37 +490,121 @@ Este último comando debe mantenerse activo en una segunda terminal durante el d
 Funcionalidades implementadas:
 
 - Registro mediante dominio institucional estudiantil autorizado, con nombres, apellido paterno y apellido materno (opcional) por separado.
-- "Mi perfil": datos personales solo de lectura y cambio de contraseña (temporal, mientras el ingreso sea local).
+- "Mi perfil": datos personales solo de lectura, la ficha de estudiante (carrera, RUT y año de ingreso, solo de lectura), **sus datos de contacto (teléfono y domicilio), que corrige él mismo**, y cambio de contraseña (temporal, mientras el ingreso sea local). La carrera, el RUT y el año de ingreso los corrige coordinación (sección 14.6).
 - Completar perfil (RUT, carrera, teléfono, domicilio) antes de usar el panel.
+- La carrera decide qué directores y coordinadores ven las solicitudes del estudiante, así que se le advierte en tres lugares:
+  - al completar el perfil, bajo el campo de carrera, y en una ventana que pide confirmarla antes de guardar ("¿Esta es tu carrera?"). Si después cambia la carrera, se vuelve a preguntar;
+  - en "Mi perfil", destacada sobre los demás datos;
+  - en "Datos del estudiante" del formulario de inscripción ("Revisa tu carrera antes de enviar").
 - Inicio y cierre de sesión.
-- Selección de modalidad e inscripción de práctica durante la ventana de inscripción del periodo.
+- Selección de modalidad e inscripción de práctica durante la ventana de inscripción del periodo (en la demostración se puede abrir en cualquier fecha: sección 9.2).
 - Formulario según la modalidad, con los datos personales tomados del perfil.
 - Carga de los documentos PDF que exige cada modalidad.
 - Pregunta de título intermedio para las carreras que lo otorgan.
 - Consulta de solicitudes propias, su estado e historial.
+- Consulta de las correcciones pedidas y del motivo de un rechazo ("Observaciones de la revisión"), descarga de los archivos que adjuntó el revisor, y aviso de cada decisión en su panel ("Tienes 1 aviso nuevo") y por correo.
+- Respuesta a las correcciones ("Responder a las correcciones", sección 16.1): sube los documentos corregidos, que reemplazan a los anteriores, y escribe un comentario. La solicitud vuelve sola a "En revisión".
 - Descarga de documentación propia.
 
-### 14.2. Coordinación académica
+### 14.2. Funcionarios: dirección de carrera y coordinación académica
+
+Director y coordinador comparten el "Panel de gestión" (`/dashboard/funcionarios`). Cada tarjeta y cada pantalla aparece según los **permisos** de sus roles (sección 14.4). En la demostración ambos tienen los mismos permisos.
 
 Funcionalidades implementadas:
 
-- Acceso mediante autorización por rol.
-- Listado de las solicitudes de las carreras a su cargo (responsables_carrera).
-- Filtros por modalidad y estado.
-- Consulta del detalle, los documentos y el historial de estados.
+- Listado de las solicitudes de las carreras a su cargo (`responsables_carrera`).
+- Un buscador por N.º de solicitud (por ejemplo `2026-T3-00004`, o solo `4`), RUT (con o sin puntos) o nombre del estudiante.
+- Filtros por modalidad y estado, que se aplican apenas se elige una opción.
+- Consulta del detalle, los documentos y el historial de estados (ordenable por fecha, ascendente o descendente).
 - Descarga de archivos PDF.
+- Cambio de estado desde el recuadro "Estado" de la solicitud (sección 16.1).
+- "Respuestas de estudiantes por revisar" en el panel de gestión, y la marca "Respondida por el estudiante" en la lista (sección 16.1).
+- Pantalla **Estudiantes** (`/estudiantes`), con la casilla `estudiantes.editar` (de inicio, Dirección y Coordinación; sección 14.6). Desde la solicitud, "Corregir datos o carrera →" lleva a la ficha del estudiante.
+- Pantalla **Funcionarios** (`/funcionarios`), con la casilla `funcionarios.gestionar` (de inicio, solo Dirección; sección 14.5).
 
-La gestión de cambios de estado (revisión, corrección, aprobación) se encuentra pendiente.
+### 14.3. Administración del sistema
 
-### 14.3. Dirección de carrera
+Rol de soporte. Tiene **todos** los permisos, fijos en el código (`Usuario::tienePermiso`), así que nunca pierde el acceso por desmarcar una casilla. No tiene carreras a cargo y ve las solicitudes de todas. No entra al panel del estudiante, porque no tiene ficha ni solicitudes propias.
 
-Funcionalidades implementadas:
+Además tiene funciones que no son casillas, sino fijas en el código (gate `administrar-sistema`), para que nadie pueda darse más acceso a sí mismo. Aparecen en el menú, bajo "Administración":
 
-- Autenticación.
-- Autorización por rol.
-- Panel independiente.
+- **Roles y permisos** (`/roles`, sección 14.4).
+- **Desactivar y reactivar cuentas**, desde las pantallas Funcionarios (sección 14.5) y Estudiantes (sección 14.6).
 
-Los procesos de aprobación, rechazo y resolución de solicitudes quedan pendientes para la siguiente etapa.
+En la pantalla Funcionarios ve a todos (también las cuentas desactivadas), asigna cualquier carrera y puede dar el rol de administrador a otra persona. Así se puede tener más de un administrador, o cambiar a la persona de soporte, sin correr `sgp:admin`. Siempre debe quedar al menos un administrador activo.
+
+### 14.4. Roles y permisos
+
+- El código pregunta por **permisos** ("¿puede ver solicitudes?"), no por nombres de rol.
+- Los permisos se marcan al **rol**, no a la persona (tabla `permiso_rol`). Todas las personas con ese rol los reciben. Una persona puede tener más de un rol (tabla `rol_usuario`).
+- Dar o quitar un acceso es marcar o desmarcar una casilla, sin tocar el código, en la pantalla **Roles y permisos** (solo el administrador): una tabla con los permisos en las filas y los roles en las columnas. Al presionar "Guardar cambios", el cambio rige de inmediato para todas las personas con ese rol, y la pantalla resume qué se agregó o se quitó a cada rol. Cada cambio queda en `bitacora_auditoria` con las casillas de antes y de después.
+- Una casilla que solo sirve junto con otra (`Permiso::REQUIERE`: revisar y resolver necesitan "ver") se marca sola al marcar la que la necesita, y el servidor rechaza un rol que no la tenga.
+- La columna del administrador aparece marcada y bloqueada (tiene todo, fijo). El rol estudiante no aparece: no tiene casillas.
+- El administrador puede **crear roles** para otros cargos (por ejemplo, "Secretaría académica"): el nombre se muestra tal cual y el código interno se arma solo (`secretaria_academica`). El rol nace sin casillas. Puede **eliminar** un rol creado mientras nadie lo tenga; los cuatro roles del sistema (`Rol::DEL_SISTEMA`) no se eliminan.
+- El catálogo de permisos está en `App\Models\Permiso::CATALOGO`. Cada permiso es también un Gate con el mismo nombre (`can:solicitudes.ver`, `@can('solicitudes.ver')`).
+- `PermisoSeeder` marca las casillas por defecto **solo** cuando crea un permiso. Si se vuelve a ejecutar, no vuelve a marcar lo que alguien desmarcó a propósito.
+
+| Permiso | Descripción | Por defecto |
+|---|---|---|
+| `solicitudes.ver` | Ver las solicitudes de las carreras a cargo, con sus documentos e historial | Director, coordinador |
+| `solicitudes.revisar` | Tomar solicitudes en revisión y pedir correcciones al estudiante | Director, coordinador |
+| `solicitudes.resolver` | Aprobar o rechazar solicitudes | Director, coordinador |
+| `funcionarios.gestionar` | Registrar funcionarios en las carreras a cargo y asignarles roles y carreras | Director |
+| `estudiantes.editar` | Corregir los datos de los estudiantes de las carreras a cargo y cambiarlos de carrera | Director, coordinador |
+
+`solicitudes.revisar` y `solicitudes.resolver` se usan desde la pantalla de la solicitud, así que solo sirven junto con `solicitudes.ver`. Van separados porque el cliente aún no define quién aprueba al final: la HU-04 dice director y coordinador; la descripción del proceso, solo el director. Si es solo el director, basta con desmarcar `solicitudes.resolver` al rol coordinador.
+
+Ser estudiante no es un permiso, sino una identidad (tiene ficha y solicitudes propias). Por eso el panel del estudiante se protege por rol.
+
+**Al agregar un permiso nuevo** (como `funcionarios.gestionar` o `estudiantes.editar`), en una base que ya existe basta con:
+
+```bash
+php artisan db:seed --class=PermisoSeeder
+```
+
+Crea el permiso y marca sus casillas por defecto, sin tocar las que ya existían ni los datos.
+
+### 14.5. Funcionarios
+
+Pantalla `/funcionarios`, para quien tenga la casilla `funcionarios.gestionar` y para el administrador. Qué ve y cambia cada uno lo decide `App\Support\AlcanceFuncionarios`.
+
+| | Administrador | Con la casilla (de inicio, Dirección) |
+|---|---|---|
+| Ve | A todos los funcionarios, con filtro de cuentas activas, desactivadas o todas | A los funcionarios activos de sus carreras, sin los administradores |
+| Asigna carreras | Cualquier carrera activa | Solo las suyas |
+| Asigna roles | Cualquiera, incluido el de administrador | Solo roles cuyos permisos él también tiene, y solo a quien no esté a cargo de carreras ajenas |
+| Edita a | Cualquiera, menos a sí mismo | A quien no tenga permisos que él no tiene, menos a sí mismo |
+| Desactiva y reactiva | Sí | No |
+
+- **Registrar:** correo institucional `@ipss.cl` (un correo `@estudiante.ipss.cl` no puede ser funcionario), nombres, apellidos, al menos un rol y al menos una carrera (el administrador no necesita carreras: ve todas). Con `INGRESO_LOCAL=true`, quien lo registra escribe una contraseña inicial; con `false` no hay contraseña y la persona entra con Microsoft (la cuenta se vincula por el correo).
+- **Editar:** roles y carreras. Lo que quien edita no puede asignar se conserva: por ejemplo, si un director edita a alguien que también está a cargo de otra carrera, esa carrera no se toca. Si le quita todas sus carreras, la persona deja de aparecer en su lista.
+- **Roles de quien también está en carreras ajenas:** los roles valen para todas las carreras de la persona (no hay roles por carrera). Si la persona también está a cargo de una carrera que no es de quien edita, este no le cambia los roles, porque el cambio también valdría allí: la pantalla lo explica y pide recurrir a Administración. Sí le cambia sus propias carreras. El administrador no tiene esta restricción.
+- **Nombre y contraseña inicial:** se pueden corregir solo mientras la cuenta nunca se haya usado (`usuarios.ultimo_acceso` vacío; se anota en cada ingreso). Después, el nombre viene de la cuenta institucional.
+- **Nadie cambia sus propios roles ni carreras**, para que nadie se dé más acceso ni se lo quite por error.
+- **Desactivar** (solo el administrador): la persona no puede ingresar (se le cierra la sesión abierta) ni recibe correos, pero conserva sus roles y carreras. Al reactivarla, vuelve como estaba. Siempre debe quedar al menos un administrador activo: el último no se puede desactivar ni perder el rol.
+- Cada registro, cambio, desactivación y reactivación queda en `bitacora_auditoria`, con el antes y el después.
+- `responsables_carrera.cargo` guarda los códigos de los roles de la persona. Hoy no decide permisos: los permisos vienen de los roles.
+
+Las cuentas que ya existían antes de anotar el último ingreso aparecen como "aún no ha ingresado" hasta que vuelvan a entrar.
+
+### 14.6. Estudiantes
+
+Pantalla `/estudiantes`, para quien tenga la casilla `estudiantes.editar` y para el administrador. Qué estudiantes ve cada uno lo decide `App\Support\AlcanceEstudiantes`.
+
+| | Administrador | Con la casilla (de inicio, Dirección y Coordinación) |
+|---|---|---|
+| Ve | A todos los estudiantes, también los que aún no completan su perfil, con filtro de cuentas activas, desactivadas o todas | A los estudiantes activos de sus carreras (los mismos cuyas solicitudes ve) |
+| Corrige | RUT, carrera, año de ingreso, teléfono y domicilio | Lo mismo |
+| Cambia de carrera | A cualquier carrera activa | A cualquier carrera activa, también una que no tiene a cargo |
+| Desactiva y reactiva | Sí | No |
+
+- **Buscar:** por nombre, correo o RUT (con o sin puntos y guion), y filtrar por carrera.
+- **Cambiar de carrera:** las solicitudes no guardan la carrera; se ven por la carrera del estudiante. Por eso, al cambiarla, **sus solicitudes, también las que están en curso, pasan a la nueva carrera**. Antes de guardar, una ventana lo explica y pide confirmarlo (sin JavaScript, lo pide el servidor). Si la nueva carrera no está a cargo de quien lo cambia, este deja de verlo a él y a sus solicitudes. Una carrera que ya no está activa se puede conservar, pero no elegir.
+- **Estudiante en una carrera equivocada:** la coordinación de su carrera real no lo ve en su lista. Lo cambia la dirección o coordinación de la carrera equivocada, o Administración. La pantalla lo indica.
+- El RUT se valida (dígito verificador) y no puede repetirse. El nombre y el correo no se corrigen aquí: vienen de la cuenta institucional.
+- **El propio estudiante** corrige su teléfono y su domicilio en "Mi perfil".
+- Cada corrección, del estudiante o de un funcionario, queda en `bitacora_auditoria` (`editar_estudiante`) con el antes y el después de lo que cambió.
+- Las reglas de los datos (`App\Support\DatosEstudiante`) son las mismas al completar el perfil, en "Mi perfil" y en esta pantalla.
 
 ## 15. Modalidades de práctica profesional
 
@@ -485,17 +621,65 @@ Los requisitos de cada modalidad (documentos, alternativas e instrucciones) est�
 
 ## 16. Estados de las solicitudes
 
-- Pendiente de validación (estado inicial al enviar).
+- Recepcionado (estado inicial al enviar).
 - En revisión.
-- Requiere corrección.
+- Pendiente de estudiante (código `requiere_correccion`: se le pidieron correcciones y avanzar depende del estudiante).
 - Aprobada (final).
 - Rechazada (final).
 
 El estado actual no es una columna de la solicitud: es el último registro de `historial_estados`.
 
+### 16.1. Revisión: recuadro "Estado"
+
+En la esquina superior derecha de la solicitud, quien tenga los permisos ve el recuadro "Estado" con un botón desplegable:
+
+```text
+Recepcionado ──"En revisión"──────────> En revisión
+En revisión ─────────────"Solicitar corrección"──> Pendiente de estudiante
+            ├────────────"Aprobar"───────────────> Aprobada
+            └────────────"Rechazar"──────────────> Rechazada
+Pendiente de estudiante ──"Rechazar"─────────────> Rechazada
+Pendiente de estudiante ──(el estudiante responde)──> En revisión (solo, sin que nadie lo elija)
+```
+
+Recepcionado es el estado con que llega toda solicitud enviada.
+
+- Abrir una solicitud no cambia su estado: hay que elegirlo en el botón.
+- **Solicitar corrección** abre una ventana con un comentario obligatorio en un editor con formato (negrita, cursiva, subrayado, tachado, tamaño, color y listas). Al enviarlo aparece "Enviado con éxito".
+- En esa ventana se pueden **adjuntar archivos** de evidencia, opcionales: hasta 5, en PDF, JPG o PNG, de máximo 10 MB cada uno. Se eligen de a uno o varios a la vez y se puede quitar cualquiera antes de enviar; el tipo, el tamaño y la cantidad se revisan al elegirlos y de nuevo en el servidor. Se guardan en el disco privado (`storage/app/private/observaciones/{solicitud}`) y en la tabla `adjuntos_observacion`; el revisor y el estudiante los descargan desde "Observaciones de la revisión". Si el envío vuelve con un error, hay que adjuntarlos de nuevo (el navegador no los conserva).
+- **Aprobar** pide confirmación ("¿Confirmas la aprobación de esta solicitud?") y luego muestra "Aprobación exitosa".
+- **Rechazar** pide el motivo, obligatorio, en el mismo editor, y también permite adjuntar archivos (mismas reglas; cada ventana tiene su propio campo, `adjuntos` y `adjuntos_rechazo`, para que un error vuelva a abrir la ventana correcta). También se puede rechazar mientras la solicitud está "Pendiente de estudiante", para cerrarla si el estudiante nunca responde (si quedara abierta, le impediría inscribir otra).
+- Cada cambio queda en el historial (quién y cuándo) y en `bitacora_auditoria`. Las correcciones y el motivo del rechazo quedan en `observaciones` y se muestran al estudiante y al revisor en "Observaciones de la revisión".
+- Si dos revisores actúan a la vez sobre la misma solicitud, el segundo recibe un aviso de que el estado cambió y no se aplica nada.
+- El editor está hecho con Alpine (incluido en Livewire), sin librerías externas. El HTML que envía se arma de nuevo en el servidor solo con el formato permitido (`App\Support\TextoEnriquecido`, con `DOMDocument` de PHP): se descartan scripts, enlaces, imágenes y estilos.
+
+**Avisos al estudiante.** El mensaje del revisor (el texto con formato y los archivos) se lee en la plataforma, en "Observaciones de la revisión". Al pedir corrección, aprobar o rechazar, al estudiante le llega un aviso de que tiene un mensaje de observación referente a su solicitud, por dos vías (`App\Support\AvisoSolicitud`):
+
+- **En la plataforma:** su panel muestra "Tienes 1 aviso nuevo" con un enlace directo a las observaciones de la solicitud. El aviso desaparece cuando abre esa solicitud (`notificaciones.leida_en`).
+- **Por correo** (`App\Notifications\SolicitudRevisada`): el mismo aviso, con un botón "Ver el mensaje" ("Ver mi solicitud" si fue aprobada). El correo no copia el comentario ni lleva los archivos; dice cuántos archivos hay.
+
+Cada aviso queda dos veces en la tabla `notificaciones`: canal `plataforma` y canal `correo`, este con su resultado (`enviado` o `error`). Si el correo falla, el cambio de estado igual queda guardado, la ventana lo informa y el aviso de la plataforma queda. Con `MAIL_MAILER=log` (local) los correos no salen: quedan al final de `storage/logs/laravel.log`.
+
+**Respuesta del estudiante** (`App\Actions\ResponderCorreccion`). Mientras la solicitud está "Pendiente de estudiante", su pantalla muestra "Responder a las correcciones" (en "Mis solicitudes", la acción es "Responder correcciones →"):
+
+- Un campo por cada documento de la modalidad, con el archivo actual. Sube solo los que corrige, con las mismas reglas que en la inscripción (PDF, máximo 10 MB; `App\Support\ReglasDocumento`). También puede agregar un documento alternativo que no había subido (por ejemplo, el certificado de cotizaciones en vez del de antigüedad).
+- Un comentario opcional en el mismo editor con formato, para la información que se le pidió.
+- Algo tiene que enviar: al menos un documento o un comentario.
+- Los datos del formulario (empresa, supervisor, fechas) no se cambian al responder.
+
+Al enviarla:
+
+- Cada documento nuevo reemplaza al anterior del mismo tipo (`documentos.documento_anterior_id`). El anterior se conserva en el disco y en la base de datos, pero ya no se muestra: revisor y estudiante ven solo el vigente, marcado "Corregido" con su fecha.
+- La solicitud vuelve sola a "En revisión" (el historial la registra a nombre del estudiante, con qué documentos reemplazó) y el revisor tiene otra vez las tres opciones: solicitar corrección, aprobar y rechazar.
+- El comentario queda en "Observaciones de la revisión" como "Respuesta del estudiante" (`observaciones`, tipo `respuesta_estudiante`) y las correcciones respondidas quedan marcadas "Respondida".
+- **Correo solo a quien pidió la corrección** (`App\Notifications\CorreccionRespondida`), para no llenar de correos a quienes tienen muchas solicitudes. No copia el comentario: dice qué documentos reemplazó y si dejó un comentario, con un botón "Ver la respuesta". No se envía si esa persona ya no puede ver la solicitud (cuenta desactivada o sin la carrera a cargo). Queda en `notificaciones` solo con el canal `correo`.
+- **En el panel de gestión**, todos los funcionarios a cargo de la carrera ven "Respuestas de estudiantes por revisar" (las que llevan más tiempo esperando, primero; hasta 10) y, en la lista de solicitudes, la marca "Respondida por el estudiante". Salen de ahí cuando alguien pide otra corrección, aprueba o rechaza.
+- Si el revisor rechaza la solicitud al mismo tiempo, solo se aplica lo primero que llegue; al estudiante se le avisa que su solicitud ya no espera correcciones.
+
 ## 17. Reglas de negocio implementadas
 
-- Acceso a funcionalidades según el rol asignado.
+- Acceso a funcionalidades según los permisos de los roles asignados (sección 14.4).
+- Una cuenta desactivada (`usuarios.activo = false`) no puede ingresar, aunque la contraseña sea correcta. Si tenía la sesión abierta, sale en su siguiente clic. Los usuarios no se borran: se desactivan.
 - Registro de estudiantes mediante el dominio autorizado y perfil obligatorio.
 - La solicitud se asocia al periodo cuya ventana de inscripción incluye la fecha de envío.
 - Validación de campos y documentos obligatorios según la modalidad.
@@ -508,9 +692,13 @@ El estado actual no es una columna de la solicitud: es el último registro de `h
 - Usar una empresa o un supervisor inactivo lo reactiva (también queda en la bitácora). Si un supervisor se cambia de empresa, se registra en la nueva y el registro anterior se conserva.
 - Folio de solicitud con formato `AAAA-Tn-00000`.
 - Bloqueo de nuevas inscripciones cuando existe una solicitud en proceso (en cualquier periodo) o aprobada en el mismo periodo. El aviso indica cuál es la solicitud y qué hacer; si quedó abierta una de otro periodo, pide contactar a coordinación para cerrarla.
-- Una solicitud rechazada no bloquea; una aprobada de otro periodo tampoco (título intermedio y luego final).
-- Acceso del estudiante exclusivamente a sus propias solicitudes y del coordinador a las de sus carreras.
-- Verificación de pertenencia de los documentos a cada solicitud.
+- Una solicitud rechazada no bloquea: el estudiante puede inscribir otra mientras la inscripción esté abierta.
+- Una solicitud aprobada para el **título final** bloquea nuevas inscripciones para siempre, de cualquier periodo. En las carreras sin título intermedio, su único título es el final. Así, un estudiante que terminó y conserva su correo no puede inscribir una solicitud "fantasma" otro año.
+- Una solicitud aprobada para el **título intermedio** permite inscribir otra en un periodo siguiente, pero solo para el título final (el formulario deja marcado "No" y el servidor lo exige).
+- En la Clínica Tecnológica no se guardan cargo, horario ni funciones, aunque lleguen en el envío, y la pantalla de la solicitud no los muestra.
+- Acceso del estudiante exclusivamente a sus propias solicitudes; del director y el coordinador, a las de sus carreras; del administrador, a todas.
+- Verificación de pertenencia de los documentos y de los adjuntos de las observaciones a cada solicitud.
+- El estudiante solo responde mientras su solicitud está "Pendiente de estudiante"; cada documento corregido reemplaza al anterior y se revisa solo la versión vigente.
 
 ## 18. Seguridad
 
@@ -519,14 +707,18 @@ El sistema incorpora los siguientes mecanismos:
 - Contraseñas almacenadas mediante hashing.
 - Protección CSRF.
 - Autenticación de usuarios.
-- Autorización mediante roles, middleware y Gates.
+- Autorización mediante permisos asignados a roles (`permiso_rol`), middleware y Gates.
+- Bloqueo de cuentas desactivadas en el ingreso y en cada petición (middleware `CuentaActiva`).
+- "¿Olvidaste tu contraseña?" muestra el mismo mensaje exista o no el correo, para no revelar qué cuentas están registradas.
 - Validaciones del lado del servidor.
 - Restricción de acceso a rutas protegidas.
 - Almacenamiento documental mediante el disco local de Laravel.
 - Verificación de propiedad de las solicitudes estudiantiles.
 - Descarga de documentos mediante rutas autorizadas.
 - Verificación de existencia de archivos.
-- Alcance del coordinador limitado a las carreras a su cargo.
+- Alcance del director y del coordinador limitado a las carreras a su cargo, también para cambiar estados.
+- Cambios de estado solo desde el estado que corresponde, con el permiso de la casilla y bloqueando la solicitud mientras se guarda.
+- Texto con formato saneado en el servidor (lista de etiquetas permitidas), al guardar y al mostrar.
 - Integridad de los documentos mediante hash SHA-256.
 
 Los documentos se almacenan con nombres internos únicos y se descargan utilizando el nombre original registrado.
@@ -543,7 +735,9 @@ Lo que ya está preparado:
 - `usuarios.password` admite NULL: los usuarios que entren con Microsoft no tendrán contraseña.
 - En "Mi perfil" los datos personales (nombre, apellidos y correo) son solo de lectura, porque vendrán de la cuenta institucional.
 - "Cambiar contraseña" aparece solo si el usuario tiene contraseña (`Usuario::tieneContrasenaLocal()`). Con Microsoft se oculta sola.
-- La inscripción, el seguimiento y el panel de coordinación dependen del usuario autenticado, no de la forma de ingreso. No hay que cambiarlos.
+- El interruptor `INGRESO_LOCAL` (sección 9.1) apaga de una vez el registro, el ingreso con contraseña, la recuperación y el cambio de contraseña. No hay que borrar código.
+- El login ya bloquea las cuentas desactivadas (`activo = false`), y el middleware `CuentaActiva` cierra la sesión que tuvieran abierta. Ambos sirven igual con Microsoft.
+- La inscripción, el seguimiento y el panel de gestión dependen del usuario autenticado, no de la forma de ingreso. No hay que cambiarlos.
 
 Lo que falta hacer ese día:
 
@@ -553,13 +747,21 @@ Lo que falta hacer ese día:
    - Nunca vincular por correo una cuenta creada con el registro local. Ese registro no comprueba que la persona sea dueña del correo, así que alguien podría registrar el correo de otro estudiante y quedarse con su cuenta.
    - La versión oficial parte con una base de datos limpia, sin los usuarios inventados de la demo.
 3. En cada ingreso, actualizar nombre, apellidos y correo con los datos de la cuenta institucional. Entra ID entrega los nombres (`givenName`) y los apellidos (`surname`) en dos campos. Si `surname` trae los dos apellidos juntos, habrá que definir cómo separarlos en paterno y materno; los apellidos compuestos son un riesgo.
-4. Roles: los correos `@estudiante.ipss.cl` reciben el rol `estudiante`, igual que en el registro actual. Coordinación y dirección se asignan aparte; hoy se crean con `DemoUserSeeder`.
-5. Quitar el ingreso local:
-   - rutas de `routes/auth.php`: `register`, `forgot-password`, `reset-password`, `confirm-password` y el formulario de `login`;
-   - vistas `resources/views/livewire/pages/auth/*` y `app/Livewire/Forms/LoginForm.php`;
-   - `resources/views/livewire/profile/update-password-form.blade.php` y su bloque en `profile.blade.php`;
-   - la contraseña que pide `DemoUserSeeder`, y las pruebas de `tests/Feature/Auth`.
-6. La columna `usuarios.password` puede quedarse con NULL. Borrarla es opcional.
+4. Roles: los correos `@estudiante.ipss.cl` reciben el rol `estudiante`, igual que en el registro actual. Dirección y coordinación se asignan aparte (pantalla de funcionarios, pendiente).
+5. Primer administrador. TI ejecuta una vez, en el servidor:
+
+   ```powershell
+   php artisan sgp:admin correo.de.la.persona@ipss.cl
+   ```
+
+   - Si la cuenta no existe, pide nombres y apellidos y la crea sin contraseña. Se vincula con Microsoft por el correo en el primer ingreso (punto 2).
+   - Si ya existe, le da el rol de administrador y la reactiva si estaba desactivada.
+   - Es también la puerta de emergencia: si todos los administradores pierden el acceso, TI lo vuelve a ejecutar. Solo puede usarlo quien tiene acceso al servidor.
+   - No acepta cuentas de estudiante. Queda anotado en `bitacora_auditoria` (sin usuario, con origen "consola").
+   - Se recomiendan cuentas personales, idealmente dos (por ejemplo, la de quien da soporte), y no una cuenta compartida: así la bitácora muestra quién hizo qué.
+   - Con `INGRESO_LOCAL=true` el comando pide además una contraseña. Con `--contrasena` la cambia en una cuenta que ya existe.
+6. Poner `INGRESO_LOCAL=false` en el `.env` y ejecutar `php artisan optimize:clear` (sección 9.1).
+7. La columna `usuarios.password` y la tabla `password_reset_tokens` pueden quedarse. Borrarlas es opcional.
 
 El prototipo no debe utilizarse con información personal real ni desplegarse como sistema institucional de producción.
 
@@ -568,16 +770,23 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | Ruta | Funcionalidad |
 |---|---|
 | /login | Inicio de sesión |
-| /register | Registro de estudiantes |
+| /register | Registro de estudiantes (solo con `INGRESO_LOCAL=true`) |
+| /forgot-password | Recuperar contraseña (solo con `INGRESO_LOCAL=true`) |
 | /dashboard | Acceso al panel según rol |
 | /dashboard/estudiante | Panel del estudiante |
-| /dashboard/coordinacion | Panel de coordinación |
-| /dashboard/direccion | Panel de dirección |
+| /dashboard/funcionarios | Panel de gestión (director, coordinador y administrador) |
 | /practicas/nueva | Inscripción de práctica |
 | /practicas/consulta/empresa, /practicas/consulta/supervisor | Autocompletado por RUT (JSON, máximo 30 consultas por minuto) |
 | /mis-solicitudes | Seguimiento del estudiante |
-| /coordinacion/solicitudes | Gestión de solicitudes |
-| /profile | Perfil de usuario |
+| /mis-solicitudes/{id}/respuesta | Respuesta del estudiante a las correcciones (POST) |
+| /solicitudes | Revisión de solicitudes (permiso `solicitudes.ver`); `?buscar=` busca por N.º, RUT o nombre |
+| /solicitudes/{id}/revision, /correccion, /aprobacion, /rechazo | Cambios de estado (POST; permisos `solicitudes.revisar` o `solicitudes.resolver`) |
+| /solicitudes/{id}/adjuntos/{adjunto}, /mis-solicitudes/{id}/adjuntos/{adjunto} | Descarga de un archivo adjunto a una observación (revisor y estudiante) |
+| /roles | Roles y permisos (solo el administrador): casillas (PUT /roles/permisos), crear (POST) y eliminar (DELETE /roles/{id}) roles |
+| /funcionarios, /funcionarios/nuevo, /funcionarios/{id}/editar | Funcionarios (casilla `funcionarios.gestionar`): lista, registro y edición de roles y carreras |
+| /estudiantes, /estudiantes/{id}/editar | Estudiantes (casilla `estudiantes.editar`): lista y corrección de datos y carrera (PUT /estudiantes/{id}) |
+| /usuarios/{id}/desactivar, /usuarios/{id}/reactivar | Desactivar y reactivar una cuenta (PATCH, solo el administrador) |
+| /profile | Mi perfil: datos personales y, para el estudiante, su ficha con el aviso sobre la carrera y sus datos de contacto (teléfono y domicilio), que puede corregir |
 
 Las rutas protegidas requieren autenticación y autorización según el perfil correspondiente.
 
@@ -595,8 +804,19 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 
 ### Áreas evaluadas
 
-- Autenticación y registro.
-- Autorización por roles.
+- Autenticación, registro, cuentas desactivadas y recuperación de contraseña.
+- Completar el perfil: validaciones, confirmación de la carrera (también al cambiarla, y sin que el navegador pueda saltársela) y avisos sobre la carrera en "Mi perfil" y en el formulario de inscripción.
+- Interruptores `INGRESO_LOCAL` e `INSCRIPCION_ABIERTA_DEMO` (este solo en local), y comando `sgp:admin`.
+- Autorización por roles y permisos (casillas por rol, administrador con todo).
+- Pantalla de roles y permisos: solo el administrador, casillas que rigen de inmediato, casillas que necesitan otra, roles que no estaban en la pantalla, crear y eliminar roles, y un rol nuevo que da acceso sin tocar el código.
+- Pantalla de funcionarios: quién entra, qué ve cada uno, búsqueda y filtros, registro (correo, roles, carreras y contraseña inicial, también sin ingreso local), roles con más permisos, carreras ajenas que se conservan (y, con ellas, los roles), nombre corregible solo si la cuenta no se usó, nadie se edita a sí mismo, desactivar y reactivar, y siempre al menos un administrador activo.
+- Pantalla de estudiantes: quién entra, qué estudiantes ve cada uno, búsqueda por nombre, correo o RUT, corrección de datos con bitácora, RUT válido y no repetido, cambio de carrera confirmado (sus solicitudes en curso se van con él, y quien lo cambia a una carrera ajena deja de verlo), carrera inactiva, desactivar y reactivar, y el enlace desde la solicitud.
+- "Mi perfil": el estudiante corrige su teléfono y su domicilio (con bitácora y validaciones); nada más.
+- Cambios de estado: transiciones permitidas (también rechazar mientras espera al estudiante), casillas, carreras a cargo, observaciones, avisos en el panel y por correo (también cuando el correo falla) y saneado del texto con formato.
+- Archivos adjuntos a las correcciones y a los rechazos: tipo, tamaño y cantidad, limpieza si algo falla, ventana que se vuelve a abrir, y descarga solo desde la propia solicitud.
+- Respuesta del estudiante: reemplazo de documentos (también varias veces), comentario saneado, respuesta vacía, reglas de los PDF, solicitud que ya no espera correcciones, solicitud ajena, correo solo a quien pidió la corrección (y no si ya no la puede ver) y "Respuestas de estudiantes por revisar" en el panel.
+- Buscador y filtros de la revisión (un filtro no válido se ignora con un aviso), orden del historial y datos de demostración.
+- Regla de inscripción: título final aprobado, título intermedio aprobado y rechazos.
 - Catálogos de modalidades y estados.
 - Inscripción convencional.
 - Convalidación por experiencia profesional.
@@ -607,8 +827,8 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Seguimiento de solicitudes.
 - Privacidad de antecedentes estudiantiles.
 - Descarga autorizada de documentos.
-- Listado y filtros de coordinación.
-- Alcance de coordinación por carrera.
+- Listado y filtros de la revisión de solicitudes.
+- Alcance de dirección y coordinación por carrera.
 - Título intermedio según la carrera.
 
 ### Resultados obtenidos en la EA2
@@ -630,7 +850,7 @@ Medición realizada el 29 de noviembre de 2026 mediante Pest y Xdebug 3.5.3.
 |---|---:|
 | PracticeApplicationController | 96 % |
 | PracticeTrackingController | 100 % |
-| CoordinationPracticeController | 100 % |
+| CoordinationPracticeController (hoy PracticeReviewController) | 100 % |
 | AppServiceProvider | 100 % |
 
 Los resultados superan el umbral del 60 % considerado para la evaluación de cobertura de la lógica de negocio.
@@ -768,12 +988,8 @@ Posteriormente, crear un Pull Request en GitHub hacia la rama de integración ac
 
 - Plantillas descargables (ficha, RTM) que coordinación pueda reemplazar.
 - Autenticación institucional mediante Microsoft 365.
-- Registro de observaciones.
-- Corrección de solicitudes observadas.
-- Gestión de transiciones de estado por coordinación y dirección.
-- Aprobación y rechazo por dirección de carrera.
 - Generación de documentación institucional.
-- Notificaciones (incluido el recordatorio del RTM).
+- Recordatorio del RTM (los avisos de las decisiones, en el panel y por correo, ya existen).
 - Gestión de seguro escolar.
 - Conformación de grupos de Clínica Tecnológica.
 - Mantención de periodos académicos por coordinación.

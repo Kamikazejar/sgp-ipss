@@ -11,16 +11,20 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             [
-                'nombre' => 'estudiante',
+                'nombre' => Rol::ESTUDIANTE,
                 'descripcion' => 'Estudiante',
             ],
             [
-                'nombre' => 'coordinador',
+                'nombre' => Rol::COORDINADOR,
                 'descripcion' => 'Coordinación académica',
             ],
             [
-                'nombre' => 'director',
+                'nombre' => Rol::DIRECTOR,
                 'descripcion' => 'Dirección de carrera',
+            ],
+            [
+                'nombre' => Rol::ADMINISTRADOR,
+                'descripcion' => 'Administración del sistema',
             ],
         ];
 
@@ -30,5 +34,8 @@ class RoleSeeder extends Seeder
                 ['descripcion' => $rol['descripcion']]
             );
         }
+
+        // Los permisos se marcan a los roles, así que van justo después.
+        $this->call(PermisoSeeder::class);
     }
 }

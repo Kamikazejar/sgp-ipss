@@ -57,6 +57,71 @@ new class extends Component
 
         @endcan
 
+        @can(\App\Models\Permiso::SOLICITUDES_VER)
+
+            <a href="{{ route('staff.practices.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.practices.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 5H20V19H4Z"/>
+                    <path d="M8 9H16M8 13H16M8 17H12"/>
+                </svg>
+
+                Solicitudes
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::ESTUDIANTES_EDITAR)
+
+            <a href="{{ route('staff.students.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.students.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 9L12 4L22 9L12 14Z"/>
+                    <path d="M6 11V16C6 16 8.5 18.5 12 18.5C15.5 18.5 18 16 18 16V11M22 9V15"/>
+                </svg>
+
+                Estudiantes
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::FUNCIONARIOS_GESTIONAR)
+
+            <a href="{{ route('staff.members.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.members.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 11A3.5 3.5 0 1 0 9 4A3.5 3.5 0 0 0 9 11Z"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20"/>
+                    <path d="M16 4.5A3.5 3.5 0 0 1 16 11M18 14.5C19.8 15.3 21 17.5 21 20"/>
+                </svg>
+
+                Funcionarios
+            </a>
+
+        @endcan
+
+        @can('administrar-sistema')
+
+            <div class="sgp-menu-label">
+                Administración
+            </div>
+
+            <a href="{{ route('admin.roles.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 3L20 6V12C20 16.5 16.5 20 12 21C7.5 20 4 16.5 4 12V6Z"/>
+                    <path d="M8.5 12L11 14.5L15.5 10"/>
+                </svg>
+
+                Roles y permisos
+            </a>
+
+        @endcan
+
         <div class="sgp-menu-label">
             Mi cuenta
         </div>
@@ -84,18 +149,9 @@ new class extends Component
             {{ auth()->user()->nombre }}
         </div>
 
+        {{-- Todos sus roles (una persona puede tener más de uno, p. ej. director y administrador). --}}
         <div class="sgp-user-role">
-
-            @can('access-director-panel')
-                Dirección de carrera
-            @elsecan('access-coordinator-panel')
-                Coordinación académica
-            @elsecan('access-student-panel')
-                Estudiante
-            @else
-                Usuario
-            @endcan
-
+            {{ auth()->user()->roles->pluck('descripcion')->join(' · ') ?: 'Usuario' }}
         </div>
 
         <button type="button"

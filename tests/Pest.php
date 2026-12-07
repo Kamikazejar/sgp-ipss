@@ -21,6 +21,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\TipoDocumentoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -83,19 +84,41 @@ function crearEstudiante(string $carrera = 'Ingeniería en Informática'): Estud
     ]);
 }
 
-/** Coordinador a cargo de las carreras indicadas (responsables_carrera). */
-function coordinadorDe(string ...$carreras): Usuario
+/** Funcionario (director o coordinador) a cargo de las carreras indicadas (responsables_carrera). */
+function funcionarioDe(string $rol, string ...$carreras): Usuario
 {
-    $coordinador = usuarioConRol('coordinador');
+    $funcionario = usuarioConRol($rol);
 
     foreach ($carreras as $carrera) {
-        $coordinador->carrerasACargo()->attach(
+        $funcionario->carrerasACargo()->attach(
             Carrera::where('nombre', $carrera)->firstOrFail()->id,
-            ['cargo' => 'coordinador']
+            ['cargo' => $rol]
         );
     }
 
-    return $coordinador;
+    return $funcionario;
+}
+
+/** Coordinador a cargo de las carreras indicadas (responsables_carrera). */
+function coordinadorDe(string ...$carreras): Usuario
+{
+    return funcionarioDe(Rol::COORDINADOR, ...$carreras);
+}
+
+/**
+ * Cambia el interruptor INGRESO_LOCAL y vuelve a cargar las rutas, porque
+ * routes/auth.php lo lee al registrarlas (al arrancar la aplicación).
+ */
+function conIngresoLocal(bool $activo): void
+{
+    config(['sgp.ingreso_local' => $activo]);
+
+    $router = app('router');
+    $router->setRoutes(new RouteCollection);
+    $router->middleware('web')->group(base_path('routes/web.php'));
+
+    $router->getRoutes()->refreshNameLookups();
+    $router->getRoutes()->refreshActionLookups();
 }
 
 function pdf(string $nombre = 'documento.pdf', int $kilobytes = 100): UploadedFile
@@ -191,6 +214,12 @@ function datosSolicitud(string $modalidad): array
     };
 }
 
+/** Código del estado actual de la solicitud, leído de nuevo desde la BD. */
+function estadoDe(Solicitud $solicitud): string
+{
+    return $solicitud->fresh()->estado_actual->codigo;
+}
+
 /**
  * Crea una solicitud directamente en la BD (sin pasar por el formulario), con su
  * historial hasta el estado indicado.
@@ -198,7 +227,7 @@ function datosSolicitud(string $modalidad): array
 function crearSolicitud(
     Estudiante $estudiante,
     string $modalidad = Modalidad::CLINICA,
-    string $estado = Estado::PENDIENTE_VALIDACION,
+    string $estado = Estado::RECEPCIONADO,
     ?PeriodoAcademico $periodo = null,
 ): Solicitud {
     $periodo ??= periodoT3();
@@ -213,11 +242,11 @@ function crearSolicitud(
 
     HistorialEstado::create([
         'solicitud_id' => $solicitud->id,
-        'estado_id' => Estado::porCodigo(Estado::PENDIENTE_VALIDACION)->id,
+        'estado_id' => Estado::porCodigo(Estado::RECEPCIONADO)->id,
         'usuario_id' => $estudiante->usuario_id,
     ]);
 
-    if ($estado !== Estado::PENDIENTE_VALIDACION) {
+    if ($estado !== Estado::RECEPCIONADO) {
         HistorialEstado::create([
             'solicitud_id' => $solicitud->id,
             'estado_id' => Estado::porCodigo($estado)->id,

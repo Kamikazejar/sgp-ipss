@@ -7,6 +7,7 @@ use App\Models\Modalidad;
 use App\Models\PeriodoAcademico;
 use App\Models\Solicitud;
 use App\Rules\RutChileno;
+use App\Support\ReglasDocumento;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 
@@ -111,6 +112,11 @@ class StoreSolicitudRequest extends FormRequest
 
         if ($this->estudiante()->carrera->otorga_titulo_intermedio) {
             $reglas['titulo_intermedio'] = ['required', 'boolean'];
+
+            // Con el título intermedio ya aprobado, solo queda inscribir el final.
+            if (Solicitud::intermedioAprobadoDe($this->estudiante())) {
+                $reglas['titulo_intermedio'][] = 'declined';
+            }
         }
 
         return $reglas + $this->reglasDocumentos();
@@ -139,13 +145,7 @@ class StoreSolicitudRequest extends FormRequest
                 $presencia = $tipo->pivot->obligatorio ? 'required' : 'nullable';
             }
 
-            $reglas['documentos.'.$tipo->codigo] = [
-                $presencia,
-                'file',
-                'extensions:'.$tipo->extension_permitida,
-                'mimes:'.$tipo->extension_permitida,
-                'max:'.$tipo->tamano_max_kb,
-            ];
+            $reglas['documentos.'.$tipo->codigo] = ReglasDocumento::reglas($tipo, $presencia);
         }
 
         return $reglas;
@@ -159,10 +159,6 @@ class StoreSolicitudRequest extends FormRequest
 
     public function messages(): array
     {
-        $tamanoMb = fn ($codigo) => (int) round(
-            ($this->modalidad()->requisitos->firstWhere('codigo', $codigo)?->tamano_max_kb ?? 0) / 1024
-        );
-
         $mensajes = [
             'required' => 'Debes completar el campo :attribute.',
             'string' => 'El campo :attribute no es válido.',
@@ -173,18 +169,14 @@ class StoreSolicitudRequest extends FormRequest
             'regex' => 'El campo :attribute solo admite números (puedes anteponer +56), entre 8 y 19 dígitos.',
             'fecha_termino_practica.after' => 'La fecha de término debe ser posterior a la fecha de inicio.',
             'titulo_intermedio.required' => 'Indica si tu proceso corresponde a título intermedio.',
+            'titulo_intermedio.declined' => 'Ya tienes aprobada la práctica del título intermedio. Esta inscripción debe ser para el título final: marca «No».',
         ];
 
         foreach ($this->modalidad()->requisitos as $tipo) {
             $campo = 'documentos.'.$tipo->codigo;
             $mensajes[$campo.'.required'] = 'Debes adjuntar :attribute.';
             $mensajes[$campo.'.required_without_all'] = 'Debes adjuntar :attribute o el documento alternativo indicado.';
-            $mensajes[$campo.'.file'] = ':Attribute no se pudo cargar. Inténtalo de nuevo.';
-            // El servidor cortó la subida (límite de PHP) antes de que llegara a la aplicación.
-            $mensajes[$campo.'.uploaded'] = ':Attribute no se pudo cargar. Verifica que sea un PDF de máximo '.$tamanoMb($tipo->codigo).' MB e inténtalo de nuevo.';
-            $mensajes[$campo.'.extensions'] = ':Attribute debe ser un archivo PDF.';
-            $mensajes[$campo.'.mimes'] = ':Attribute debe ser un archivo PDF.';
-            $mensajes[$campo.'.max'] = ':Attribute no puede superar los '.$tamanoMb($tipo->codigo).' MB.';
+            $mensajes += ReglasDocumento::mensajes($tipo, $campo);
         }
 
         return $mensajes;
@@ -210,7 +202,7 @@ class StoreSolicitudRequest extends FormRequest
         ];
 
         foreach ($this->modalidad()->requisitos as $tipo) {
-            $atributos['documentos.'.$tipo->codigo] = 'el documento «'.$tipo->nombre.'»';
+            $atributos['documentos.'.$tipo->codigo] = ReglasDocumento::atributo($tipo);
         }
 
         return $atributos;

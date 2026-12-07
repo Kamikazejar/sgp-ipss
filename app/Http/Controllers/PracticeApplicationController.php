@@ -41,6 +41,7 @@ class PracticeApplicationController extends Controller
             'modalidades' => $modalidades,
             'seleccionada' => $seleccionada,
             'solicitudVigente' => $solicitudVigente,
+            'intermedioAprobado' => Solicitud::intermedioAprobadoDe($estudiante),
         ]);
     }
 
@@ -56,6 +57,6 @@ class PracticeApplicationController extends Controller
 
         return redirect()
             ->route('student.practices.show', $solicitud)
-            ->with('practice_success', 'Solicitud N.º '.$solicitud->folio.' enviada correctamente. Estado: Pendiente de validación.');
+            ->with('practice_success', 'Solicitud N.º '.$solicitud->folio.' enviada correctamente. Estado: Recepcionado.');
     }
 }

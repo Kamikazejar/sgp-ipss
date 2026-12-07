@@ -30,8 +30,9 @@ test('users can access their authorized dashboard', function (
 
 })->with([
     ['estudiante', 'student.dashboard'],
-    ['coordinador', 'coordinator.dashboard'],
-    ['director', 'director.dashboard'],
+    ['coordinador', 'staff.dashboard'],
+    ['director', 'staff.dashboard'],
+    ['administrador', 'staff.dashboard'],
 ]);
 
 test('users cannot access unauthorized dashboards', function (
@@ -49,12 +50,11 @@ test('users cannot access unauthorized dashboards', function (
         ->assertForbidden();
 
 })->with([
-    ['estudiante', 'coordinator.dashboard'],
-    ['estudiante', 'director.dashboard'],
+    ['estudiante', 'staff.dashboard'],
     ['coordinador', 'student.dashboard'],
-    ['coordinador', 'director.dashboard'],
     ['director', 'student.dashboard'],
-    ['director', 'coordinator.dashboard'],
+    // El administrador tiene todos los permisos, pero no es estudiante: no tiene ficha ni solicitudes.
+    ['administrador', 'student.dashboard'],
 ]);
 
 test('users without roles cannot access the dashboard', function () {
@@ -73,8 +73,7 @@ test('guests cannot access protected dashboards', function (
 
 })->with([
     'student.dashboard',
-    'coordinator.dashboard',
-    'director.dashboard',
+    'staff.dashboard',
 ]);
 
 test('users are redirected according to their role', function (
@@ -93,6 +92,7 @@ test('users are redirected according to their role', function (
 
 })->with([
     ['estudiante', 'student.dashboard'],
-    ['coordinador', 'coordinator.dashboard'],
-    ['director', 'director.dashboard'],
+    ['coordinador', 'staff.dashboard'],
+    ['director', 'staff.dashboard'],
+    ['administrador', 'staff.dashboard'],
 ]);

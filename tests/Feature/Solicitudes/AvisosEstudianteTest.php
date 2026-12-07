@@ -1,0 +1,120 @@
+<?php
+
+use App\Models\AdjuntoObservacion;
+use App\Models\Estado;
+use App\Models\Modalidad;
+use App\Models\Notificacion;
+use App\Models\Rol;
+use App\Notifications\SolicitudRevisada;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+/*
+| El mensaje del revisor (texto y archivos) se lee en la plataforma. Al estudiante le
+| llega un aviso de que tiene un mensaje: en su panel y por correo.
+*/
+
+beforeEach(function () {
+    sembrarCatalogosDeSolicitudes();
+    Storage::fake(AdjuntoObservacion::DISCO);
+    Notification::fake();
+
+    $this->revisor = funcionarioDe(Rol::DIRECTOR, 'Ingeniería en Informática');
+});
+
+test('al pedir corrección, el estudiante ve el aviso en su panel hasta que abre la solicitud', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::EN_REVISION);
+    $estudiante = $solicitud->estudiante->usuario;
+
+    $this->actingAs($this->revisor)
+        ->post(route('staff.practices.request-correction', $solicitud), ['comentario' => '<p>Falta la firma.</p>']);
+
+    $this->actingAs($estudiante)
+        ->get(route('student.dashboard'))
+        ->assertSee('Tienes 1 aviso nuevo')
+        ->assertSee("Tienes un mensaje de observación sobre tu solicitud N.º {$solicitud->folio}")
+        ->assertSee(route('student.practices.show', $solicitud).'#observaciones', false);
+
+    $this->actingAs($estudiante)
+        ->get(route('student.practices.show', $solicitud))
+        ->assertSee('Falta la firma.');
+
+    expect(Notificacion::where('canal', Notificacion::CANAL_PLATAFORMA)->sole()->leida_en)->not->toBeNull();
+
+    $this->actingAs($estudiante)
+        ->get(route('student.dashboard'))
+        ->assertDontSee('aviso nuevo')
+        ->assertDontSee('avisos nuevos');
+});
+
+test('abrir una solicitud no marca como vistos los avisos de otra', function () {
+    $estudiante = crearEstudiante();
+    $primera = crearSolicitud($estudiante, Modalidad::CLINICA, Estado::RECHAZADA);
+    $segunda = crearSolicitud($estudiante, Modalidad::CLINICA, Estado::EN_REVISION);
+
+    $this->actingAs($this->revisor)->post(route('staff.practices.approve', $segunda));
+
+    $this->actingAs($estudiante->usuario)->get(route('student.practices.show', $primera))->assertOk();
+
+    $this->actingAs($estudiante->usuario)
+        ->get(route('student.dashboard'))
+        ->assertSee('Tienes 1 aviso nuevo')
+        ->assertSee("Tu solicitud N.º {$segunda->folio} fue aprobada");
+});
+
+test('cada estudiante ve solo sus avisos', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::EN_REVISION);
+    $otro = crearEstudiante();
+
+    $this->actingAs($this->revisor)->post(route('staff.practices.approve', $solicitud));
+
+    $this->actingAs($otro->usuario)
+        ->get(route('student.dashboard'))
+        ->assertDontSee('aviso nuevo')
+        ->assertDontSee($solicitud->folio);
+});
+
+test('el correo de corrección avisa que hay un mensaje en la plataforma, sin copiarlo', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::REQUIERE_CORRECCION);
+    $correo = (new SolicitudRevisada($solicitud, SolicitudRevisada::CORRECCION, 2))->toMail($solicitud->estudiante->usuario);
+
+    expect($correo->subject)->toBe("Tienes un mensaje de observación sobre tu solicitud N.º {$solicitud->folio} - ".config('app.name'))
+        ->and($correo->introLines)->toBe([
+            "Tienes un mensaje de observación en la plataforma referente a tu solicitud de práctica N.º {$solicitud->folio}. "
+                .'La solicitud quedó «Pendiente de estudiante»: ingresa para ver qué debes corregir.',
+            'El mensaje incluye 2 archivos adjuntos, que puedes descargar desde la plataforma.',
+        ])
+        ->and($correo->actionText)->toBe('Ver el mensaje')
+        ->and($correo->actionUrl)->toBe(route('student.practices.show', $solicitud).'#observaciones');
+});
+
+test('el correo de rechazo avisa del mensaje con el motivo y que puede inscribir otra', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::RECHAZADA);
+    $correo = (new SolicitudRevisada($solicitud, SolicitudRevisada::RECHAZADA))->toMail($solicitud->estudiante->usuario);
+
+    expect($correo->introLines)->toBe([
+        "Tu solicitud de práctica N.º {$solicitud->folio} fue rechazada. "
+            .'Tienes un mensaje de observación en la plataforma con el motivo del rechazo.',
+        'Puedes inscribir una nueva solicitud mientras el periodo de inscripción esté abierto.',
+    ])->and($correo->actionText)->toBe('Ver el mensaje');
+});
+
+test('el correo de aprobación lleva a la solicitud', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::APROBADA);
+    $correo = (new SolicitudRevisada($solicitud, SolicitudRevisada::APROBADA))->toMail($solicitud->estudiante->usuario);
+
+    expect($correo->introLines)->toBe(["Tu solicitud de práctica N.º {$solicitud->folio} fue aprobada."])
+        ->and($correo->actionText)->toBe('Ver mi solicitud')
+        ->and($correo->actionUrl)->toBe(route('student.practices.show', $solicitud));
+});
+
+test('el texto del comentario no queda en el aviso: se lee en la plataforma', function () {
+    $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::EN_REVISION);
+
+    $this->actingAs($this->revisor)
+        ->post(route('staff.practices.reject', $solicitud), ['motivo' => '<p>El contrato no acredita la antigüedad.</p>']);
+
+    expect(Notificacion::pluck('mensaje')->unique()->sole())
+        ->toContain('Tienes un mensaje de observación en la plataforma con el motivo del rechazo.')
+        ->not->toContain('El contrato no acredita la antigüedad.');
+});

@@ -53,7 +53,9 @@ test('el formulario muestra los datos del perfil del estudiante', function () {
         ->get(route('student.practices.create', ['modalidad' => Modalidad::CLINICA]))
         ->assertSee($this->estudiante->rut)
         ->assertSee('Ingeniería en Informática')
-        ->assertSee($this->estudiante->comuna->nombre);
+        ->assertSee($this->estudiante->comuna->nombre)
+        ->assertSee('Revisa tu carrera antes de enviar.')
+        ->assertSee('Esta solicitud la revisarán los directores y coordinadores de Ingeniería en Informática.');
 });
 
 test('la pregunta de título intermedio solo aparece en carreras que lo otorgan', function () {

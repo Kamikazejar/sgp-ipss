@@ -19,6 +19,12 @@
         </p>
     </div>
 
+    @if (request()->routeIs('student.dashboard'))
+        <x-avisos-pendientes />
+    @elseif (request()->routeIs('staff.dashboard'))
+        <x-respuestas-por-revisar />
+    @endif
+
     <div class="sgp-grid">
 
         @if (request()->routeIs('student.dashboard'))
@@ -55,73 +61,136 @@
 
             </a>
 
-        @elseif (request()->routeIs('coordinator.dashboard'))
+        @elseif (request()->routeIs('staff.dashboard'))
 
-            <a href="{{ route('coordinator.practices.index') }}"
-               class="sgp-card">
+            {{-- Cada tarjeta aparece según los permisos de los roles del usuario. --}}
+            @php
+                $sinFunciones = ! \Illuminate\Support\Facades\Gate::any([
+                    ...array_keys(\App\Models\Permiso::CATALOGO),
+                    'administrar-sistema',
+                ]);
+            @endphp
 
-                <h3>› Solicitudes recibidas</h3>
+            @can(\App\Models\Permiso::SOLICITUDES_VER)
 
-                <p>
-                    Consulta las solicitudes de los estudiantes,
-                    sus estados y antecedentes registrados.
-                </p>
+                <a href="{{ route('staff.practices.index') }}"
+                   class="sgp-card">
 
-                <span class="sgp-card-action">
-                    Gestionar solicitudes →
-                </span>
+                    <h3>› Solicitudes recibidas</h3>
 
-            </a>
+                    <p>
+                        Consulta las solicitudes de los estudiantes,
+                        sus estados y antecedentes registrados.
+                    </p>
 
-            <a href="{{ route('coordinator.practices.index', ['estado' => 'pendiente_validacion']) }}"
-               class="sgp-card">
+                    <span class="sgp-card-action">
+                        Ver solicitudes →
+                    </span>
 
-                <h3>› Revisión documental</h3>
+                </a>
 
-                <p>
-                    Consulta los antecedentes y documentos PDF
-                    de las solicitudes pendientes de validación.
-                </p>
+                <a href="{{ route('staff.practices.index', ['estado' => \App\Models\Estado::RECEPCIONADO]) }}"
+                   class="sgp-card">
 
-                <span class="sgp-card-action">
-                    Revisar documentos →
-                </span>
+                    <h3>› Recepcionadas</h3>
 
-            </a>
+                    <p>
+                        Consulta los antecedentes y documentos PDF
+                        de las solicitudes que aún no se revisan.
+                    </p>
 
-        @elseif (request()->routeIs('director.dashboard'))
+                    <span class="sgp-card-action">
+                        Revisar documentos →
+                    </span>
 
-            <div class="sgp-card">
+                </a>
 
-                <h3>› Solicitudes pendientes de resolución</h3>
+            @endcan
 
-                <p>
-                    Revisa las solicitudes derivadas por
-                    coordinación académica.
-                </p>
+            @can(\App\Models\Permiso::ESTUDIANTES_EDITAR)
 
-                <span class="sgp-card-action"
-                      style="color: var(--sgp-muted);">
-                    Módulo en desarrollo
-                </span>
+                <a href="{{ route('staff.students.index') }}"
+                   class="sgp-card">
 
-            </div>
+                    <h3>› Estudiantes</h3>
 
-            <div class="sgp-card">
+                    <p>
+                        @can('administrar-sistema')
+                            Corrige los datos de los estudiantes, cámbialos de carrera
+                            y desactiva o reactiva cuentas.
+                        @else
+                            Corrige los datos de los estudiantes de tus carreras
+                            o cámbialos de carrera.
+                        @endcan
+                    </p>
 
-                <h3>› Resoluciones de práctica</h3>
+                    <span class="sgp-card-action">
+                        Ver estudiantes →
+                    </span>
 
-                <p>
-                    Consulta las solicitudes aprobadas
-                    y rechazadas por dirección de carrera.
-                </p>
+                </a>
 
-                <span class="sgp-card-action"
-                      style="color: var(--sgp-muted);">
-                    Módulo en desarrollo
-                </span>
+            @endcan
 
-            </div>
+            @can(\App\Models\Permiso::FUNCIONARIOS_GESTIONAR)
+
+                <a href="{{ route('staff.members.index') }}"
+                   class="sgp-card">
+
+                    <h3>› Funcionarios</h3>
+
+                    <p>
+                        @can('administrar-sistema')
+                            Registra funcionarios, asígnales roles y carreras,
+                            y desactiva o reactiva cuentas.
+                        @else
+                            Registra funcionarios en tus carreras
+                            y asígnales roles y carreras.
+                        @endcan
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Ver funcionarios →
+                    </span>
+
+                </a>
+
+            @endcan
+
+            @can('administrar-sistema')
+
+                <a href="{{ route('admin.roles.index') }}"
+                   class="sgp-card">
+
+                    <h3>› Roles y permisos</h3>
+
+                    <p>
+                        Marca qué puede hacer cada rol y crea
+                        roles nuevos para otros cargos.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Configurar roles →
+                    </span>
+
+                </a>
+
+            @endcan
+
+            @if ($sinFunciones)
+
+                <div class="sgp-card">
+
+                    <h3>› Sin funciones asignadas</h3>
+
+                    <p>
+                        Tu rol todavía no tiene permisos en el sistema.
+                        Comunícate con el administrador.
+                    </p>
+
+                </div>
+
+            @endif
 
         @endif
 

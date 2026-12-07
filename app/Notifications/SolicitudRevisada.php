@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Notificacion;
+use App\Models\Solicitud;
+
+/**
+ * Aviso al estudiante cuando un revisor pide correcciones, aprueba o rechaza su
+ * solicitud. El mensaje del revisor (con su formato y sus archivos adjuntos) se lee
+ * en la plataforma: el aviso solo dice que hay un mensaje y lleva a la solicitud.
+ * El mismo texto se muestra en el panel del estudiante (AvisoSolicitud).
+ */
+class SolicitudRevisada extends AvisoDeSolicitud
+{
+    public const CORRECCION = 'correccion';
+
+    public const APROBADA = 'aprobada';
+
+    public const RECHAZADA = 'rechazada';
+
+    public function __construct(
+        Solicitud $solicitud,
+        public readonly string $tipo,
+        public readonly int $adjuntos = 0,
+    ) {
+        parent::__construct($solicitud);
+    }
+
+    public function asunto(): string
+    {
+        $folio = $this->solicitud->folio;
+
+        return match ($this->tipo) {
+            self::CORRECCION => "Tienes un mensaje de observación sobre tu solicitud N.º {$folio}",
+            self::APROBADA => "Tu solicitud N.º {$folio} fue aprobada",
+            self::RECHAZADA => "Tu solicitud N.º {$folio} fue rechazada",
+        };
+    }
+
+    /** La solicitud del estudiante; con mensaje, directo a las observaciones. */
+    public function enlace(): string
+    {
+        $ruta = route('student.practices.show', $this->solicitud->id);
+
+        return $this->tipo === self::APROBADA ? $ruta : $ruta.'#observaciones';
+    }
+
+    public function tipoNotificacion(): string
+    {
+        return $this->tipo === self::APROBADA ? Notificacion::TIPO_CAMBIO_ESTADO : Notificacion::TIPO_OBSERVACION;
+    }
+
+    protected function textoBoton(): string
+    {
+        return $this->tipo === self::APROBADA ? 'Ver mi solicitud' : 'Ver el mensaje';
+    }
+
+    protected function lineas(): array
+    {
+        $folio = $this->solicitud->folio;
+
+        return match ($this->tipo) {
+            self::CORRECCION => [
+                "Tienes un mensaje de observación en la plataforma referente a tu solicitud de práctica N.º {$folio}. "
+                    .'La solicitud quedó «Pendiente de estudiante»: ingresa para ver qué debes corregir.',
+                $this->notaAdjuntos(),
+            ],
+            self::APROBADA => [
+                "Tu solicitud de práctica N.º {$folio} fue aprobada.",
+            ],
+            self::RECHAZADA => [
+                "Tu solicitud de práctica N.º {$folio} fue rechazada. "
+                    .'Tienes un mensaje de observación en la plataforma con el motivo del rechazo.',
+                $this->notaAdjuntos(),
+                'Puedes inscribir una nueva solicitud mientras el periodo de inscripción esté abierto.',
+            ],
+        };
+    }
+
+    /** Los archivos no van en el correo (pueden sumar 50 MB): se descargan en la plataforma. */
+    private function notaAdjuntos(): string
+    {
+        return match (true) {
+            $this->adjuntos === 1 => 'El mensaje incluye 1 archivo adjunto, que puedes descargar desde la plataforma.',
+            $this->adjuntos > 1 => "El mensaje incluye {$this->adjuntos} archivos adjuntos, que puedes descargar desde la plataforma.",
+            default => '',
+        };
+    }
+}

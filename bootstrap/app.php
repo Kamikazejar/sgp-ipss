@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\CuentaActiva;
+use App\Http\Middleware\PerfilEstudianteCompleto;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'perfil.estudiante' => \App\Http\Middleware\PerfilEstudianteCompleto::class,
+            'perfil.estudiante' => PerfilEstudianteCompleto::class,
+        ]);
+
+        // En todas las páginas: una cuenta desactivada pierde la sesión que tenía abierta.
+        $middleware->web(append: [
+            CuentaActiva::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Rol;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +18,7 @@ class PerfilEstudianteCompleto
     {
         $usuario = $request->user();
 
-        if ($usuario && $usuario->tieneRol('estudiante') && ! $usuario->estudiante()->exists()) {
+        if ($usuario && $usuario->tieneRol(Rol::ESTUDIANTE) && ! $usuario->estudiante()->exists()) {
             return redirect()->route('student.complete-profile');
         }
 

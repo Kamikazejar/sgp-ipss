@@ -250,6 +250,12 @@
                     </div>
                 @endforeach
             </div>
+
+            <p class="sgp-advertencia sgp-advertencia-separada">
+                <strong>Revisa tu carrera antes de enviar.</strong>
+                Esta solicitud la revisarán los directores y coordinadores de {{ $estudiante->carrera->nombre }}.
+                Si no es tu carrera, no la envíes y avisa a coordinación.
+            </p>
         </section>
 
         {{-- II. Empresa --}}
@@ -446,12 +452,22 @@
                     <span class="text-red-600">*</span>
                 </p>
 
+                @if ($intermedioAprobado ?? null)
+                    <p class="mb-3 text-sm text-gray-700">
+                        Tu práctica para el título intermedio ya fue aprobada (solicitud N.º {{ $intermedioAprobado->folio }}),
+                        así que esta inscripción es para el título final.
+                    </p>
+                @endif
+
                 <div class="flex gap-6 text-sm text-gray-700">
                     <label class="flex items-center gap-2">
-                        <input type="radio" name="titulo_intermedio" value="1" required @checked(old('titulo_intermedio') === '1')> Sí
+                        <input type="radio" name="titulo_intermedio" value="1" required
+                               @checked(old('titulo_intermedio') === '1')
+                               @disabled($intermedioAprobado ?? null)> Sí
                     </label>
                     <label class="flex items-center gap-2">
-                        <input type="radio" name="titulo_intermedio" value="0" required @checked(old('titulo_intermedio') === '0')> No
+                        <input type="radio" name="titulo_intermedio" value="0" required
+                               @checked(old('titulo_intermedio') === '0' || ($intermedioAprobado ?? null))> No
                     </label>
                 </div>
 

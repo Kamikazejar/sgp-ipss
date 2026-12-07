@@ -76,9 +76,15 @@
 
                             <td>
 
-                                <a href="{{ route('student.practices.show', $solicitud) }}">
-                                    Ver detalle →
-                                </a>
+                                @if ($solicitud->estado_actual?->codigo === \App\Models\Estado::REQUIERE_CORRECCION)
+                                    <a href="{{ route('student.practices.show', $solicitud) }}#responder">
+                                        Responder correcciones →
+                                    </a>
+                                @else
+                                    <a href="{{ route('student.practices.show', $solicitud) }}">
+                                        Ver detalle →
+                                    </a>
+                                @endif
 
                             </td>
 

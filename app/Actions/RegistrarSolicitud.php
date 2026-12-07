@@ -22,7 +22,7 @@ use Throwable;
 /**
  * Registra una solicitud de práctica completa en una sola transacción:
  * empresa y supervisor (si corresponde), solicitud, documentos y el primer
- * registro del historial (pendiente_validacion, hecho por el estudiante).
+ * registro del historial (recepcionado, hecho por el estudiante).
  * Si algo falla, se borran los archivos ya guardados.
  *
  * Empresa y supervisor se buscan por RUT. Si ya existen, se actualizan con lo que escribió
@@ -69,10 +69,12 @@ class RegistrarSolicitud
                     'modalidad_id' => $modalidad->id,
                     'supervisor_id' => $supervisor?->id,
                     'centro_practica_id' => $centro?->id,
-                    'cargo' => $datos['cargo'] ?? null,
-                    'horario' => $datos['horario'] ?? null,
+                    // En la clínica el estudiante hace un proyecto del instituto: no tiene
+                    // cargo, horario ni funciones, aunque alguien los envíe.
+                    'cargo' => $modalidad->esClinica() ? null : ($datos['cargo'] ?? null),
+                    'horario' => $modalidad->esClinica() ? null : ($datos['horario'] ?? null),
                     'contrato_indefinido' => $modalidad->esExperiencia() && ($datos['contrato_indefinido'] ?? false),
-                    'descripcion_funciones' => $datos['descripcion_funciones'] ?? null,
+                    'descripcion_funciones' => $modalidad->esClinica() ? null : ($datos['descripcion_funciones'] ?? null),
                     // La clínica se realiza en las fechas del periodo.
                     'fecha_inicio_practica' => $modalidad->esClinica() ? $periodo->fecha_inicio : $datos['fecha_inicio_practica'],
                     'fecha_termino_practica' => $modalidad->esClinica() ? $periodo->fecha_fin : $datos['fecha_termino_practica'],
@@ -110,7 +112,7 @@ class RegistrarSolicitud
 
                 HistorialEstado::create([
                     'solicitud_id' => $solicitud->id,
-                    'estado_id' => Estado::porCodigo(Estado::PENDIENTE_VALIDACION)->id,
+                    'estado_id' => Estado::porCodigo(Estado::RECEPCIONADO)->id,
                     'usuario_id' => $estudiante->usuario_id,
                 ]);
 

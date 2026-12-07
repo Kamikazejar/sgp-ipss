@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -94,9 +95,31 @@ class Solicitud extends Model
         return $this->belongsTo(CentroPractica::class, 'centro_practica_id');
     }
 
+    /** Todos los documentos, incluidas las versiones que el estudiante ya reemplazó. */
     public function documentos(): HasMany
     {
         return $this->hasMany(Documento::class, 'solicitud_id');
+    }
+
+    /** Los documentos que se muestran y se revisan: sin las versiones reemplazadas. */
+    public function documentosVigentes(): HasMany
+    {
+        return $this->hasMany(Documento::class, 'solicitud_id')->vigentes()->orderBy('id');
+    }
+
+    /**
+     * Documentos vigentes en el orden en que la modalidad los pide: un documento
+     * corregido queda en el lugar del que reemplazó, no al final.
+     *
+     * @return Collection<int, Documento>
+     */
+    public function documentosEnOrden(): Collection
+    {
+        $orden = $this->modalidad->requisitos->pluck('id')->flip();
+
+        return $this->documentosVigentes
+            ->sortBy(fn (Documento $documento) => $orden[$documento->tipo_documento_id] ?? PHP_INT_MAX)
+            ->values();
     }
 
     public function historial(): HasMany
@@ -107,6 +130,12 @@ class Solicitud extends Model
     public function ultimoHistorial(): HasOne
     {
         return $this->hasOne(HistorialEstado::class, 'solicitud_id')->latestOfMany('id');
+    }
+
+    /** Correcciones pedidas, respuestas del estudiante y motivo de rechazo, lo más reciente primero. */
+    public function observaciones(): HasMany
+    {
+        return $this->hasMany(Observacion::class, 'solicitud_id')->latest('id');
     }
 
     protected function estadoActual(): Attribute
@@ -127,11 +156,47 @@ class Solicitud extends Model
             'estudiante.comuna.region',
             'centroPractica',
             'supervisor',
-            'documentos.tipoDocumento',
+            'modalidad.requisitos',
+            'documentosVigentes.tipoDocumento',
             'historial.estado',
             'historial.usuario',
             'ultimoHistorial.estado',
+            'observaciones.usuario',
+            'observaciones.adjuntos',
         ]);
+    }
+
+    /**
+     * Solicitudes que el funcionario puede ver y revisar: las de estudiantes de las
+     * carreras que tiene a cargo (responsables_carrera). El administrador ve todas.
+     */
+    public function scopeACargoDe(Builder $query, Usuario $usuario): Builder
+    {
+        if ($usuario->esAdministrador()) {
+            return $query;
+        }
+
+        return $query->deCarreras($usuario->carrerasACargo()->pluck('carreras.id'));
+    }
+
+    /**
+     * Solicitudes que el estudiante corrigió y nadie ha revisado todavía: volvieron
+     * solas a «En revisión» con su respuesta y el último cambio de estado es suyo.
+     * Dejan de serlo apenas un revisor pide otra corrección, aprueba o rechaza.
+     */
+    public function scopeConRespuestaPorRevisar(Builder $query): Builder
+    {
+        return $query->whereHas('ultimoHistorial', function (Builder $historial) {
+            $historial->whereHas('estado', fn (Builder $estado) => $estado->where('codigo', Estado::EN_REVISION))
+                ->whereIn('historial_estados.usuario_id', Estudiante::select('usuario_id'));
+        });
+    }
+
+    /** Lo mismo que scopeConRespuestaPorRevisar, con el historial y el estudiante ya cargados. */
+    public function tieneRespuestaPorRevisar(): bool
+    {
+        return $this->ultimoHistorial?->estado?->codigo === Estado::EN_REVISION
+            && $this->ultimoHistorial->usuario_id === $this->estudiante->usuario_id;
     }
 
     public function scopeConEstado(Builder $query, string ...$codigos): Builder
@@ -144,9 +209,11 @@ class Solicitud extends Model
     /**
      * Solicitudes que impiden inscribir una nueva en el periodo dado:
      * - cualquiera que siga en proceso (estado no final), de cualquier periodo;
-     * - una aprobada en ese mismo periodo.
-     * Una rechazada nunca bloquea. Una aprobada de otro periodo tampoco: un estudiante
-     * de Ingeniería puede titularse primero con el título intermedio y después con el final.
+     * - una aprobada en ese mismo periodo;
+     * - una aprobada para el título final (titulo_intermedio = false), de cualquier
+     *   periodo: con eso el estudiante terminó y no puede inscribir otra nunca más.
+     * Una rechazada nunca bloquea. Una aprobada para el título intermedio de otro periodo
+     * tampoco, pero la siguiente debe ser para el título final (StoreSolicitudRequest).
      */
     public function scopeBloqueantes(Builder $query, PeriodoAcademico $periodo): Builder
     {
@@ -157,6 +224,9 @@ class Solicitud extends Model
                 })
                 ->orWhere(function (Builder $query) use ($periodo) {
                     $query->where('periodo_id', $periodo->id)->conEstado(Estado::APROBADA);
+                })
+                ->orWhere(function (Builder $query) {
+                    $query->where('titulo_intermedio', false)->conEstado(Estado::APROBADA);
                 });
         });
     }
@@ -168,7 +238,20 @@ class Solicitud extends Model
     {
         return static::where('estudiante_id', $estudiante->id)
             ->bloqueantes($periodo)
-            ->with(['periodo', 'ultimoHistorial.estado'])
+            ->with(['periodo', 'ultimoHistorial.estado', 'estudiante.carrera'])
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * La solicitud aprobada para el título intermedio, si el estudiante tiene una.
+     * Con ella, la siguiente inscripción solo puede ser para el título final.
+     */
+    public static function intermedioAprobadoDe(Estudiante $estudiante): ?self
+    {
+        return static::where('estudiante_id', $estudiante->id)
+            ->where('titulo_intermedio', true)
+            ->conEstado(Estado::APROBADA)
             ->latest('id')
             ->first();
     }
@@ -183,6 +266,16 @@ class Solicitud extends Model
     public function motivoBloqueo(PeriodoAcademico $periodo): array
     {
         $estado = $this->estado_actual;
+
+        if ($estado->codigo === Estado::APROBADA && ! $this->titulo_intermedio) {
+            $titulo = $this->estudiante->carrera->otorga_titulo_intermedio ? ' para el título final' : '';
+
+            return [
+                'titulo' => 'Tu práctica ya fue aprobada',
+                'mensaje' => "Tu solicitud N.º {$this->folio}{$titulo} ya fue aprobada en el periodo {$this->periodo->nombre}. "
+                    .'No puedes inscribir otra práctica. Si crees que es un error, contacta a coordinación académica.',
+            ];
+        }
 
         if ($estado->codigo === Estado::APROBADA) {
             return [

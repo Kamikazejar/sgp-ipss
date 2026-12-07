@@ -15,11 +15,13 @@ new class extends Component
     /**
      * Cambia la contraseña del usuario autenticado. Es TEMPORAL: solo sirve para
      * el login local de la demo. profile.blade.php la muestra solo si el usuario
-     * tiene contraseña (Usuario::tieneContrasenaLocal), y se borra al quedar
-     * únicamente el login con Microsoft (ver README, "Paso a Microsoft").
+     * tiene contraseña (Usuario::tieneContrasenaLocal) y si INGRESO_LOCAL=true
+     * (config/sgp.php). Ver README, "Paso a Microsoft".
      */
     public function updatePassword(): void
     {
+        abort_unless(config('sgp.ingreso_local'), 404);
+
         try {
             $validated = $this->validate([
                 'current_password' => ['required', 'string', 'current_password'],

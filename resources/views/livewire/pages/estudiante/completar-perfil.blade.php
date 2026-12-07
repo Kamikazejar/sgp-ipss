@@ -4,9 +4,10 @@ use App\Models\Carrera;
 use App\Models\Region;
 use App\Models\Estudiante;
 use App\Rules\RutChileno;
+use App\Support\DatosEstudiante;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
 new #[Layout('layouts.app')] class extends Component
@@ -20,6 +21,13 @@ new #[Layout('layouts.app')] class extends Component
     public bool $trabaja_en_area = false;
 
     /**
+     * La carrera decide qué directores y coordinadores ven las solicitudes, así que
+     * se confirma en una ventana antes de guardar. Solo el servidor la marca.
+     */
+    #[Locked]
+    public bool $carreraConfirmada = false;
+
+    /**
      * Si el perfil ya está completo, no hay nada que hacer aquí.
      */
     public function mount(): void
@@ -31,44 +39,47 @@ new #[Layout('layouts.app')] class extends Component
 
     public function with(): array
     {
+        $carreras = Carrera::where('activa', true)->orderBy('nombre')->get(['id', 'nombre']);
+
         return [
-            'carreras' => Carrera::where('activa', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'carreras' => $carreras,
+            'carreraElegida' => $carreras->firstWhere('id', (int) $this->carrera_id)?->nombre,
             'regiones' => Region::with(['comunas' => fn ($query) => $query->orderBy('nombre')])->orderBy('id')->get(),
         ];
     }
 
     /**
-     * Crea la fila en `estudiantes` para el usuario autenticado.
+     * Si cambia la carrera, hay que volver a confirmarla.
+     */
+    public function updatedCarreraId(): void
+    {
+        $this->carreraConfirmada = false;
+    }
+
+    /**
+     * "Sí, es mi carrera" en la ventana de confirmación.
+     */
+    public function confirmarCarrera(): void
+    {
+        $this->carreraConfirmada = true;
+        $this->guardar();
+    }
+
+    /**
+     * Crea la fila en `estudiantes` para el usuario autenticado. Con los datos
+     * válidos, la primera vez solo abre la ventana para confirmar la carrera.
      */
     public function guardar(): void
     {
         $this->rut = RutChileno::normalizar($this->rut);
 
-        $validated = $this->validate([
-            'rut' => ['required', 'string', 'max:12', new RutChileno, Rule::unique('estudiantes', 'rut')],
-            'carrera_id' => ['required', 'integer', Rule::exists('carreras', 'id')->where('activa', true)],
-            'telefono' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,19}$/'],
-            'direccion' => ['required', 'string', 'max:255'],
-            'comuna_id' => ['required', 'integer', Rule::exists('comunas', 'id')],
-            'anio_ingreso' => ['required', 'integer', 'min:1990', 'max:'.now()->year],
-            'trabaja_en_area' => ['boolean'],
-        ], [
-            'required' => 'Debes completar el campo :attribute.',
-            'rut.unique' => 'Este RUT ya está registrado por otro estudiante.',
-            'carrera_id.exists' => 'Selecciona una carrera de la lista.',
-            'comuna_id.exists' => 'Selecciona una comuna de la lista.',
-            'telefono.regex' => 'Ingresa solo números (puedes anteponer +56), entre 8 y 19 dígitos.',
-            'anio_ingreso.integer' => 'El año de ingreso debe ser un número.',
-            'anio_ingreso.min' => 'El año de ingreso no puede ser anterior a :min.',
-            'anio_ingreso.max' => 'El año de ingreso no puede ser posterior a :max.',
-        ], [
-            'rut' => 'RUT',
-            'carrera_id' => 'carrera',
-            'telefono' => 'teléfono',
-            'direccion' => 'dirección',
-            'comuna_id' => 'comuna',
-            'anio_ingreso' => 'año de ingreso',
-        ]);
+        $validated = $this->validate(DatosEstudiante::reglas(), DatosEstudiante::mensajes(), DatosEstudiante::atributos());
+
+        if (! $this->carreraConfirmada) {
+            $this->dispatch('open-modal', 'confirmar-carrera');
+
+            return;
+        }
 
         Estudiante::create([
             ...$validated,
@@ -100,7 +111,7 @@ new #[Layout('layouts.app')] class extends Component
                 <!-- Carrera -->
                 <div class="mt-4">
                     <x-input-label for="carrera_id" value="Carrera" />
-                    <select wire:model="carrera_id" id="carrera_id" required
+                    <select wire:model="carrera_id" id="carrera_id" required aria-describedby="carrera-aviso"
                             class="block mt-1 w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-sm">
                         <option value="">Selecciona tu carrera</option>
                         @foreach ($carreras as $carrera)
@@ -108,6 +119,11 @@ new #[Layout('layouts.app')] class extends Component
                         @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('carrera_id')" class="mt-2" />
+                    <p id="carrera-aviso" class="sgp-advertencia">
+                        <strong>Elige con cuidado: es un dato muy importante.</strong>
+                        Tus solicitudes de práctica las revisan los directores y coordinadores de la carrera que elijas.
+                        Si eliges una que no es la tuya, ellos no verán tus solicitudes.
+                    </p>
                 </div>
 
                 <!-- Año de ingreso -->
@@ -163,4 +179,23 @@ new #[Layout('layouts.app')] class extends Component
             </form>
         </div>
     </div>
+
+    <x-modal name="confirmar-carrera" maxWidth="md" focusable>
+        <div class="sgp-ventana">
+            <h3>¿Esta es tu carrera?</h3>
+            <p class="sgp-carrera-elegida">{{ $carreraElegida }}</p>
+            <p class="sgp-ventana-descripcion">
+                Revísala antes de seguir. Tus solicitudes de práctica las revisan los directores y
+                coordinadores de esta carrera: si no es la tuya, ellos no verán tus solicitudes.
+                Después no podrás cambiarla tú; tendrás que pedírselo a coordinación.
+            </p>
+
+            <div class="sgp-ventana-acciones">
+                <button type="button" class="sgp-boton-secundario" x-on:click="$dispatch('close')">No, quiero corregirla</button>
+                <button type="button" class="sgp-primary-button" wire:click="confirmarCarrera" x-on:click="$dispatch('close')">
+                    Sí, es mi carrera
+                </button>
+            </div>
+        </div>
+    </x-modal>
 </div>

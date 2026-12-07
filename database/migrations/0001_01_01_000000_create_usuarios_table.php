@@ -27,6 +27,14 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        // Enlaces de "¿Olvidaste tu contraseña?" (solo con INGRESO_LOCAL=true, config/sgp.php).
+        // Tabla de Laravel, fuera del DER, como sessions.
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
         // Tabla requerida por Laravel con SESSION_DRIVER=database.
         // La columna se llama user_id porque Laravel la escribe con ese nombre fijo.
         Schema::create('sessions', function (Blueprint $table) {
@@ -45,6 +53,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('usuarios');
     }
 };

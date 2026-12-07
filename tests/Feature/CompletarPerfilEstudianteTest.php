@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Rules\RutChileno;
 use Database\Seeders\CarreraSeeder;
 use Database\Seeders\RoleSeeder;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Volt\Volt;
 
@@ -55,6 +56,7 @@ test('a student can complete the profile and then use the panel', function () {
 
     formularioPerfilValido()
         ->call('guardar')
+        ->call('confirmarCarrera')
         ->assertHasNoErrors()
         ->assertRedirect(route('student.dashboard', absolute: false));
 
@@ -71,6 +73,84 @@ test('a student can complete the profile and then use the panel', function () {
 
     $this->get(route('student.dashboard'))->assertOk();
 });
+
+test('the form warns that the career decides who reviews the requests', function () {
+    $this->actingAs($this->usuario)
+        ->get(route('student.complete-profile'))
+        ->assertSee('Elige con cuidado: es un dato muy importante.')
+        ->assertSee('Si eliges una que no es la tuya, ellos no verán tus solicitudes.');
+});
+
+test('with valid data, the career is confirmed before saving', function () {
+    $this->actingAs($this->usuario);
+
+    formularioPerfilValido()
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertDispatched('open-modal', 'confirmar-carrera')
+        ->assertSee('¿Esta es tu carrera?')
+        ->assertSee('Ingeniería en Informática')
+        ->assertNoRedirect();
+
+    $this->assertDatabaseCount('estudiantes', 0);
+});
+
+test('with errors, the confirmation is not shown', function () {
+    $this->actingAs($this->usuario);
+
+    formularioPerfilValido()
+        ->set('rut', '12.345.678-9')
+        ->call('guardar')
+        ->assertHasErrors(['rut'])
+        ->assertNotDispatched('open-modal');
+});
+
+test('a confirmed career is not asked again, unless it changes', function () {
+    $otra = Carrera::where('nombre', '!=', 'Ingeniería en Informática')->where('activa', true)->firstOrFail();
+
+    $this->actingAs($this->usuario);
+
+    // Confirmó la carrera, pero el RUT tenía un error.
+    $formulario = formularioPerfilValido()
+        ->set('rut', '12.345.678-9')
+        ->call('confirmarCarrera')
+        ->assertHasErrors(['rut'])
+        ->set('rut', '12.345.678-5');
+
+    // Si cambia la carrera, se pregunta de nuevo y no se guarda.
+    $formulario->set('carrera_id', (string) $otra->id)
+        ->call('guardar')
+        ->assertDispatched('open-modal', 'confirmar-carrera')
+        ->assertSee($otra->nombre);
+
+    $this->assertDatabaseCount('estudiantes', 0);
+
+    // Confirmada la nueva, se guarda.
+    $formulario->call('confirmarCarrera')->assertRedirect(route('student.dashboard', absolute: false));
+
+    expect(Estudiante::sole()->carrera_id)->toBe($otra->id);
+});
+
+test('the same confirmed career does not ask again after fixing another field', function () {
+    $this->actingAs($this->usuario);
+
+    formularioPerfilValido()
+        ->set('rut', '12.345.678-9')
+        ->call('confirmarCarrera')
+        ->assertHasErrors(['rut'])
+        ->set('rut', '12.345.678-5')
+        ->call('guardar')
+        ->assertNotDispatched('open-modal')
+        ->assertRedirect(route('student.dashboard', absolute: false));
+
+    $this->assertDatabaseCount('estudiantes', 1);
+});
+
+test('the browser cannot mark the career as confirmed', function () {
+    $this->actingAs($this->usuario);
+
+    formularioPerfilValido()->set('carreraConfirmada', true);
+})->throws(CannotUpdateLockedPropertyException::class);
 
 test('a rut with a wrong check digit is rejected', function () {
     $this->actingAs($this->usuario);

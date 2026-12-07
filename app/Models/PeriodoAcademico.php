@@ -51,9 +51,30 @@ class PeriodoAcademico extends Model
             ->whereDate('cierre_inscripcion', '>=', $hoy);
     }
 
+    /**
+     * El periodo que recibe inscripciones hoy. En la demostración local con
+     * INSCRIPCION_ABIERTA_DEMO, si ninguno está en fecha, el periodo activo.
+     */
     public static function conInscripcionAbiertaHoy(): ?self
     {
-        return static::conInscripcionAbierta()->orderBy('cierre_inscripcion')->first();
+        $periodo = static::conInscripcionAbierta()->orderBy('cierre_inscripcion')->first();
+
+        if ($periodo || ! static::inscripcionAbiertaDemo()) {
+            return $periodo;
+        }
+
+        return static::where('activo', true)->latest('fecha_inicio')->first();
+    }
+
+    public static function inscripcionAbiertaDemo(): bool
+    {
+        return config('sgp.inscripcion_abierta_demo') && app()->environment('local');
+    }
+
+    /** Si hoy está dentro de sus fechas de inscripción (no por la demostración). */
+    public function inscripcionEnFecha(): bool
+    {
+        return now()->between($this->apertura_inscripcion->startOfDay(), $this->cierre_inscripcion->endOfDay());
     }
 
     /**

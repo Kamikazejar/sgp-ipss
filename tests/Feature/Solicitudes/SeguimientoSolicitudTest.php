@@ -44,8 +44,8 @@ test('el estudiante ve el detalle, los documentos y el historial de su solicitud
         ->assertSee('Clínica Tecnológica (Taller de Integración)')
         ->assertSee('mi-ficha.pdf')
         ->assertSee('Ficha de inscripción')
-        ->assertSee('Pendiente de validación')
-        ->assertSee('Requiere corrección')
+        ->assertSee('Recepcionado')
+        ->assertSee('Pendiente de estudiante')
         ->assertDontSee('RUT empresa');
 });
 

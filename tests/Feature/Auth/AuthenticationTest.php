@@ -81,3 +81,56 @@ test('users can logout', function () {
 
     $this->assertGuest();
 });
+
+test('a deactivated account cannot log in even with the right password', function () {
+    $user = Usuario::factory()->inactivo()->create();
+
+    Volt::test('pages.auth.login')
+        ->set('form.email', $user->email)
+        ->set('form.password', 'password')
+        ->call('login')
+        ->assertHasErrors('form.email')
+        ->assertSee('Esta cuenta está desactivada')
+        ->assertNoRedirect();
+
+    $this->assertGuest();
+});
+
+test('a wrong password on a deactivated account gets the generic message', function () {
+    // El aviso de cuenta desactivada aparece solo con la contraseña correcta.
+    $user = Usuario::factory()->inactivo()->create();
+
+    Volt::test('pages.auth.login')
+        ->set('form.email', $user->email)
+        ->set('form.password', 'wrong-password')
+        ->call('login')
+        ->assertSee('El correo o la contraseña no son correctos.')
+        ->assertDontSee('desactivada');
+
+    $this->assertGuest();
+});
+
+test('an open session ends on the next request after the account is deactivated', function () {
+    $user = Usuario::factory()->create();
+
+    $this->actingAs($user)->get('/profile')->assertOk();
+
+    $user->update(['activo' => false]);
+
+    $this->get('/profile')
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('cuenta_desactivada');
+
+    $this->assertGuest();
+
+    $this->get(route('login'))->assertSee('Esta cuenta está desactivada');
+});
+
+test('the login screen is in Spanish and has no remember me option', function () {
+    $this->get('/login')
+        ->assertOk()
+        ->assertSee('Correo institucional')
+        ->assertSee('Ingresar')
+        ->assertSee('¿Olvidaste tu contraseña?')
+        ->assertDontSee('Remember me');
+});

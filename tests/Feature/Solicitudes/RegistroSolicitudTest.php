@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\RegistrarSolicitud;
 use App\Models\BitacoraAuditoria;
 use App\Models\CentroPractica;
 use App\Models\Documento;
@@ -52,9 +53,9 @@ test('una práctica convencional crea la solicitud completa', function () {
         ->email->toBe('supervisora@empresa.cl')
         ->centro_practica_id->toBe($solicitud->centro_practica_id);
 
-    // Primer registro del historial: pendiente de validación, hecho por el estudiante.
+    // Primer registro del historial: recepcionado, hecho por el estudiante.
     expect($solicitud->historial)->toHaveCount(1)
-        ->and($solicitud->estado_actual->codigo)->toBe(Estado::PENDIENTE_VALIDACION)
+        ->and($solicitud->estado_actual->codigo)->toBe(Estado::RECEPCIONADO)
         ->and($solicitud->historial->first()->usuario_id)->toBe($this->usuario->id);
 
     $documento = $solicitud->documentos()->with('tipoDocumento')->sole();
@@ -392,4 +393,21 @@ test('el estudiante no puede cambiar su identidad ni el periodo desde el formula
         ->estudiante_id->toBe($this->estudiante->id)
         ->periodo_id->toBe(periodoT3()->id)
         ->folio->not->toBe('FALSO');
+});
+
+test('la clínica no guarda cargo, horario ni funciones aunque lleguen', function () {
+    $modalidad = Modalidad::where('codigo', Modalidad::CLINICA)->with('requisitos')->firstOrFail();
+
+    $solicitud = app(RegistrarSolicitud::class)(
+        $this->estudiante,
+        $modalidad,
+        periodoT3(),
+        datosPractica() + ['titulo_intermedio' => false],
+        ['ficha_inscripcion' => pdf()],
+    );
+
+    expect($solicitud->cargo)->toBeNull()
+        ->and($solicitud->horario)->toBeNull()
+        ->and($solicitud->descripcion_funciones)->toBeNull()
+        ->and($solicitud->fecha_inicio_practica->toDateString())->toBe(periodoT3()->fecha_inicio->toDateString());
 });

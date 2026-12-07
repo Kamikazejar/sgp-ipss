@@ -36,8 +36,13 @@
     @else
 
         <div class="sgp-info">
-            Periodo {{ $periodo->nombre }} · inscripción abierta hasta el
-            {{ $periodo->cierre_inscripcion->format('d/m/Y') }}.
+            Periodo {{ $periodo->nombre }} ·
+            @if ($periodo->inscripcionEnFecha())
+                inscripción abierta hasta el {{ $periodo->cierre_inscripcion->format('d/m/Y') }}.
+            @else
+                {{-- Solo en la demostración local (INSCRIPCION_ABIERTA_DEMO). --}}
+                inscripción abierta para la demostración.
+            @endif
             Selecciona el proceso de título que vas a realizar.
         </div>
 
