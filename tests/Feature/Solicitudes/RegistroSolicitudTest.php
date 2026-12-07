@@ -184,7 +184,7 @@ test('la convencional exige empresa, supervisor y fechas', function (string $cam
 })->with([
     'empresa_rut', 'empresa_razon_social',
     'supervisor_rut', 'supervisor_nombre', 'supervisor_telefono', 'supervisor_email',
-    'cargo', 'horario', 'descripcion_funciones', 'fecha_inicio_practica', 'fecha_termino_practica',
+    'cargo', 'descripcion_funciones', 'fecha_inicio_practica', 'fecha_termino_practica',
 ]);
 
 test('de la empresa solo se guardan RUT y razón social, y del supervisor sus datos de contacto', function () {

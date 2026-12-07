@@ -150,7 +150,6 @@ class DemoPracticeSeeder extends Seeder
 
         $datos += [
             'cargo' => $modalidad->esEmprendimiento() ? 'Fundador y desarrollador' : 'Desarrollador de software',
-            'horario' => 'Lunes a viernes, 09:00 a 18:00',
             'descripcion_funciones' => 'Desarrollo de aplicaciones web, bases de datos y soporte informático.',
             'fecha_inicio_practica' => '2026-10-05',
             'fecha_termino_practica' => '2026-12-18',

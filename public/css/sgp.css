@@ -1552,3 +1552,227 @@ a.sgp-boton-secundario {
     align-items: center;
     margin: 18px 0 0;
 }
+
+/* Aviso de sesión por cerrarse por inactividad (partials/sesion-activa) */
+.sgp-aviso-sesion {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(16, 43, 64, 0.55);
+}
+
+.sgp-aviso-sesion-caja {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 20px 40px rgba(16, 43, 64, 0.25);
+}
+
+.sgp-aviso-sesion-caja strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Inscripción: aviso de horas requeridas y declaración (practices/form, HU-01) */
+.sgp-advertencia-horas {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    font-size: 15px;
+}
+
+.sgp-declaracion {
+    margin: 0 0 24px;
+    padding: 16px 18px;
+    background-color: #fff7df;
+    border: 1px solid #e5c46a;
+    border-radius: 6px;
+    color: #5c3d00;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.sgp-declaracion label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.sgp-declaracion input[type="checkbox"] {
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+
+.sgp-confirmation a.sgp-enlace-comprobante {
+    display: inline-block;
+    margin-top: 6px;
+    color: #245638;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Comprobante de inscripción (practices/comprobante): una hoja en pantalla; al imprimir, sin botones */
+.sgp-comprobante-pagina {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--sgp-background);
+    color: var(--sgp-text);
+    font-family: 'Figtree', Arial, sans-serif;
+}
+
+.sgp-comprobante-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 760px;
+    margin: 0 auto 16px;
+}
+
+.sgp-comprobante-acciones .sgp-back {
+    margin-top: 0;
+}
+
+.sgp-comprobante {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 48px;
+    background: #ffffff;
+    border: 1px solid var(--sgp-border);
+    border-radius: 8px;
+}
+
+.sgp-comprobante header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 3px solid var(--sgp-navy);
+}
+
+.sgp-comprobante-institucion {
+    margin: 0 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--sgp-navy);
+}
+
+.sgp-comprobante-folio {
+    margin: 0;
+    font-size: 15px;
+}
+
+.sgp-comprobante section {
+    margin-bottom: 22px;
+}
+
+.sgp-comprobante h2 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sgp-blue);
+}
+
+.sgp-comprobante dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+    margin: 0;
+}
+
+.sgp-comprobante dt {
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+}
+
+.sgp-comprobante ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.sgp-comprobante .sgp-comprobante-requisito {
+    padding: 16px 18px;
+    background: #fff7df;
+    border-left: 4px solid #d49b18;
+    border-radius: 5px;
+    color: #805500;
+}
+
+.sgp-comprobante-requisito h2 {
+    color: #805500;
+}
+
+.sgp-comprobante-requisito p {
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.sgp-comprobante footer {
+    padding-top: 14px;
+    border-top: 1px solid var(--sgp-border);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante footer p {
+    margin: 0 0 4px;
+}
+
+@media (max-width: 640px) {
+    .sgp-comprobante {
+        padding: 24px 20px;
+    }
+
+    .sgp-comprobante dl {
+        grid-template-columns: 1fr;
+    }
+}
+
+@page {
+    margin: 18mm;
+}
+
+@media print {
+    .sgp-no-imprimir {
+        display: none !important;
+    }
+
+    .sgp-comprobante-pagina {
+        padding: 0;
+        background: #ffffff;
+    }
+
+    .sgp-comprobante {
+        max-width: none;
+        padding: 0;
+        border: none;
+    }
+
+    .sgp-comprobante .sgp-comprobante-requisito {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

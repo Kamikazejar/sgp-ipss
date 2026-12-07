@@ -47,6 +47,8 @@
 
         </div>
 
+        @include('partials.sesion-activa')
+        @include('partials.sesion-expirada')
         @livewireScripts
 
     </body>

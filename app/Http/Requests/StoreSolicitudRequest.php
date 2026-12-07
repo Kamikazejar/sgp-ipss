@@ -101,13 +101,17 @@ class StoreSolicitudRequest extends FormRequest
                 'cargo' => ['required', 'string', 'max:255'],
                 'fecha_inicio_practica' => ['required', 'date'],
                 'fecha_termino_practica' => ['required', 'date', 'after:fecha_inicio_practica'],
-                'horario' => [$modalidad->requiere_centro ? 'required' : 'nullable', 'string', 'max:255'],
                 'descripcion_funciones' => [$modalidad->requiere_funciones ? 'required' : 'nullable', 'string', 'max:10000'],
             ];
         }
 
         if ($modalidad->esExperiencia()) {
             $reglas['contrato_indefinido'] = ['boolean'];
+        }
+
+        // HU-01: quien elige una modalidad con horas declara conocer el requisito (no se guarda aparte).
+        if ($modalidad->horas_requeridas) {
+            $reglas['declara_horas'] = ['accepted'];
         }
 
         if ($this->estudiante()->carrera->otorga_titulo_intermedio) {
@@ -170,6 +174,8 @@ class StoreSolicitudRequest extends FormRequest
             'fecha_termino_practica.after' => 'La fecha de término debe ser posterior a la fecha de inicio.',
             'titulo_intermedio.required' => 'Indica si tu proceso corresponde a título intermedio.',
             'titulo_intermedio.declined' => 'Ya tienes aprobada la práctica del título intermedio. Esta inscripción debe ser para el título final: marca «No».',
+            'declara_horas.accepted' => 'Para enviar la solicitud, marca la casilla que declara que conoces el requisito de '
+                .$this->modalidad()->horas_requeridas.' horas de práctica.',
         ];
 
         foreach ($this->modalidad()->requisitos as $tipo) {
@@ -194,11 +200,11 @@ class StoreSolicitudRequest extends FormRequest
             'cargo' => 'cargo',
             'fecha_inicio_practica' => 'fecha de inicio',
             'fecha_termino_practica' => 'fecha de término',
-            'horario' => 'horario',
             'descripcion_funciones' => 'funciones',
             'contrato_indefinido' => 'contrato indefinido',
             'titulo_intermedio' => 'título intermedio',
             'tiene_empresa' => 'empresa constituida',
+            'declara_horas' => 'declaración de horas',
         ];
 
         foreach ($this->modalidad()->requisitos as $tipo) {

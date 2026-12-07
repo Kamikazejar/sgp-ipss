@@ -263,6 +263,8 @@ php artisan key:generate
 
 No sobrescribir el archivo `.env` ni regenerar la clave de una instalación existente sin una razón justificada.
 
+**Hora de Chile:** la zona horaria es `America/Santiago` (con horario de verano), fija en `config/app.php`; no depende del `.env`. Las fechas y horas que muestra el sistema y el "hoy" de la inscripción son los de Chile, igual que en MySQL. Hasta el 2026-12-07 era UTC: los registros guardados antes de ese cambio muestran 3 horas de más (4 en invierno) hasta regenerar los datos de demostración (`php artisan migrate:fresh --seed` y los seeders de la sección 12).
+
 ### 9.1. Interruptor del ingreso local (`INGRESO_LOCAL`)
 
 La variable `INGRESO_LOCAL` del `.env` decide si se puede ingresar con correo y contraseña. Se lee en `config/sgp.php`.
@@ -685,7 +687,9 @@ Al enviarla:
 - Validación de campos y documentos obligatorios según la modalidad.
 - Solo documentos PDF, de hasta 10 MB.
 - Validación de RUT (dígito verificador) de empresa y supervisor.
-- Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica.
+- Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica. El horario de trabajo ya no se pide (la columna `solicitudes.horario` queda vacía en las solicitudes nuevas).
+- **Requisito de horas (HU-01):** en las modalidades con horas requeridas (convencional y las dos convalidaciones: 360), el formulario lo destaca con un aviso amarillo y, antes de enviar, el estudiante marca "Declaro conocer que debo cumplir 360 horas de práctica". Sin marcarla, la solicitud no se envía; por eso la declaración no se guarda aparte: toda solicitud con horas la aceptó. La clínica no tiene horas ni declaración.
+- **Comprobante de inscripción (HU-01):** al enviar, el mensaje de confirmación y la solicitud ("Comprobante de inscripción →") llevan a una página para imprimir o guardar como PDF desde el navegador (`practices/comprobante`, sin librería de PDF). Trae folio, fecha y hora de recepción, periodo, modalidad, estado actual, datos del estudiante y de la práctica, el requisito de horas con la declaración y los documentos recibidos, y aclara que acredita la recepción, no la aprobación. Al imprimir no salen los botones. Solo lo ve el estudiante dueño de la solicitud.
 - De la empresa solo se pide RUT y razón social; del supervisor, RUT, nombre, teléfono y correo. El resto del detalle (giro, dirección, cargo, área) viene en la ficha de inscripción en PDF.
 - Autocompletado por RUT: si la empresa (o el supervisor, dentro de esa empresa) ya está registrada, el formulario carga sus datos apenas el estudiante termina de escribir un RUT válido, sin salir del campo. Si no, el estudiante la registra al enviar.
 - El estudiante puede corregir los datos de una empresa o supervisor registrado, salvo el RUT. Cada cambio queda en `bitacora_auditoria` con el valor anterior y el nuevo, porque las solicitudes antiguas pasan a mostrar los datos actualizados.
@@ -695,7 +699,7 @@ Al enviarla:
 - Una solicitud rechazada no bloquea: el estudiante puede inscribir otra mientras la inscripción esté abierta.
 - Una solicitud aprobada para el **título final** bloquea nuevas inscripciones para siempre, de cualquier periodo. En las carreras sin título intermedio, su único título es el final. Así, un estudiante que terminó y conserva su correo no puede inscribir una solicitud "fantasma" otro año.
 - Una solicitud aprobada para el **título intermedio** permite inscribir otra en un periodo siguiente, pero solo para el título final (el formulario deja marcado "No" y el servidor lo exige).
-- En la Clínica Tecnológica no se guardan cargo, horario ni funciones, aunque lleguen en el envío, y la pantalla de la solicitud no los muestra.
+- En la Clínica Tecnológica no se guardan cargo ni funciones, aunque lleguen en el envío, y la pantalla de la solicitud no los muestra (tampoco el horario de solicitudes antiguas).
 - Acceso del estudiante exclusivamente a sus propias solicitudes; del director y el coordinador, a las de sus carreras; del administrador, a todas.
 - Verificación de pertenencia de los documentos y de los adjuntos de las observaciones a cada solicitud.
 - El estudiante solo responde mientras su solicitud está "Pendiente de estudiante"; cada documento corregido reemplaza al anterior y se revisa solo la versión vigente.
@@ -709,6 +713,11 @@ El sistema incorpora los siguientes mecanismos:
 - Autenticación de usuarios.
 - Autorización mediante permisos asignados a roles (`permiso_rol`), middleware y Gates.
 - Bloqueo de cuentas desactivadas en el ingreso y en cada petición (middleware `CuentaActiva`).
+- **La sesión se cierra tras 30 minutos sin actividad** (RNF_02):
+  - **30 minutos es el máximo, diga lo que diga el `.env`** (`config/session.php`). Un `.env` antiguo con `SESSION_LIFETIME=120` queda en 30; el `.env` solo puede acortarla (por ejemplo, `SESSION_LIFETIME=2` para probar el aviso). Vacío o `0` también es 30. No hay "Recordarme", así que no hay forma de saltarse la expiración.
+  - **Mientras la persona escribe, hace clic o se desplaza** en una página abierta, la sesión se mantiene viva: el navegador avisa al servidor como mucho una vez por minuto (ruta `session.keep-alive`). Así no se pierde un formulario largo, como la inscripción con sus PDF. Las respuestas de Livewire también cuentan, y la actividad en una pestaña mantiene abiertas las demás.
+  - **Sin actividad, 2 minutos antes** aparece la ventana "¿Sigues ahí?" con la cuenta regresiva y el botón "Seguir conectado" (`resources/views/partials/sesion-activa.blade.php`, solo Alpine).
+  - **Al cerrarse**, la persona llega al inicio de sesión con el aviso "Tu sesión se cerró tras 30 minutos sin actividad", en vez de la página "Page Expired" (formularios: `bootstrap/app.php`) o del aviso en inglés de Livewire (`resources/views/partials/sesion-expirada.blade.php`).
 - "¿Olvidaste tu contraseña?" muestra el mismo mensaje exista o no el correo, para no revelar qué cuentas están registradas.
 - Validaciones del lado del servidor.
 - Restricción de acceso a rutas protegidas.
@@ -778,6 +787,7 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | /practicas/nueva | Inscripción de práctica |
 | /practicas/consulta/empresa, /practicas/consulta/supervisor | Autocompletado por RUT (JSON, máximo 30 consultas por minuto) |
 | /mis-solicitudes | Seguimiento del estudiante |
+| /mis-solicitudes/{id}/comprobante | Comprobante de inscripción para imprimir o guardar como PDF (solo el estudiante dueño) |
 | /mis-solicitudes/{id}/respuesta | Respuesta del estudiante a las correcciones (POST) |
 | /solicitudes | Revisión de solicitudes (permiso `solicitudes.ver`); `?buscar=` busca por N.º, RUT o nombre |
 | /solicitudes/{id}/revision, /correccion, /aprobacion, /rechazo | Cambios de estado (POST; permisos `solicitudes.revisar` o `solicitudes.resolver`) |
@@ -786,6 +796,8 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | /funcionarios, /funcionarios/nuevo, /funcionarios/{id}/editar | Funcionarios (casilla `funcionarios.gestionar`): lista, registro y edición de roles y carreras |
 | /estudiantes, /estudiantes/{id}/editar | Estudiantes (casilla `estudiantes.editar`): lista y corrección de datos y carrera (PUT /estudiantes/{id}) |
 | /usuarios/{id}/desactivar, /usuarios/{id}/reactivar | Desactivar y reactivar una cuenta (PATCH, solo el administrador) |
+| /sesion-expirada | Aviso de sesión cerrada por inactividad: lleva al inicio de sesión con el mensaje |
+| /sesion/mantener | Mantiene viva la sesión mientras la persona trabaja en una página abierta (responde sin contenido) |
 | /profile | Mi perfil: datos personales y, para el estudiante, su ficha con el aviso sobre la carrera y sus datos de contacto (teléfono y domicilio), que puede corregir |
 
 Las rutas protegidas requieren autenticación y autorización según el perfil correspondiente.
@@ -805,6 +817,8 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 ### Áreas evaluadas
 
 - Autenticación, registro, cuentas desactivadas y recuperación de contraseña.
+- Hora de Chile: zona horaria fija y una solicitud enviada de noche que queda con la fecha y la hora de Chile, no las de UTC.
+- Sesión de 30 minutos sin actividad: máximo de 30 aunque el `.env` diga más, ruta que la mantiene viva, ventana "¿Sigues ahí?" y aviso en español al volver (formularios y Livewire). La lógica de la ventana (JavaScript) no la cubren estas pruebas: se prueba en el navegador con `SESSION_LIFETIME=2`.
 - Completar el perfil: validaciones, confirmación de la carrera (también al cambiarla, y sin que el navegador pueda saltársela) y avisos sobre la carrera en "Mi perfil" y en el formulario de inscripción.
 - Interruptores `INGRESO_LOCAL` e `INSCRIPCION_ABIERTA_DEMO` (este solo en local), y comando `sgp:admin`.
 - Autorización por roles y permisos (casillas por rol, administrador con todo).
@@ -819,6 +833,7 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Regla de inscripción: título final aprobado, título intermedio aprobado y rechazos.
 - Catálogos de modalidades y estados.
 - Inscripción convencional.
+- Requisito de horas y comprobante (HU-01): aviso y declaración en las modalidades con horas (no en la clínica), solicitud que no se envía sin la declaración, horario que ya no se pide ni se guarda, y comprobante con sus datos, solo para el estudiante dueño.
 - Convalidación por experiencia profesional.
 - Convalidación por emprendimiento.
 - Inscripción en Clínica Tecnológica.

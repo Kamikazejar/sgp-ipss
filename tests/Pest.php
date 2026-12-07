@@ -169,11 +169,12 @@ function supervisorRegistrado(CentroPractica $centro, array $atributos = []): Su
     ]);
 }
 
+/** Antecedentes de la práctica de las modalidades con horas (todas menos la clínica), con la declaración de horas. */
 function datosPractica(): array
 {
     return [
+        'declara_horas' => '1',
         'cargo' => 'Desarrollador de software',
-        'horario' => 'Lunes a viernes, 09:00 a 18:00',
         'descripcion_funciones' => 'Desarrollo de aplicaciones web y mantenimiento de bases de datos.',
         'fecha_inicio_practica' => '2026-10-05',
         'fecha_termino_practica' => '2026-12-18',

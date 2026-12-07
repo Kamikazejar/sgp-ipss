@@ -39,6 +39,12 @@
     @if (session('practice_success'))
         <div class="sgp-confirmation">
             <strong>{{ session('practice_success') }}</strong>
+
+            @if (! $modoRevision)
+                <a href="{{ route('student.practices.receipt', $solicitud) }}" class="sgp-enlace-comprobante">
+                    Ver e imprimir el comprobante de inscripción →
+                </a>
+            @endif
         </div>
     @endif
 
@@ -50,7 +56,14 @@
     @endif
 
     <div class="sgp-detail-panel">
-        <h3>Información de la solicitud</h3>
+        @if (! $modoRevision)
+            <div class="sgp-panel-encabezado">
+                <h3>Información de la solicitud</h3>
+                <a href="{{ route('student.practices.receipt', $solicitud) }}" class="sgp-enlace-panel">Comprobante de inscripción →</a>
+            </div>
+        @else
+            <h3>Información de la solicitud</h3>
+        @endif
 
         <div class="sgp-detail-grid">
             <div class="sgp-detail-field">

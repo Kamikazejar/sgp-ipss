@@ -380,8 +380,9 @@
                 </div>
             @else
                 @if ($modalidad->horas_requeridas)
-                    <p class="mb-5 text-sm text-gray-600">
-                        Horas requeridas: <strong>{{ $modalidad->horas_requeridas }}</strong>.
+                    <p class="sgp-advertencia sgp-advertencia-horas">
+                        <strong>Esta modalidad exige {{ $modalidad->horas_requeridas }} horas de práctica.</strong>
+                        Antes de enviar la solicitud deberás declarar que conoces este requisito, y quedará en tu comprobante de inscripción.
                     </p>
                 @endif
 
@@ -401,7 +402,6 @@
                 <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                     @foreach ([
                         ['cargo', $modalidad->esEmprendimiento() ? 'Cargo o función que desempeñas' : 'Cargo', 'text', true],
-                        ['horario', 'Horario de trabajo'.($modalidad->requiere_centro ? '' : ' (opcional)'), 'text', $modalidad->requiere_centro],
                         ['fecha_inicio_practica', 'Fecha de inicio de la práctica', 'date', true],
                         ['fecha_termino_practica', 'Fecha de término de la práctica', 'date', true],
                     ] as [$nombre, $etiqueta, $tipo, $obligatorio])
@@ -545,6 +545,24 @@
                 </div>
             @endforeach
         </section>
+
+        {{-- HU-01: declaración del requisito de horas. No se guarda aparte: sin marcarla, la solicitud no se envía
+             (StoreSolicitudRequest), así que toda solicitud con horas la aceptó. La recoge el comprobante. --}}
+        @if ($modalidad->horas_requeridas)
+            <div class="sgp-declaracion">
+                <label for="declara_horas">
+                    <input id="declara_horas" type="checkbox" name="declara_horas" value="1" required @checked(old('declara_horas'))>
+                    <span>
+                        Declaro conocer que debo cumplir <strong>{{ $modalidad->horas_requeridas }} horas de práctica</strong>.
+                        <span class="text-red-600">*</span>
+                    </span>
+                </label>
+
+                @error('declara_horas')
+                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+        @endif
 
         <div class="flex flex-wrap items-center justify-end gap-4 border-t pt-6">
             <a href="{{ route('student.practices.create') }}" class="text-sm text-gray-600 underline">

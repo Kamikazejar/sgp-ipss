@@ -17,6 +17,18 @@ use Livewire\Volt\Volt;
 
 Route::view('/', 'welcome');
 
+// Sesión expirada (config/session.php: 30 minutos sin actividad). Llegan aquí el formulario
+// enviado con la sesión vencida (bootstrap/app.php), Livewire (partials/sesion-expirada) y
+// la cuenta regresiva de la ventana "¿Sigues ahí?" (partials/sesion-activa).
+Route::get('/sesion-expirada', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return redirect()->route('login')->with('status', 'Tu sesión se cerró tras '.config('session.lifetime')
+        .' minutos sin actividad. Ingresa de nuevo.');
+})->name('session.expired');
+
 Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', function () {
@@ -30,6 +42,10 @@ Route::middleware('auth')->group(function () {
 
         abort(403);
     })->name('dashboard');
+
+    // Mantiene viva la sesión mientras la persona escribe o hace clic en una página abierta
+    // (partials/sesion-activa). Sin actividad, la sesión se cierra igual a los 30 minutos.
+    Route::get('/sesion/mantener', fn () => response()->noContent())->name('session.keep-alive');
 
     Route::middleware('can:access-student-panel')->group(function () {
 
@@ -70,6 +86,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/mis-solicitudes/{solicitud}', [PracticeTrackingController::class, 'show'])
                 ->whereNumber('solicitud')
                 ->name('student.practices.show');
+
+            // Comprobante de inscripción (HU-01): se imprime o se guarda como PDF desde el navegador.
+            Route::get('/mis-solicitudes/{solicitud}/comprobante', [PracticeTrackingController::class, 'comprobante'])
+                ->whereNumber('solicitud')
+                ->name('student.practices.receipt');
 
             // Respuesta a las correcciones: documentos corregidos y/o comentario.
             // La solicitud vuelve sola a «En revisión».

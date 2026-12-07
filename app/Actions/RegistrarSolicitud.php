@@ -70,9 +70,9 @@ class RegistrarSolicitud
                     'supervisor_id' => $supervisor?->id,
                     'centro_practica_id' => $centro?->id,
                     // En la clínica el estudiante hace un proyecto del instituto: no tiene
-                    // cargo, horario ni funciones, aunque alguien los envíe.
+                    // cargo ni funciones, aunque alguien los envíe. El horario ya no se pide
+                    // (la columna queda vacía; ver la lista de correcciones del DER).
                     'cargo' => $modalidad->esClinica() ? null : ($datos['cargo'] ?? null),
-                    'horario' => $modalidad->esClinica() ? null : ($datos['horario'] ?? null),
                     'contrato_indefinido' => $modalidad->esExperiencia() && ($datos['contrato_indefinido'] ?? false),
                     'descripcion_funciones' => $modalidad->esClinica() ? null : ($datos['descripcion_funciones'] ?? null),
                     // La clínica se realiza en las fechas del periodo.

@@ -51,6 +51,17 @@ class PracticeTrackingController extends Controller
     }
 
     /**
+     * Comprobante de inscripción (HU-01): constancia de recepción con el requisito de horas.
+     * Solo de sus propias solicitudes; la de otro estudiante responde 404.
+     */
+    public function comprobante(Request $request, int $solicitud): View
+    {
+        return view('practices.comprobante', [
+            'solicitud' => $this->solicitudesPropias($request)->conDetalle()->findOrFail($solicitud),
+        ]);
+    }
+
+    /**
      * Respuesta a las correcciones (ver ResponderCorreccion): documentos corregidos,
      * un comentario, o ambos.
      */
