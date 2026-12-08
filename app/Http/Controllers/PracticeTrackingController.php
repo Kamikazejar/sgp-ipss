@@ -12,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +60,14 @@ class PracticeTrackingController extends Controller
         return view('practices.comprobante', [
             'solicitud' => $this->solicitudesPropias($request)->conDetalle()->findOrFail($solicitud),
         ]);
+    }
+
+    /** Carta de presentación con el seguro escolar (convencional aprobada), para imprimirla. */
+    public function carta(Request $request, int $solicitud): Response
+    {
+        return DescargaDocumento::carta(
+            $this->solicitudesPropias($request)->with('seguroEscolar.documento')->findOrFail($solicitud)
+        );
     }
 
     /**

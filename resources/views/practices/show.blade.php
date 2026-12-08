@@ -55,6 +55,27 @@
         @enderror
     @endif
 
+    {{-- Carta de presentación (convencional aprobada): se abre en otra pestaña para imprimirla. --}}
+    @if ($carta = $solicitud->seguroEscolar)
+        <div class="sgp-detail-panel sgp-carta">
+            <div class="sgp-panel-encabezado">
+                <h3>Carta de presentación N.º {{ $carta->numero_carta }}</h3>
+                <a href="{{ route($modoRevision ? 'staff.practices.letter' : 'student.practices.letter', $solicitud) }}"
+                   target="_blank" rel="noopener" class="sgp-enlace-panel">Ver e imprimir →</a>
+            </div>
+
+            <p>
+                @if ($modoRevision)
+                    Se emitió al aprobar la solicitud, el {{ $carta->emitido_en->format('d/m/Y') }}. Deja constancia de
+                    que la práctica está cubierta por el seguro escolar.
+                @else
+                    Tu práctica está cubierta por el seguro escolar. Imprime esta carta (o guárdala como PDF) y
+                    entrégala en {{ $centro?->razon_social ?? 'tu centro de práctica' }}.
+                @endif
+            </p>
+        </div>
+    @endif
+
     <div class="sgp-detail-panel">
         @if (! $modoRevision)
             <div class="sgp-panel-encabezado">

@@ -93,6 +93,11 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('solicitud')
                 ->name('student.practices.receipt');
 
+            // Carta de presentación con el seguro escolar: se guarda al aprobar una convencional.
+            Route::get('/mis-solicitudes/{solicitud}/carta', [PracticeTrackingController::class, 'carta'])
+                ->whereNumber('solicitud')
+                ->name('student.practices.letter');
+
             // Respuesta a las correcciones: documentos corregidos y/o comentario.
             // La solicitud vuelve sola a «En revisión».
             Route::post('/mis-solicitudes/{solicitud}/respuesta', [PracticeTrackingController::class, 'responder'])
@@ -140,6 +145,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes/{solicitud}/adjuntos/{adjunto}', [PracticeReviewController::class, 'downloadAttachment'])
                 ->whereNumber(['solicitud', 'adjunto'])
                 ->name('practices.attachments.download');
+
+            Route::get('/solicitudes/{solicitud}/carta', [PracticeReviewController::class, 'carta'])
+                ->whereNumber('solicitud')
+                ->name('practices.letter');
 
             // Cambios de estado (recuadro "Estado" de la solicitud). Además de "ver",
             // cada uno exige su casilla: revisar (tomar, pedir corrección) o resolver

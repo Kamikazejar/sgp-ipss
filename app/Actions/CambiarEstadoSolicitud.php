@@ -36,6 +36,9 @@ use Throwable;
  * con los archivos de evidencia que adjunte el revisor (opcionales). Al pedir corrección,
  * aprobar o rechazar se avisa al estudiante en su panel y por correo, después de guardar:
  * si el correo falla, el cambio igual queda hecho.
+ *
+ * Al aprobar una modalidad que requiere seguro escolar (la convencional) se emite su carta de
+ * presentación en la misma transacción (EmitirCartaPresentacion).
  */
 class CambiarEstadoSolicitud
 {
@@ -61,6 +64,8 @@ class CambiarEstadoSolicitud
         self::RECHAZAR => 'Solicitud rechazada (ver motivo)',
     ];
 
+    public function __construct(private EmitirCartaPresentacion $emitirCarta) {}
+
     /**
      * Lo que este usuario puede hacer ahora con la solicitud (para armar el menú de estado).
      *
@@ -79,6 +84,7 @@ class CambiarEstadoSolicitud
     /**
      * @param  string|null  $comentarioHtml  Ya saneado (TextoEnriquecido); obligatorio para corregir y rechazar.
      * @param  list<UploadedFile>  $adjuntos  Ya validados; solo se guardan al pedir corrección o rechazar.
+     * @param  string|null  $areaCarta  Al aprobar una convencional: el área que dice su carta.
      * @return bool|null Si el aviso al estudiante salió (null si esta acción no avisa).
      */
     public function __invoke(
@@ -87,6 +93,7 @@ class CambiarEstadoSolicitud
         string $accion,
         ?string $comentarioHtml = null,
         array $adjuntos = [],
+        ?string $areaCarta = null,
     ): ?bool {
         [$desde, $hacia, $permiso] = self::ACCIONES[$accion];
 
@@ -98,7 +105,7 @@ class CambiarEstadoSolicitud
         $rutasGuardadas = [];
 
         try {
-            DB::transaction(function () use ($solicitud, $usuario, $accion, $desde, $hacia, $comentarioHtml, $adjuntos, &$rutasGuardadas) {
+            DB::transaction(function () use ($solicitud, $usuario, $accion, $desde, $hacia, $comentarioHtml, $adjuntos, $areaCarta, &$rutasGuardadas) {
                 // Bloquea la solicitud: si dos revisores actúan a la vez, el segundo ve el estado nuevo.
                 Solicitud::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
                 $actual = $solicitud->ultimoHistorial()->with('estado')->first()?->estado;
@@ -116,6 +123,10 @@ class CambiarEstadoSolicitud
                     'usuario_id' => $usuario->id,
                     'comentario' => self::COMENTARIOS[$accion] ?? null,
                 ]);
+
+                if ($accion === self::APROBAR && $solicitud->modalidad->requiere_seguro) {
+                    ($this->emitirCarta)($solicitud, $usuario, (string) $areaCarta, $rutasGuardadas);
+                }
 
                 if (in_array($accion, [self::CORREGIR, self::RECHAZAR], true)) {
                     $observacion = Observacion::create([

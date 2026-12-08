@@ -1,6 +1,9 @@
 {{-- Ventanas del recuadro "Estado": corrección, confirmación de aprobación, rechazo y resultado. --}}
 @php
     use App\Actions\CambiarEstadoSolicitud;
+    use App\Actions\EmitirCartaPresentacion;
+    use App\Models\ConfiguracionInstitucional;
+    use Illuminate\Support\Arr;
 
     $resultado = session('revision_resultado');
 
@@ -9,6 +12,7 @@
 
     $erroresCorreccion = $errors->hasAny(['comentario', 'adjuntos', 'adjuntos.*']);
     $erroresRechazo = $errors->hasAny(['motivo', 'adjuntos_rechazo', 'adjuntos_rechazo.*']);
+    $erroresAprobacion = $errors->hasAny(['area', 'datos_revisados']);
 @endphp
 
 @if (in_array(CambiarEstadoSolicitud::CORREGIR, $acciones, true))
@@ -48,8 +52,25 @@
 @endif
 
 @if (in_array(CambiarEstadoSolicitud::APROBAR, $acciones, true))
-    <x-modal name="confirmar-aprobacion" maxWidth="md" focusable>
-        <form method="POST" action="{{ route('staff.practices.approve', $solicitud) }}" class="sgp-ventana">
+    @php
+        // La convencional emite su carta al aprobar, y la carta ya no cambia: quien aprueba escribe
+        // el área de la práctica (se propone la última usada en la carrera) y declara que revisó
+        // los datos; el botón Aprobar se activa al marcar la casilla.
+        $conCarta = (bool) $solicitud->modalidad->requiere_seguro;
+        $areaPropuesta = $conCarta ? (string) old('area', ConfiguracionInstitucional::areaDeCarrera($solicitud->estudiante->carrera)) : '';
+        $faltantes = $conCarta ? ConfiguracionInstitucional::faltantesParaLaCarta() : [];
+    @endphp
+
+    <x-modal name="confirmar-aprobacion" :show="$erroresAprobacion" maxWidth="md" focusable>
+        <form method="POST" action="{{ route('staff.practices.approve', $solicitud) }}" class="sgp-ventana"
+              @if ($conCarta)
+                  x-data="{
+                      area: @js($areaPropuesta),
+                      revisado: false,
+                      {{-- Igual que EmitirCartaPresentacion::limpiarArea: la carta ya dice «en el Área de». --}}
+                      get areaLimpia() { return this.area.replace(/\s+/g, ' ').trim().replace(/^(el\s+)?[áa]rea\s+de(\s+|$)/i, ''); },
+                  }"
+              @endif>
             @csrf
 
             <h3>¿Confirmas la aprobación de esta solicitud?</h3>
@@ -58,9 +79,52 @@
                 Se le avisará al estudiante en la plataforma y por correo.
             </p>
 
+            @if ($conCarta)
+                <p class="sgp-ventana-descripcion">
+                    Al aprobar se emite la carta de presentación con el seguro escolar, con los datos que tiene hoy
+                    la solicitud. Después no cambia: si algo del estudiante o de la empresa está mal, pide
+                    corrección antes de aprobar.
+                </p>
+
+                @if ($faltantes !== [])
+                    <p class="sgp-advertencia">
+                        En «Configuración institucional» falta {{ Arr::join($faltantes, ', ', ' y ') }}:
+                        la carta saldrá sin eso (la firma se puede poner a mano al imprimirla). Lo configura el administrador.
+                    </p>
+                @endif
+
+                <div class="sgp-campo sgp-aprobacion-area">
+                    <label for="area-carta">Área de la práctica (para la carta)</label>
+                    <input id="area-carta" type="text" name="area" maxlength="{{ EmitirCartaPresentacion::AREA_MAX }}" required
+                           autocomplete="off" placeholder="Ej.: Informática" value="{{ $areaPropuesta }}" x-model="area">
+
+                    <p class="sgp-carta-frase">
+                        «Esta Práctica deberá ser realizada en el Área de
+                        <strong x-text="areaLimpia || '_________'">{{ EmitirCartaPresentacion::limpiarArea($areaPropuesta) ?: '_________' }}</strong>,
+                        y estará sujeta a los requerimientos de la Institución…»
+                    </p>
+
+                    @error('area')
+                        <p class="sgp-ventana-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="sgp-opciones sgp-aprobacion-declaracion">
+                    <label>
+                        <input type="checkbox" name="datos_revisados" value="1" x-model="revisado">
+                        <span>He revisado todos los datos del estudiante, los cuales declaro que están correctos.</span>
+                    </label>
+                </div>
+
+                @error('datos_revisados')
+                    <p class="sgp-ventana-error">{{ $message }}</p>
+                @enderror
+            @endif
+
             <div class="sgp-ventana-acciones">
                 <button type="button" class="sgp-boton-secundario" x-on:click="$dispatch('close')">Cancelar</button>
-                <button type="submit" class="sgp-primary-button">Aprobar</button>
+                <button type="submit" class="sgp-primary-button"
+                        @if ($conCarta) disabled x-bind:disabled="! revisado" @endif>Aprobar</button>
             </div>
         </form>
     </x-modal>

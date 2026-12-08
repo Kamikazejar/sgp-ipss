@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CambiarEstadoSolicitud;
+use App\Actions\EmitirCartaPresentacion;
 use App\Models\AdjuntoObservacion;
 use App\Models\Solicitud;
 use App\Support\TextoEnriquecido;
@@ -57,11 +58,18 @@ class PracticeStatusController extends Controller
     {
         $solicitud = $this->buscar($request, $solicitud);
 
-        $avisado = ($this->cambiarEstado)($solicitud, $request->user(), CambiarEstadoSolicitud::APROBAR);
+        // La convencional emite su carta al aprobar, y la carta ya no cambia: quien aprueba
+        // declara que revisó los datos del estudiante y escribe el área de la práctica.
+        $area = $solicitud->modalidad->requiere_seguro ? $this->validarCarta($request) : null;
+
+        $avisado = ($this->cambiarEstado)($solicitud, $request->user(), CambiarEstadoSolicitud::APROBAR, areaCarta: $area);
+        $carta = $solicitud->seguroEscolar;
 
         return $this->volver($solicitud)->with('revision_resultado', [
             'titulo' => 'Aprobación exitosa',
-            'mensaje' => 'La solicitud quedó «Aprobada».',
+            'mensaje' => $carta
+                ? "La solicitud quedó «Aprobada» y se emitió la carta de presentación N.º {$carta->numero_carta}, con el seguro escolar."
+                : 'La solicitud quedó «Aprobada».',
             'avisado' => $avisado,
         ]);
     }
@@ -88,7 +96,25 @@ class PracticeStatusController extends Controller
 
     private function buscar(Request $request, int $solicitud): Solicitud
     {
-        return Solicitud::aCargoDe($request->user())->with('estudiante.usuario')->findOrFail($solicitud);
+        return Solicitud::aCargoDe($request->user())->with(['estudiante.usuario', 'modalidad'])->findOrFail($solicitud);
+    }
+
+    /**
+     * Ventana de aprobación de una convencional: la casilla de datos revisados y el área de la
+     * práctica que dirá la carta. Si falta algo, se vuelve a abrir la ventana con los errores.
+     */
+    private function validarCarta(Request $request): string
+    {
+        $request->merge(['area' => EmitirCartaPresentacion::limpiarArea($request->input('area'))]);
+
+        return $request->validate([
+            'datos_revisados' => ['accepted'],
+            'area' => ['required', 'string', 'max:'.EmitirCartaPresentacion::AREA_MAX],
+        ], [
+            'datos_revisados.accepted' => 'Para aprobar, marca la casilla que declara que revisaste los datos del estudiante.',
+            'area.required' => 'Escribe el área en que se realizará la práctica: aparece en la carta.',
+            'area.max' => 'El área no puede superar '.EmitirCartaPresentacion::AREA_MAX.' caracteres.',
+        ])['area'];
     }
 
     /**

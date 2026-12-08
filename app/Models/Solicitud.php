@@ -109,7 +109,8 @@ class Solicitud extends Model
 
     /**
      * Documentos vigentes en el orden en que la modalidad los pide: un documento
-     * corregido queda en el lugar del que reemplazó, no al final.
+     * corregido queda en el lugar del que reemplazó, no al final. Sin los que genera la
+     * plataforma (la carta de presentación tiene su propio recuadro).
      *
      * @return Collection<int, Documento>
      */
@@ -118,8 +119,15 @@ class Solicitud extends Model
         $orden = $this->modalidad->requisitos->pluck('id')->flip();
 
         return $this->documentosVigentes
+            ->reject(fn (Documento $documento) => $documento->tipoDocumento->generado_por_sistema)
             ->sortBy(fn (Documento $documento) => $orden[$documento->tipo_documento_id] ?? PHP_INT_MAX)
             ->values();
+    }
+
+    /** Carta de presentación con el seguro escolar (solo convencionales aprobadas). */
+    public function seguroEscolar(): HasOne
+    {
+        return $this->hasOne(SeguroEscolar::class, 'solicitud_id');
     }
 
     public function historial(): HasMany
@@ -163,6 +171,7 @@ class Solicitud extends Model
             'ultimoHistorial.estado',
             'observaciones.usuario',
             'observaciones.adjuntos',
+            'seguroEscolar',
         ]);
     }
 

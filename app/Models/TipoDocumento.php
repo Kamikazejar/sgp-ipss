@@ -44,6 +44,9 @@ class TipoDocumento extends Model
         'contrato_servicios',
     ];
 
+    /** Carta de presentación con el seguro escolar: la genera la plataforma al aprobar una convencional. */
+    public const CARTA_PRESENTACION = 'carta_presentacion';
+
     /** Formatos de plantilla aceptados: extensión => tipo de contenido con que se descarga. */
     public const PLANTILLA_FORMATOS = [
         'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -83,6 +86,20 @@ class TipoDocumento extends Model
     public function plantillaActualizadaPor(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'plantilla_actualizada_por');
+    }
+
+    /**
+     * El tipo de la carta de presentación. Lo crea TipoDocumentoSeeder; si una base de datos
+     * aún no lo tiene, se crea aquí al emitir la primera carta (sin volver a sembrar).
+     */
+    public static function cartaPresentacion(): self
+    {
+        return static::firstOrCreate(['codigo' => self::CARTA_PRESENTACION], [
+            'nombre' => 'Carta de presentación',
+            'extension_permitida' => 'html',
+            'tamano_max_kb' => self::PLANTILLA_MAX_KB,
+            'generado_por_sistema' => true,
+        ]);
     }
 
     /** Los que sube el estudiante (no la carta ni otros generados por el sistema). */

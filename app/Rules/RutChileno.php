@@ -26,6 +26,18 @@ class RutChileno implements ValidationRule
         return substr($limpio, 0, -1).'-'.substr($limpio, -1);
     }
 
+    /** "12345678-5" → "12.345.678-5", como se escribe en una carta. */
+    public static function conPuntos(string $rut): string
+    {
+        $normalizado = self::normalizar($rut);
+
+        if (! preg_match('/^(\d+)-([\dK])$/', $normalizado, $partes)) {
+            return $rut;
+        }
+
+        return number_format((int) $partes[1], 0, '', '.').'-'.$partes[2];
+    }
+
     public static function digitoVerificador(string $cuerpo): string
     {
         $suma = 0;

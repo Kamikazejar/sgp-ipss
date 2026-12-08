@@ -10,6 +10,7 @@ use App\Support\DescargaDocumento;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -85,6 +86,14 @@ class PracticeReviewController extends Controller
         $solicitud = Solicitud::aCargoDe($request->user())->findOrFail($solicitud);
 
         return DescargaDocumento::adjunto($solicitud, $adjunto);
+    }
+
+    /** Carta de presentación con el seguro escolar (convencional aprobada), para imprimirla. */
+    public function carta(Request $request, int $solicitud): Response
+    {
+        return DescargaDocumento::carta(
+            Solicitud::aCargoDe($request->user())->with('seguroEscolar.documento')->findOrFail($solicitud)
+        );
     }
 
     /**

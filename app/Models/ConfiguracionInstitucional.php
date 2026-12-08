@@ -27,6 +27,13 @@ class ConfiguracionInstitucional extends Model
     public const IMAGEN_MAX_KB = 2048;
 
     /**
+     * Área de la práctica que dice la carta de cada carrera («realizada en el Área de …»). No se
+     * edita en la pantalla: la escribe quien aprueba una convencional y queda guardada para
+     * proponerla la próxima vez (una fila por carrera: carta_area_carrera_{código}).
+     */
+    public const PREFIJO_AREA_CARRERA = 'carta_area_carrera_';
+
+    /**
      * Claves que se configuran en la pantalla, por sección y en orden.
      * 'largo' = se escribe en un área de texto; 'carta' = la carta de presentación la necesita
      * (el texto es cómo se nombra en el aviso de lo que falta).
@@ -39,7 +46,7 @@ class ConfiguracionInstitucional extends Model
         'timbre' => ['seccion' => 'Institución', 'etiqueta' => 'Timbre', 'tipo' => self::IMAGEN],
 
         'firmante_1_nombre' => ['seccion' => 'Firmas de la carta', 'etiqueta' => 'Nombre de quien firma', 'tipo' => self::TEXTO, 'carta' => 'el nombre de quien firma'],
-        'firmante_1_cargo' => ['seccion' => 'Firmas de la carta', 'etiqueta' => 'Cargo', 'tipo' => self::TEXTO, 'carta' => 'su cargo'],
+        'firmante_1_cargo' => ['seccion' => 'Firmas de la carta', 'etiqueta' => 'Cargo', 'tipo' => self::TEXTO, 'carta' => 'el cargo de quien firma'],
         'firmante_1_firma' => ['seccion' => 'Firmas de la carta', 'etiqueta' => 'Firma', 'tipo' => self::IMAGEN, 'carta' => 'la firma'],
         'firmante_2_nombre' => ['seccion' => 'Segunda firma (opcional)', 'etiqueta' => 'Nombre de quien firma', 'tipo' => self::TEXTO],
         'firmante_2_cargo' => ['seccion' => 'Segunda firma (opcional)', 'etiqueta' => 'Cargo', 'tipo' => self::TEXTO],
@@ -105,6 +112,21 @@ class ConfiguracionInstitucional extends Model
             ->map(fn (array $definicion) => $definicion['carta'])
             ->values()
             ->all();
+    }
+
+    /** Última área que se usó en la carta de un estudiante de esta carrera (NULL si nunca). */
+    public static function areaDeCarrera(Carrera $carrera): ?string
+    {
+        return static::valor(self::PREFIJO_AREA_CARRERA.$carrera->codigo);
+    }
+
+    public static function recordarAreaDeCarrera(Carrera $carrera, string $area, Usuario $usuario): void
+    {
+        static::updateOrCreate(['clave' => self::PREFIJO_AREA_CARRERA.$carrera->codigo], [
+            'valor' => $area,
+            'tipo_valor' => self::TEXTO,
+            'actualizado_por' => $usuario->id,
+        ]);
     }
 
     public function actualizadoPor(): BelongsTo

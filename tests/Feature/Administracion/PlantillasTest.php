@@ -8,7 +8,9 @@ use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\TipoDocumento;
 use App\Models\Usuario;
+use Database\Seeders\TipoDocumentoSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -246,7 +248,7 @@ test('agregar una plantilla a otro documento del formulario le da su recuadro y 
         ]);
 
     expect(tipoDocumento('cert_antiguedad')->plantilla_nombre)->toBe('Modelo certificado de antigüedad.docx')
-        ->and(TipoDocumento::count())->toBe(7)
+        ->and(TipoDocumento::subibles()->count())->toBe(7)
         ->and(pedidoEn('cert_antiguedad'))->toBe([Modalidad::EXPERIENCIA])
         ->and(BitacoraAuditoria::where('accion', 'pedir_documento')->exists())->toBeFalse();
 
@@ -382,7 +384,7 @@ test('las modalidades marcadas deben existir', function () {
         ->assertRedirect(route('staff.templates.index').'#plantilla-agregar')
         ->assertSessionHasErrorsIn('plantilla_agregar', ['modalidades.0' => 'Una de las modalidades marcadas ya no está disponible. Recarga la página.']);
 
-    expect(TipoDocumento::count())->toBe(7);
+    expect(TipoDocumento::subibles()->count())->toBe(7);
 });
 
 test('un documento nuevo no puede llamarse como uno del formulario oficial', function () {
@@ -431,7 +433,7 @@ test('«Agregar otra plantilla» exige documento, nombre si es nuevo y archivo v
         ->assertRedirect(route('staff.templates.index').'#plantilla-agregar')
         ->assertSessionHasErrorsIn('plantilla_agregar', $errores);
 
-    expect(TipoDocumento::count())->toBe(7)
+    expect(TipoDocumento::subibles()->count())->toBe(7)
         ->and(TipoDocumento::whereNotNull('plantilla_ruta')->count())->toBe(0);
 })->with([
     'sin documento' => ['', '', fn () => word(), ['documento' => 'Elige para qué documento es la plantilla.']],
@@ -443,34 +445,23 @@ test('«Agregar otra plantilla» exige documento, nombre si es nuevo y archivo v
 ]);
 
 test('no se puede agregar un documento nuevo con el nombre de uno que genera la plataforma', function () {
-    TipoDocumento::create([
-        'codigo' => 'carta_presentacion',
-        'nombre' => 'Carta de presentación',
-        'extension_permitida' => 'html',
-        'tamano_max_kb' => 1024,
-        'generado_por_sistema' => true,
-    ]);
+    // La carta de presentación la crea TipoDocumentoSeeder.
+    expect(TipoDocumento::cartaPresentacion()->generado_por_sistema)->toBeTrue();
 
     agregarPlantilla($this->coordinador, 'nuevo', word(), 'carta de presentación')
         ->assertSessionHasErrorsIn('plantilla_agregar', ['nombre' => 'Ese nombre es de un documento que genera la plataforma. Usa otro.']);
 
-    expect(TipoDocumento::count())->toBe(8);
+    expect(TipoDocumento::subibles()->count())->toBe(7);
 });
 
 test('sin la casilla no se puede agregar una plantilla', function () {
     agregarPlantilla(crearEstudiante()->usuario, 'nuevo', word(), 'Pauta')->assertForbidden();
 
-    expect(TipoDocumento::count())->toBe(7);
+    expect(TipoDocumento::subibles()->count())->toBe(7);
 });
 
 test('los documentos que genera el sistema no tienen plantilla', function () {
-    $carta = TipoDocumento::create([
-        'codigo' => 'carta_presentacion',
-        'nombre' => 'Carta de presentación',
-        'extension_permitida' => 'html',
-        'tamano_max_kb' => 1024,
-        'generado_por_sistema' => true,
-    ]);
+    $carta = TipoDocumento::cartaPresentacion();
 
     $this->actingAs($this->coordinador)->get(route('staff.templates.index'))->assertDontSee('Carta de presentación');
     subirPlantilla($this->coordinador, word(), 'carta_presentacion')->assertNotFound();
@@ -539,4 +530,18 @@ test('al responder una corrección, el estudiante también ve la plantilla', fun
         ->get(route('student.practices.show', $solicitud))
         ->assertOk()
         ->assertSeeInOrder(['name="documentos[cert_cotizaciones]"', route('templates.download', tipoDocumento('rtm_inicial')), 'name="documentos[rtm_inicial]"'], false);
+});
+
+test('volver a sembrar los documentos conserva los que se agregaron desde «Plantillas»', function () {
+    agregarPlantilla($this->coordinador, 'nuevo', word(), 'Pauta del supervisor', ['modalidades' => [Modalidad::CONVENCIONAL]])
+        ->assertSessionHasNoErrors();
+    $pauta = TipoDocumento::where('nombre', 'Pauta del supervisor')->sole();
+    $orden = DB::table('modalidad_tipo_documento')->where('tipo_documento_id', $pauta->id)->value('orden');
+
+    $this->seed(TipoDocumentoSeeder::class);
+
+    expect(pedidoEn($pauta->codigo))->toBe([Modalidad::CONVENCIONAL])
+        ->and(DB::table('modalidad_tipo_documento')->where('tipo_documento_id', $pauta->id)->value('orden'))->toBe($orden)
+        ->and(pedidoEn('ficha_inscripcion'))->toBe([Modalidad::CLINICA, Modalidad::CONVENCIONAL, Modalidad::EXPERIENCIA, Modalidad::EMPRENDIMIENTO])
+        ->and(pedidoEn('rtm_inicial'))->toBe([Modalidad::EXPERIENCIA, Modalidad::EMPRENDIMIENTO]);
 });

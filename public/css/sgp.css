@@ -649,6 +649,13 @@ a.sgp-card:focus-visible {
     background: #244d6c;
 }
 
+/* Ej.: «Aprobar» de una convencional, hasta marcar la casilla de datos revisados. */
+.sgp-primary-button:disabled,
+.sgp-primary-button:disabled:hover {
+    background: #9aa8b5;
+    cursor: not-allowed;
+}
+
 .sgp-clear-filter {
     color: #244d6c;
     font-size: 14px;
@@ -1535,6 +1542,38 @@ a.sgp-boton-secundario {
 .sgp-panel-encabezado a.sgp-enlace-panel {
     font-size: 14px;
     color: var(--sgp-blue);
+}
+
+/* Recuadro de la carta de presentación (convencional aprobada) */
+.sgp-carta {
+    border-left: 4px solid var(--sgp-blue);
+}
+
+.sgp-carta p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #344454;
+}
+
+/* Ventana de aprobación de una convencional: área de la carta y casilla de datos revisados */
+.sgp-aprobacion-area {
+    margin-top: 18px;
+}
+
+.sgp-carta-frase {
+    margin-top: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #344454;
+    background: #f3f6f9;
+    border-radius: 5px;
+}
+
+.sgp-aprobacion-declaracion {
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid #e3e9ef;
 }
 
 /* "Mi perfil": datos de contacto que corrige el estudiante */

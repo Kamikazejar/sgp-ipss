@@ -12,6 +12,12 @@ export default {
         './resources/views/**/*.blade.php',
     ],
 
+    // Los componentes de Breeze traen clases `dark:`, que por defecto se aplican cuando el sistema
+    // operativo está en modo oscuro: las ventanas (x-modal) quedaban con fondo gris oscuro y el
+    // texto de sgp.css, pensado para fondo blanco, no se leía. La aplicación no tiene modo oscuro,
+    // así que `dark:` solo valdría con la clase «dark» en la página, que nunca se pone.
+    darkMode: 'class',
+
     theme: {
         extend: {
             fontFamily: {

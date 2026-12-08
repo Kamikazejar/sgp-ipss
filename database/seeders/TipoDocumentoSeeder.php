@@ -67,6 +67,9 @@ class TipoDocumentoSeeder extends Seeder
                 );
             }
 
+            // La genera la plataforma al aprobar una convencional; ninguna modalidad la pide.
+            TipoDocumento::cartaPresentacion();
+
             $idsPorCodigo = TipoDocumento::pluck('id', 'codigo');
 
             foreach ($requisitos as $codigoModalidad => $documentos) {
@@ -81,9 +84,16 @@ class TipoDocumentoSeeder extends Seeder
                     ];
                 }
 
-                Modalidad::where('codigo', $codigoModalidad)->firstOrFail()
-                    ->requisitos()
-                    ->sync($sincronizar);
+                // Solo se tocan los documentos del formulario oficial: los que se agregaron
+                // desde «Plantillas» (con sus modalidades) se conservan al volver a sembrar.
+                $requisitosDeLaModalidad = Modalidad::where('codigo', $codigoModalidad)->firstOrFail()->requisitos();
+
+                $requisitosDeLaModalidad->detach(
+                    TipoDocumento::whereIn('codigo', TipoDocumento::DEL_FORMULARIO_OFICIAL)
+                        ->whereNotIn('id', array_keys($sincronizar))
+                        ->pluck('id')
+                );
+                $requisitosDeLaModalidad->syncWithoutDetaching($sincronizar);
             }
         });
     }

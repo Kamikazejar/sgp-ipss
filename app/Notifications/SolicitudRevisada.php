@@ -68,6 +68,7 @@ class SolicitudRevisada extends AvisoDeSolicitud
             ],
             self::APROBADA => [
                 "Tu solicitud de práctica N.º {$folio} fue aprobada.",
+                $this->notaCarta(),
             ],
             self::RECHAZADA => [
                 "Tu solicitud de práctica N.º {$folio} fue rechazada. "
@@ -76,6 +77,21 @@ class SolicitudRevisada extends AvisoDeSolicitud
                 'Puedes inscribir una nueva solicitud mientras el periodo de inscripción esté abierto.',
             ],
         };
+    }
+
+    /** Convencional aprobada: su carta con el seguro escolar ya se puede imprimir. */
+    private function notaCarta(): string
+    {
+        $carta = $this->solicitud->seguroEscolar;
+
+        if (! $carta) {
+            return '';
+        }
+
+        $centro = $this->solicitud->centroPractica?->razon_social ?? 'tu centro de práctica';
+
+        return "Ya está disponible tu carta de presentación N.º {$carta->numero_carta}, que deja constancia de que tu "
+            ."práctica está cubierta por el seguro escolar. Ingresa a tu solicitud para imprimirla y entregarla en {$centro}.";
     }
 
     /** Los archivos no van en el correo (pueden sumar 50 MB): se descargan en la plataforma. */
