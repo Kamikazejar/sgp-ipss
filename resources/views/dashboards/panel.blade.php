@@ -61,6 +61,8 @@
 
             </a>
 
+            <x-plantillas-disponibles />
+
         @elseif (request()->routeIs('staff.dashboard'))
 
             {{-- Cada tarjeta aparece según los permisos de los roles del usuario. --}}
@@ -151,6 +153,26 @@
 
                     <span class="sgp-card-action">
                         Ver funcionarios →
+                    </span>
+
+                </a>
+
+            @endcan
+
+            @can(\App\Models\Permiso::PLANTILLAS_GESTIONAR)
+
+                <a href="{{ route('staff.templates.index') }}"
+                   class="sgp-card">
+
+                    <h3>› Plantillas</h3>
+
+                    <p>
+                        Sube o reemplaza los formatos que descargan los estudiantes,
+                        como la ficha de inscripción y el RTM.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Gestionar plantillas →
                     </span>
 
                 </a>

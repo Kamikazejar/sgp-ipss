@@ -25,6 +25,8 @@ class Permiso extends Model
 
     public const ESTUDIANTES_EDITAR = 'estudiantes.editar';
 
+    public const PLANTILLAS_GESTIONAR = 'plantillas.gestionar';
+
     /**
      * Nombre => descripción que se muestra junto a la casilla.
      *
@@ -38,6 +40,7 @@ class Permiso extends Model
         self::SOLICITUDES_RESOLVER => 'Aprobar o rechazar solicitudes',
         self::FUNCIONARIOS_GESTIONAR => 'Registrar funcionarios en las carreras a cargo y asignarles roles y carreras',
         self::ESTUDIANTES_EDITAR => 'Corregir los datos de los estudiantes de las carreras a cargo y cambiarlos de carrera',
+        self::PLANTILLAS_GESTIONAR => 'Subir, reemplazar o quitar las plantillas que descargan los estudiantes (ficha de inscripción, RTM)',
     ];
 
     /**

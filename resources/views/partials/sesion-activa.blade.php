@@ -10,6 +10,8 @@
 
     Las pestañas comparten el último contacto con el servidor (localStorage): la actividad en una
     mantiene abiertas las demás. Debe cargarse antes que el script de Livewire (que inicia Alpine).
+    Si Livewire trae la página sin recargarla (al iniciar sesión), Alpine y Livewire ya partieron
+    y no repiten sus eventos de inicio: entonces se registra de inmediato.
 --}}
 @auth
     <script>
@@ -34,12 +36,16 @@
                 return Math.max(contactoLocal, compartido);
             };
 
+            const alIniciar = (evento, global, registrar) => window[global]
+                ? registrar()
+                : document.addEventListener(evento, registrar, { once: true });
+
             // Cada respuesta de Livewire también renueva la sesión en el servidor.
-            document.addEventListener('livewire:init', () => {
+            alIniciar('livewire:init', 'Livewire', () => {
                 Livewire.hook('request', ({ succeed }) => succeed(() => registrarContacto()));
             });
 
-            document.addEventListener('alpine:init', () => {
+            alIniciar('alpine:init', 'Alpine', () => {
                 Alpine.data('sesionActiva', () => ({
                     visible: false,
                     restante: duracion,

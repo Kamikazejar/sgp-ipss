@@ -5,13 +5,15 @@ namespace App\Support;
 use App\Models\AdjuntoObservacion;
 use App\Models\Documento;
 use App\Models\Solicitud;
+use App\Models\TipoDocumento;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Entrega archivos de una solicitud ya autorizada (el controlador decide quién puede
  * ver la solicitud): sus documentos y los adjuntos de sus observaciones. El archivo
- * debe pertenecer a esa solicitud; si no, 404.
+ * debe pertenecer a esa solicitud; si no, 404. También entrega las plantillas
+ * descargables, que puede bajar cualquier persona con sesión.
  */
 class DescargaDocumento
 {
@@ -29,6 +31,13 @@ class DescargaDocumento
             ->firstOrFail();
 
         return self::entregar(AdjuntoObservacion::DISCO, $adjunto->ruta_almacenamiento, $adjunto->nombre_original, $adjunto->mime_type);
+    }
+
+    public static function plantilla(TipoDocumento $tipo): StreamedResponse
+    {
+        abort_unless($tipo->tienePlantilla(), 404);
+
+        return self::entregar(Documento::DISCO, $tipo->plantilla_ruta, $tipo->plantilla_nombre, $tipo->plantillaTipoContenido());
     }
 
     /** Siempre como descarga (no se abre en el navegador) y sin que el navegador adivine el tipo. */

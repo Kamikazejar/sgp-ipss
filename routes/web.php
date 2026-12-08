@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AccountStatusController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\PracticeTrackingController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\StaffMemberController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\TemplateController;
 use App\Models\Permiso;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -187,6 +187,24 @@ Route::middleware('auth')->group(function () {
             Route::get('/estudiantes/{estudiante}/editar', 'edit')->whereNumber('estudiante')->name('edit');
             Route::put('/estudiantes/{estudiante}', 'update')->whereNumber('estudiante')->name('update');
         });
+
+    // Plantillas descargables (ficha de inscripción, RTM): casilla "plantillas.gestionar"
+    // (de inicio, Dirección y Coordinación) y el administrador. Una por tipo de documento.
+
+    Route::middleware('can:'.Permiso::PLANTILLAS_GESTIONAR)
+        ->name('staff.templates.')
+        ->controller(TemplateController::class)
+        ->group(function () {
+            Route::get('/plantillas', 'index')->name('index');
+            Route::post('/plantillas', 'store')->name('store');
+            Route::put('/plantillas/{tipo:codigo}', 'update')->name('update');
+            Route::delete('/plantillas/{tipo:codigo}', 'destroy')->name('destroy');
+        });
+
+    // La descarga es para cualquier persona con sesión (el estudiante, desde el formulario
+    // de inscripción o su panel).
+    Route::get('/plantillas/{tipo:codigo}/descargar', [TemplateController::class, 'download'])
+        ->name('templates.download');
 
     // Administración del sistema: solo el administrador (gate administrar-sistema),
     // fijo en el código y no como casilla, para que nadie se dé más acceso a sí mismo.

@@ -75,6 +75,12 @@
                         @endif
                     </p>
 
+                    @if ($tipo->tienePlantilla())
+                        <a href="{{ route('templates.download', $tipo) }}" class="sgp-descargar-plantilla">
+                            Descargar plantilla ({{ $tipo->plantillaFormato() }}) ↓
+                        </a>
+                    @endif
+
                     <input id="respuesta_{{ $tipo->codigo }}" type="file" name="documentos[{{ $tipo->codigo }}]"
                            accept=".pdf,application/pdf"
                            x-on:change="revisar($event.target, '{{ $tipo->codigo }}', {{ $tipo->tamano_max_kb }})">

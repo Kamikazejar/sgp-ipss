@@ -103,6 +103,21 @@ new class extends Component
 
         @endcan
 
+        @can(\App\Models\Permiso::PLANTILLAS_GESTIONAR)
+
+            <a href="{{ route('staff.templates.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.templates.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M5 3H14L19 8V21H5Z"/>
+                    <path d="M14 3V8H19M12 11V17M9 14L12 17L15 14"/>
+                </svg>
+
+                Plantillas
+            </a>
+
+        @endcan
+
         @can('administrar-sistema')
 
             <div class="sgp-menu-label">

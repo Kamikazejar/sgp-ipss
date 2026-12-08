@@ -515,16 +515,26 @@
                             if (this.error) input.value = '';
                         },
                      }">
+                    <label for="documento_{{ $tipo->codigo }}" class="mb-2 block text-sm font-medium text-gray-700">
                         {{ $tipo->nombre }}
                         @if ($obligatorio)
                             <span class="text-red-600">*</span>
                         @elseif ($alternativo)
                             <span class="text-gray-500">(basta con uno de los documentos alternativos)</span>
+                        @else
+                            <span class="text-gray-500">(opcional)</span>
                         @endif
                     </label>
 
                     @if ($tipo->pivot->instrucciones)
                         <p class="mb-2 text-sm text-gray-600">{{ $tipo->pivot->instrucciones }}</p>
+                    @endif
+
+                    {{-- Plantilla que sube la coordinación (TemplateController). --}}
+                    @if ($tipo->tienePlantilla())
+                        <a href="{{ route('templates.download', $tipo) }}" class="sgp-descargar-plantilla">
+                            Descargar plantilla ({{ $tipo->plantillaFormato() }}) ↓
+                        </a>
                     @endif
 
                     <input id="documento_{{ $tipo->codigo }}" type="file" name="documentos[{{ $tipo->codigo }}]"
