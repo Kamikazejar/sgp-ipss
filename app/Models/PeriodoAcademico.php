@@ -6,10 +6,23 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PeriodoAcademico extends Model
 {
     protected $table = 'periodos_academicos';
+
+    /** El año académico tiene tres trimestres. */
+    public const TRIMESTRES = [1, 2, 3];
+
+    /** Fechas que se editan en «Periodos», en el orden en que ocurren. */
+    public const FECHAS = [
+        'apertura_inscripcion' => 'Apertura de la inscripción',
+        'cierre_inscripcion' => 'Cierre de la inscripción',
+        'fecha_inicio' => 'Inicio del trimestre',
+        'fecha_fin' => 'Fin del trimestre',
+    ];
 
     protected $fillable = [
         'anio',
@@ -75,6 +88,86 @@ class PeriodoAcademico extends Model
     public function inscripcionEnFecha(): bool
     {
         return now()->between($this->apertura_inscripcion->startOfDay(), $this->cierre_inscripcion->endOfDay());
+    }
+
+    /**
+     * Si la fecha guardada ya se cumplió y no se puede cambiar en «Periodos» (salvo el
+     * administrador, que corrige errores). Una apertura o un inicio, desde ese mismo día (la
+     * inscripción o el trimestre ya empezó); un cierre o un fin, desde el día siguiente
+     * (mientras dura ese día, todavía se puede alargar).
+     */
+    public function fechaCumplida(string $campo): bool
+    {
+        $fecha = $this->getOriginal($campo);
+
+        if (! $this->exists || ! $fecha) {
+            return false;
+        }
+
+        $hoy = now()->startOfDay();
+
+        return in_array($campo, ['apertura_inscripcion', 'fecha_inicio'], true) ? $fecha->lte($hoy) : $fecha->lt($hoy);
+    }
+
+    /**
+     * Años en que Dirección y Coordinación pueden crear un periodo: el actual y el siguiente
+     * (el T1 del año siguiente se crea en diciembre, cuando abre su inscripción). No se
+     * programan periodos años antes; el administrador sí puede, desde el año actual.
+     *
+     * @return list<int>
+     */
+    public static function aniosParaCrear(): array
+    {
+        return [now()->year, now()->year + 1];
+    }
+
+    /**
+     * Por qué no se puede eliminar (null: se puede). Las solicitudes y los grupos de la Clínica
+     * apuntan a su periodo, y la base de datos no deja borrar uno que se use.
+     */
+    public function motivoParaNoEliminar(): ?string
+    {
+        $solicitudes = $this->solicitudes()->count();
+
+        return match (true) {
+            $solicitudes > 0 => 'tiene '.$solicitudes.' '.($solicitudes === 1 ? 'solicitud' : 'solicitudes'),
+            DB::table('grupos_trabajo')->where('periodo_id', $this->id)->exists() => 'tiene grupos de la Clínica Tecnológica',
+            default => null,
+        };
+    }
+
+    /** @return list<string> Las fechas que todavía se pueden cambiar (vacío: el periodo terminó). */
+    public function fechasEditables(): array
+    {
+        return array_values(array_filter(array_keys(self::FECHAS), fn (string $campo) => ! $this->fechaCumplida($campo)));
+    }
+
+    /**
+     * Desde cuándo se envía el recordatorio de subir el RTM final a EVA a las convalidaciones
+     * aprobadas (HU-02 E2): el inicio del trimestre, a las 08:00. Se calcula con la fecha que
+     * tenga el periodo en ese momento, así que si alguien la cambia, el recordatorio la sigue.
+     */
+    public function recordatorioRtmDesde(): Carbon
+    {
+        return $this->fecha_inicio->copy()->setTime(8, 0);
+    }
+
+    /**
+     * Dónde va el periodo hoy, para la lista de «Periodos»: código (clase del distintivo) y texto.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function estadoHoy(): array
+    {
+        $hoy = now()->startOfDay();
+
+        return match (true) {
+            $hoy->lt($this->apertura_inscripcion) => ['proximo', 'Próximo'],
+            $hoy->lte($this->cierre_inscripcion) => ['inscripcion', 'Inscripción abierta'],
+            $hoy->lt($this->fecha_inicio) => ['por-iniciar', 'Inscripción cerrada, por iniciar'],
+            $hoy->lte($this->fecha_fin) => ['en-curso', 'En curso'],
+            default => ['terminado', 'Terminado'],
+        };
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\ConfiguracionInstitucional;
 use App\Models\Notificacion;
 use App\Models\Solicitud;
 
@@ -69,6 +70,7 @@ class SolicitudRevisada extends AvisoDeSolicitud
             self::APROBADA => [
                 "Tu solicitud de práctica N.º {$folio} fue aprobada.",
                 $this->notaCarta(),
+                ...$this->notaConvalidacion(),
             ],
             self::RECHAZADA => [
                 "Tu solicitud de práctica N.º {$folio} fue rechazada. "
@@ -92,6 +94,41 @@ class SolicitudRevisada extends AvisoDeSolicitud
 
         return "Ya está disponible tu carta de presentación N.º {$carta->numero_carta}, que deja constancia de que tu "
             ."práctica está cubierta por el seguro escolar. Ingresa a tu solicitud para imprimirla y entregarla en {$centro}.";
+    }
+
+    /**
+     * Convalidación aprobada (HU-02 E2, HU-04 E2): no requiere seguro escolar, las instrucciones
+     * de EVA (Configuración institucional) y desde cuándo sube el RTM final. Si el trimestre aún
+     * no empieza, ese día le llega un recordatorio (App\Actions\EnviarRecordatoriosRtm); si ya
+     * empezó, este aviso es el recordatorio.
+     *
+     * @return list<string>
+     */
+    private function notaConvalidacion(): array
+    {
+        if (! $this->solicitud->modalidad->esConvalidacion()) {
+            return [];
+        }
+
+        $periodo = $this->solicitud->periodo;
+        $inicio = $periodo->fecha_inicio->format('d/m/Y');
+        $rtm = 'tu Registro de Trabajo Mensual (RTM) final, firmado, '.self::enEva();
+
+        return [
+            'Tu práctica quedó convalidada: no requiere seguro escolar.',
+            (string) ConfiguracionInstitucional::valor('eva_instrucciones'),
+            now()->lt($periodo->recordatorioRtmDesde())
+                ? "El trimestre {$periodo->nombre} empieza el {$inicio}: desde ese día debes subir {$rtm}. Ese día te enviaremos un recordatorio."
+                : "El trimestre {$periodo->nombre} ya empezó (el {$inicio}): sube cuanto antes {$rtm}.",
+        ];
+    }
+
+    /** «en EVA», con la dirección si está configurada. */
+    public static function enEva(): string
+    {
+        $direccion = ConfiguracionInstitucional::valor('eva_url');
+
+        return $direccion ? "en EVA ({$direccion})" : 'en EVA';
     }
 
     /** Los archivos no van en el correo (pueden sumar 50 MB): se descargan en la plataforma. */

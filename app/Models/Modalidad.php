@@ -17,6 +17,9 @@ class Modalidad extends Model
 
     public const EMPRENDIMIENTO = 'convalidacion_emprendimiento';
 
+    /** Las dos convalidaciones (HU-02). */
+    public const CONVALIDACIONES = [self::EXPERIENCIA, self::EMPRENDIMIENTO];
+
     protected $table = 'modalidades';
 
     protected $fillable = [
@@ -76,5 +79,11 @@ class Modalidad extends Model
     public function esEmprendimiento(): bool
     {
         return $this->codigo === self::EMPRENDIMIENTO;
+    }
+
+    /** Experiencia laboral o emprendimiento: sin seguro escolar; el RTM final va a EVA. */
+    public function esConvalidacion(): bool
+    {
+        return in_array($this->codigo, self::CONVALIDACIONES, true);
     }
 }

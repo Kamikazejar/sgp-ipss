@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Notificacion;
 use App\Models\Usuario;
 use App\Notifications\AvisoDeSolicitud;
+use Carbon\CarbonInterface;
 use Throwable;
 
 /**
@@ -14,11 +15,14 @@ use Throwable;
  *   la solicitud. Se usa con el estudiante.
  * - Correo: se registra si llegó al servidor de correo o falló. Un correo que falla no
  *   deshace el cambio de estado: se informa en pantalla y el aviso de la plataforma queda.
+ *
+ * Un aviso que se envía en una fecha fijada (el recordatorio del RTM final) anota esa fecha
+ * en programada_para.
  */
 final class AvisoSolicitud
 {
     /** @return bool Si el correo salió. */
-    public static function enviar(Usuario $destinatario, AvisoDeSolicitud $aviso, bool $enPanel = true): bool
+    public static function enviar(Usuario $destinatario, AvisoDeSolicitud $aviso, bool $enPanel = true, ?CarbonInterface $programadaPara = null): bool
     {
         $datos = [
             'usuario_id' => $destinatario->id,
@@ -26,6 +30,7 @@ final class AvisoSolicitud
             'tipo' => $aviso->tipoNotificacion(),
             'asunto' => mb_substr($aviso->asunto(), 0, 255),
             'mensaje' => $aviso->mensaje(),
+            'programada_para' => $programadaPara,
         ];
 
         if ($enPanel) {

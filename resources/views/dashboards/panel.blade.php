@@ -179,6 +179,26 @@
 
             @endcan
 
+            @can(\App\Models\Permiso::PERIODOS_GESTIONAR)
+
+                <a href="{{ route('staff.periods.index') }}"
+                   class="sgp-card">
+
+                    <h3>› Periodos</h3>
+
+                    <p>
+                        Fechas de inscripción de solicitudes y del trimestre
+                        académico de cada periodo.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Gestionar periodos →
+                    </span>
+
+                </a>
+
+            @endcan
+
             @can('administrar-sistema')
 
                 <a href="{{ route('admin.roles.index') }}"

@@ -146,9 +146,39 @@ class Solicitud extends Model
         return $this->hasMany(Observacion::class, 'solicitud_id')->latest('id');
     }
 
+    public function notificaciones(): HasMany
+    {
+        return $this->hasMany(Notificacion::class, 'solicitud_id');
+    }
+
     protected function estadoActual(): Attribute
     {
         return Attribute::get(fn () => $this->ultimoHistorial?->estado);
+    }
+
+    public function esConvalidacionAprobada(): bool
+    {
+        return $this->modalidad->esConvalidacion() && $this->estado_actual?->codigo === Estado::APROBADA;
+    }
+
+    /**
+     * Si a esta convalidación aprobada le toca el recordatorio del RTM final: se aprobó antes
+     * de que llegara el momento (PeriodoAcademico::recordatorioRtmDesde). Si se aprobó después,
+     * el trimestre ya había empezado y el aviso de aprobación lo dijo: no se le manda otro.
+     */
+    public function esperaRecordatorioRtm(): bool
+    {
+        return $this->esConvalidacionAprobada()
+            && $this->ultimoHistorial->created_at->lt($this->periodo->recordatorioRtmDesde());
+    }
+
+    /** El recordatorio del RTM final ya enviado (su fila del correo), si hay. */
+    public function recordatorioRtm(): ?Notificacion
+    {
+        return $this->notificaciones()
+            ->where('tipo', Notificacion::TIPO_RECORDATORIO_RTM)
+            ->where('canal', Notificacion::CANAL_CORREO)
+            ->first();
     }
 
     /**

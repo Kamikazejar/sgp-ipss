@@ -76,6 +76,63 @@
         </div>
     @endif
 
+    {{-- Convalidación aprobada (HU-02 E2, HU-04 E2): el RTM final se sube a EVA al empezar el trimestre. --}}
+    @if ($solicitud->esConvalidacionAprobada())
+        @php
+            $periodo = $solicitud->periodo;
+            $recordatorioDesde = $periodo->recordatorioRtmDesde();
+            $inicioTrimestre = $periodo->fecha_inicio->format('d/m/Y');
+            $direccionEva = \App\Models\ConfiguracionInstitucional::valor('eva_url');
+            $instruccionesEva = \App\Models\ConfiguracionInstitucional::valor('eva_instrucciones');
+        @endphp
+
+        <div class="sgp-detail-panel sgp-proximos-pasos">
+            <div class="sgp-panel-encabezado">
+                <h3>Próximos pasos</h3>
+
+                @if ($direccionEva)
+                    <a href="{{ $direccionEva }}" target="_blank" rel="noopener" class="sgp-enlace-panel">Ir a EVA →</a>
+                @endif
+            </div>
+
+            @if ($modoRevision)
+                <p>
+                    Convalidación aprobada: no requiere seguro escolar. El estudiante debe subir su Registro de Trabajo
+                    Mensual (RTM) final, firmado, en EVA desde el {{ $inicioTrimestre }}, inicio del trimestre {{ $periodo->nombre }}.
+                </p>
+
+                <p>
+                    @if ($recordatorio = $solicitud->recordatorioRtm())
+                        Recordatorio enviado el {{ $recordatorio->created_at->format('d/m/Y') }} a las
+                        {{ $recordatorio->created_at->format('H:i') }}{{ $recordatorio->estado_envio === \App\Models\Notificacion::ENVIO_ERROR ? ' (el correo no salió; el aviso quedó en su panel)' : '' }}.
+                    @elseif (! $solicitud->esperaRecordatorioRtm())
+                        No se le envía recordatorio: al aprobarse, el trimestre ya había empezado y el aviso de aprobación lo incluyó.
+                    @elseif (now()->lt($recordatorioDesde))
+                        La plataforma le enviará un recordatorio el {{ $recordatorioDesde->format('d/m/Y') }} a las {{ $recordatorioDesde->format('H:i') }}.
+                    @elseif ($periodo->fecha_fin->endOfDay()->isPast())
+                        No se le envió recordatorio: el trimestre terminó antes de que corriera el envío automático.
+                    @else
+                        El recordatorio está pendiente: sale en la próxima pasada del envío automático, que corre cada hora.
+                    @endif
+                </p>
+            @else
+                <p>
+                    Tu práctica quedó convalidada: no requiere seguro escolar.
+                    @if (now()->lt($recordatorioDesde))
+                        Desde el {{ $inicioTrimestre }}, inicio del trimestre {{ $periodo->nombre }}, debes subir
+                    @else
+                        El trimestre {{ $periodo->nombre }} ya empezó: sube
+                    @endif
+                    tu Registro de Trabajo Mensual (RTM) final, firmado, en EVA.
+                </p>
+
+                @if ($instruccionesEva)
+                    <p>{{ $instruccionesEva }}</p>
+                @endif
+            @endif
+        </div>
+    @endif
+
     <div class="sgp-detail-panel">
         @if (! $modoRevision)
             <div class="sgp-panel-encabezado">

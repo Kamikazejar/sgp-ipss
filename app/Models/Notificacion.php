@@ -26,6 +26,9 @@ class Notificacion extends Model
     /** El estudiante respondió las correcciones (aviso a quien las pidió). */
     public const TIPO_RESPUESTA = 'respuesta_estudiante';
 
+    /** Convalidación aprobada: subir el RTM final a EVA al inicio del trimestre (App\Actions\EnviarRecordatoriosRtm). */
+    public const TIPO_RECORDATORIO_RTM = 'recordatorio_rtm';
+
     public const CANAL_PLATAFORMA = 'plataforma';
 
     public const CANAL_CORREO = 'correo';

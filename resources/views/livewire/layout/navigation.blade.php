@@ -118,6 +118,21 @@ new class extends Component
 
         @endcan
 
+        @can(\App\Models\Permiso::PERIODOS_GESTIONAR)
+
+            <a href="{{ route('staff.periods.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.periods.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="5" width="18" height="16" rx="2"/>
+                    <path d="M3 10H21M8 3V7M16 3V7M7 14H9M11 14H13M15 14H17M7 17H9M11 17H13"/>
+                </svg>
+
+                Periodos
+            </a>
+
+        @endcan
+
         @can('administrar-sistema')
 
             <div class="sgp-menu-label">

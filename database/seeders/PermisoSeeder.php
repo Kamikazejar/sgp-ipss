@@ -30,6 +30,7 @@ class PermisoSeeder extends Seeder
         // También Dirección: un director solo asigna roles cuyos permisos tiene
         // (AlcanceFuncionarios), así que sin esta casilla no podría registrar coordinadores.
         Permiso::PLANTILLAS_GESTIONAR => [Rol::DIRECTOR, Rol::COORDINADOR],
+        Permiso::PERIODOS_GESTIONAR => [Rol::DIRECTOR, Rol::COORDINADOR],
     ];
 
     public function run(): void

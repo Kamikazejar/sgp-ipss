@@ -27,6 +27,8 @@ class Permiso extends Model
 
     public const PLANTILLAS_GESTIONAR = 'plantillas.gestionar';
 
+    public const PERIODOS_GESTIONAR = 'periodos.gestionar';
+
     /**
      * Nombre => descripción que se muestra junto a la casilla.
      *
@@ -41,6 +43,7 @@ class Permiso extends Model
         self::FUNCIONARIOS_GESTIONAR => 'Registrar funcionarios en las carreras a cargo y asignarles roles y carreras',
         self::ESTUDIANTES_EDITAR => 'Corregir los datos de los estudiantes de las carreras a cargo y cambiarlos de carrera',
         self::PLANTILLAS_GESTIONAR => 'Subir, reemplazar o quitar las plantillas que descargan los estudiantes (ficha de inscripción, RTM)',
+        self::PERIODOS_GESTIONAR => 'Crear periodos y cambiar sus fechas de inscripción y del trimestre académico (son las mismas para todas las carreras)',
     ];
 
     /**

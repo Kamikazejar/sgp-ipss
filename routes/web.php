@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicPeriodController;
 use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\InstitutionalSettingsController;
 use App\Http\Controllers\PracticeApplicationController;
@@ -208,6 +209,24 @@ Route::middleware('auth')->group(function () {
             Route::post('/plantillas', 'store')->name('store');
             Route::put('/plantillas/{tipo:codigo}', 'update')->name('update');
             Route::delete('/plantillas/{tipo:codigo}', 'destroy')->name('destroy');
+        });
+
+    // Periodos académicos (fechas de inscripción y del trimestre): casilla "periodos.gestionar"
+    // (de inicio, Dirección y Coordinación) y el administrador. Comunes a todas las carreras.
+
+    Route::middleware('can:'.Permiso::PERIODOS_GESTIONAR)
+        ->name('staff.periods.')
+        ->controller(AcademicPeriodController::class)
+        ->group(function () {
+            Route::get('/periodos', 'index')->name('index');
+            Route::get('/periodos/nuevo', 'create')->name('create');
+            Route::post('/periodos', 'store')->name('store');
+            Route::get('/periodos/{periodo}/editar', 'edit')->whereNumber('periodo')->name('edit');
+            Route::put('/periodos/{periodo}', 'update')->whereNumber('periodo')->name('update');
+
+            // Eliminar (un periodo que nadie usa): solo el administrador.
+            Route::delete('/periodos/{periodo}', 'destroy')->whereNumber('periodo')
+                ->middleware('can:administrar-sistema')->name('destroy');
         });
 
     // La descarga es para cualquier persona con sesión (el estudiante, desde el formulario
