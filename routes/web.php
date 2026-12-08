@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\AccountStatusController;
+use App\Http\Controllers\InstitutionalSettingsController;
 use App\Http\Controllers\PracticeApplicationController;
 use App\Http\Controllers\PracticeLookupController;
 use App\Http\Controllers\PracticeReviewController;
@@ -198,6 +199,15 @@ Route::middleware('auth')->group(function () {
             Route::put('/roles/permisos', 'updatePermissions')->name('roles.permissions');
             Route::post('/roles', 'store')->name('roles.store');
             Route::delete('/roles/{rol}', 'destroy')->whereNumber('rol')->name('roles.destroy');
+        });
+
+    // Configuración institucional: datos, logo y firmas de la carta de presentación, y EVA.
+    Route::middleware('can:administrar-sistema')
+        ->name('admin.settings.')
+        ->controller(InstitutionalSettingsController::class)
+        ->group(function () {
+            Route::get('/configuracion', 'edit')->name('edit');
+            Route::put('/configuracion', 'update')->name('update');
         });
 
     Route::middleware('can:administrar-sistema')

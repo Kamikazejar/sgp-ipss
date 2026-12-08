@@ -55,9 +55,10 @@ class StudentController extends Controller
             ->with('estudiante.carrera')
             ->when($filtros['buscar'] !== '', function (Builder $consulta) use ($filtros) {
                 // Cada palabra debe aparecer en el nombre, en un apellido, en el correo o en
-                // el RUT (escrito con o sin puntos y guion).
+                // el RUT (escrito con o sin puntos y guion). Solo se busca como RUT lo que tiene
+                // forma de RUT: un correo con números (juan12@...) no trae los RUT con "12".
                 foreach (explode(' ', $filtros['buscar']) as $palabra) {
-                    $rut = preg_match('/\d/', $palabra) ? preg_replace('/[^0-9kK]/', '', $palabra) : '';
+                    $rut = preg_match('/^\d[\d.\-]*[kK]?$/', $palabra) ? preg_replace('/[^0-9kK]/', '', $palabra) : '';
 
                     $consulta->where(fn (Builder $donde) => $donde
                         ->where('nombre', 'like', "%{$palabra}%")

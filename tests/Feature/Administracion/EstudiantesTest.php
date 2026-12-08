@@ -9,6 +9,7 @@ use App\Models\Modalidad;
 use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\Usuario;
+use App\Rules\RutChileno;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 
@@ -159,6 +160,25 @@ test('la búsqueda encuentra por nombre, correo o RUT, y filtra por carrera', fu
         ->get(route('staff.students.index', ['carrera' => idDeCarrera('Técnico en Logística')]))
         ->assertSee('Tomás Rojas')
         ->assertSee('Valentina Fuentes');
+});
+
+test('un correo con números no se busca como RUT', function () {
+    $this->estudiante->usuario->update(['nombre' => 'Valentina', 'apellido_paterno' => 'Fuentes', 'email' => 'vfuentes12@estudiante.ipss.cl']);
+    $this->estudiante->update(['rut' => '12345678-5']);
+    $otro = crearEstudiante('Técnico en Programación y Análisis de Sistemas');
+    $otro->update(['rut' => '11122233-'.RutChileno::digitoVerificador('11122233')]);
+    $otro->usuario->update(['nombre' => 'Tomás', 'apellido_paterno' => 'Rojas']);
+
+    $this->actingAs($this->coordinadora)
+        ->get(route('staff.students.index', ['buscar' => 'vfuentes12@estudiante.ipss.cl']))
+        ->assertSee('Valentina Fuentes')
+        ->assertDontSee('Tomás Rojas');
+
+    // Un RUT incompleto sí se busca como RUT.
+    $this->actingAs($this->coordinadora)
+        ->get(route('staff.students.index', ['buscar' => '11.122']))
+        ->assertSee('Tomás Rojas')
+        ->assertDontSee('Valentina Fuentes');
 });
 
 test('corrige los datos del estudiante y lo anota en la bitácora', function () {

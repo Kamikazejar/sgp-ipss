@@ -175,6 +175,22 @@
 
                 </a>
 
+                <a href="{{ route('admin.settings.edit') }}"
+                   class="sgp-card">
+
+                    <h3>› Configuración institucional</h3>
+
+                    <p>
+                        Datos, logo y firmas de la carta de presentación,
+                        e instrucciones de EVA.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Configurar la institución →
+                    </span>
+
+                </a>
+
             @endcan
 
             @if ($sinFunciones)

@@ -1776,3 +1776,57 @@ a.sgp-boton-secundario {
         print-color-adjust: exact;
     }
 }
+
+/* Configuración institucional (configuracion/editar) */
+.sgp-campo textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+}
+
+.sgp-campo input[type="file"] {
+    padding: 8px;
+    background: #ffffff;
+}
+
+.sgp-config-imagen {
+    display: block;
+    max-width: 220px;
+    max-height: 90px;
+    margin-bottom: 8px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid var(--sgp-border);
+    border-radius: 6px;
+    object-fit: contain;
+}
+
+.sgp-campo .sgp-config-quitar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #344454;
+}
+
+.sgp-campo .sgp-config-quitar input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 4px;
+}
+
+.sgp-config-sin-imagen {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-config-form > .sgp-acciones-formulario {
+    margin-top: 24px;
+}

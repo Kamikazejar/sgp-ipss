@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             EstadoSeeder::class,
             TipoDocumentoSeeder::class,
             PeriodoAcademicoSeeder::class,
+            ConfiguracionInstitucionalSeeder::class,
         ]);
     }
 }

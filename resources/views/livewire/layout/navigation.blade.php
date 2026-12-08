@@ -120,6 +120,17 @@ new class extends Component
                 Roles y permisos
             </a>
 
+            <a href="{{ route('admin.settings.edit') }}"
+               class="sgp-menu-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M3 21H21M5 21V10M19 21V10M9 21V14H15V21"/>
+                    <path d="M2 10L12 3L22 10"/>
+                </svg>
+
+                Configuración institucional
+            </a>
+
         @endcan
 
         <div class="sgp-menu-label">
