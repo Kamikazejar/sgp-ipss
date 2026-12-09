@@ -99,13 +99,24 @@ test('el correo de rechazo avisa del mensaje con el motivo y que puede inscribir
     ])->and($correo->actionText)->toBe('Ver el mensaje');
 });
 
-test('el correo de aprobación lleva a la solicitud', function () {
+test('el correo de aprobación lleva a la solicitud y, en la Clínica, indica el próximo paso: formar el equipo', function () {
+    $this->travelTo(now()->setDate(2026, 9, 10)->setTime(10, 0));
     $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::APROBADA);
     $correo = (new SolicitudRevisada($solicitud, SolicitudRevisada::APROBADA))->toMail($solicitud->estudiante->usuario);
 
-    expect($correo->introLines)->toBe(["Tu solicitud de práctica N.º {$solicitud->folio} fue aprobada."])
+    expect($correo->introLines)->toBe([
+        "Tu solicitud de práctica N.º {$solicitud->folio} fue aprobada.",
+        'Próximo paso: ingresa a «Mi equipo» en la plataforma y crea un equipo o únete a uno de tu carrera para cursar '
+            .'el Taller de Integración, hasta el 25/09/2026, cierre de la inscripción. Si no lo haces, Coordinación te ubicará en uno.',
+    ])
         ->and($correo->actionText)->toBe('Ver mi solicitud')
         ->and($correo->actionUrl)->toBe(route('student.practices.show', $solicitud));
+
+    // Cerrada la inscripción, lo ubica Coordinación.
+    $this->travelTo(now()->setDate(2026, 9, 26)->setTime(10, 0));
+
+    expect((new SolicitudRevisada($solicitud, SolicitudRevisada::APROBADA))->toMail($solicitud->estudiante->usuario)->introLines[1])
+        ->toBe('La inscripción ya cerró: Coordinación te ubicará en un equipo para cursar el Taller de Integración. Lo verás en «Mi equipo», en la plataforma.');
 });
 
 test('el texto del comentario no queda en el aviso: se lee en la plataforma', function () {

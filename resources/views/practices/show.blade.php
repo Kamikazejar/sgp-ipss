@@ -12,6 +12,8 @@
     $acciones ??= [];
     $pendienteDeEstudiante = $estado?->codigo === \App\Models\Estado::REQUIERE_CORRECCION;
     $respuestaPorRevisar = $modoRevision && $solicitud->tieneRespuestaPorRevisar();
+    // Inscrita de oficio desde la lista del Taller (HU-05): la creó Coordinación, no el estudiante.
+    $inscripcionDeOficio = $solicitud->esDeOficio() ? $solicitud->primerHistorial : null;
     // Enlace para corregir sus datos o su carrera (casilla estudiantes.editar), si lo ve en "Estudiantes".
     $corregirEstudiante = $modoRevision
         && auth()->user()->can(\App\Models\Permiso::ESTUDIANTES_EDITAR)
@@ -28,7 +30,12 @@
         <a href="{{ $rutaVolver }}" class="sgp-back sgp-back-arriba">{{ $textoVolver }}</a>
 
         <div class="sgp-solicitud-titulo">
-            <h2>Solicitud N.º {{ $solicitud->folio }}</h2>
+            <h2>
+                Solicitud N.º {{ $solicitud->folio }}
+                @if ($inscripcionDeOficio)
+                    <span class="sgp-marca-oficio">de oficio</span>
+                @endif
+            </h2>
 
             @if ($modoRevision)
                 @include('practices.partials.estado-revision')
@@ -54,6 +61,32 @@
             <div class="sgp-alerta-error" role="alert">{{ $message }}</div>
         @enderror
     @endif
+
+    @if ($inscripcionDeOficio)
+        <div class="sgp-detail-panel sgp-aviso-oficio" role="note">
+            @if ($modoRevision)
+                <h3>Solicitud creada de oficio</h3>
+
+                <p>
+                    No la envió el estudiante: la creó {{ $inscripcionDeOficio->usuario->nombre_completo }} el
+                    {{ $inscripcionDeOficio->created_at->format('d/m/Y \a \l\a\s H:i') }} al subir la lista del Taller de
+                    Integración del periodo {{ $solicitud->periodo->nombre }}, porque no tenía una solicitud de práctica.
+                    Quedó en la Clínica Tecnológica y «Aprobada» desde el inicio, sin antecedentes de práctica ni documentos.
+                </p>
+            @else
+                <h3>Inscripción de oficio</h3>
+
+                <p>
+                    Coordinación te inscribió en la Clínica Tecnológica el {{ $inscripcionDeOficio->created_at->format('d/m/Y') }},
+                    desde la lista del Taller de Integración del periodo {{ $solicitud->periodo->nombre }}, porque no tenías
+                    una solicitud de práctica. No tienes que enviar documentos.
+                </p>
+            @endif
+        </div>
+    @endif
+
+    {{-- Clínica aprobada (HU-03 E2): el equipo del Taller de Integración, o el próximo paso para formarlo. --}}
+    @include('equipos.partials.proximo-paso')
 
     {{-- Carta de presentación (convencional aprobada): se abre en otra pestaña para imprimirla. --}}
     @if ($carta = $solicitud->seguroEscolar)
@@ -146,7 +179,7 @@
         <div class="sgp-detail-grid">
             <div class="sgp-detail-field">
                 <strong>Modalidad</strong>
-                {{ $solicitud->modalidad->nombre }}
+                {{ $solicitud->nombreDeModalidad() }}
             </div>
 
             <div class="sgp-detail-field">
@@ -155,7 +188,7 @@
             </div>
 
             <div class="sgp-detail-field">
-                <strong>Fecha de envío</strong>
+                <strong>{{ $inscripcionDeOficio ? 'Fecha de inscripción' : 'Fecha de envío' }}</strong>
                 {{ $solicitud->created_at->format('d/m/Y H:i') }}
             </div>
 
@@ -266,11 +299,11 @@
                 'Correo institucional' => $estudiante->usuario->email,
                 'Carrera' => $estudiante->carrera->nombre,
                 'Teléfono' => $estudiante->telefono,
-                'Domicilio' => $estudiante->direccion.', '.$estudiante->comuna->nombre,
+                'Domicilio' => $estudiante->domicilio(),
             ] as $etiqueta => $valor)
                 <div class="sgp-detail-field">
                     <strong>{{ $etiqueta }}</strong>
-                    {{ $valor }}
+                    {{ filled($valor) ? $valor : 'Sin completar: lo completa el estudiante al entrar' }}
                 </div>
             @endforeach
         </div>
@@ -318,7 +351,7 @@
         @endphp
 
         @if ($documentos->isEmpty())
-            <p>No hay documentos adjuntos en esta solicitud.</p>
+            <p>{{ $inscripcionDeOficio ? 'Inscrita de oficio: no lleva documentos.' : 'No hay documentos adjuntos en esta solicitud.' }}</p>
         @else
             <div class="sgp-table-container">
                 <table class="sgp-table">

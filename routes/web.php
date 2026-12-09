@@ -11,6 +11,8 @@ use App\Http\Controllers\PracticeTrackingController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\StaffMemberController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\StudentTeamController;
+use App\Http\Controllers\TeamManagementController;
 use App\Http\Controllers\TemplateController;
 use App\Models\Permiso;
 use Illuminate\Support\Facades\Gate;
@@ -113,6 +115,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/mis-solicitudes/{solicitud}/adjuntos/{adjunto}', [PracticeTrackingController::class, 'downloadAttachment'])
                 ->whereNumber(['solicitud', 'adjunto'])
                 ->name('student.practices.attachments.download');
+
+            // Equipo del Taller de Integración (HU-03 E2): crear uno, unirse a uno con cupo o salir.
+            Route::controller(StudentTeamController::class)->name('student.team.')->group(function () {
+                Route::get('/mi-equipo', 'show')->name('show');
+                Route::post('/mi-equipo', 'store')->name('store');
+                Route::post('/mi-equipo/{grupo}/unirse', 'join')->whereNumber('grupo')->name('join');
+                Route::delete('/mi-equipo', 'leave')->name('leave');
+            });
         });
     });
 
@@ -227,6 +237,28 @@ Route::middleware('auth')->group(function () {
             // Eliminar (un periodo que nadie usa): solo el administrador.
             Route::delete('/periodos/{periodo}', 'destroy')->whereNumber('periodo')
                 ->middleware('can:administrar-sistema')->name('destroy');
+        });
+
+    // Equipos de la Clínica Tecnológica (RF_13), secciones e informe del Taller de Integración:
+    // casilla "equipos.gestionar" (de inicio, Dirección y Coordinación) y el administrador.
+
+    Route::middleware('can:'.Permiso::EQUIPOS_GESTIONAR)
+        ->name('staff.teams.')
+        ->controller(TeamManagementController::class)
+        ->group(function () {
+            Route::get('/equipos', 'index')->name('index');
+            Route::get('/equipos/informe', 'report')->name('report');
+            Route::get('/equipos/informe/planilla', 'download')->name('download');
+            Route::get('/equipos/lista', 'roster')->name('roster');
+            Route::post('/equipos/lista', 'import')->name('import');
+            Route::get('/equipos/lista/plantilla', 'template')->name('template');
+            Route::post('/equipos/repartir', 'distribute')->name('distribute');
+            Route::put('/equipos/secciones', 'bulkSection')->name('sections');
+            Route::put('/equipos/individuales/{solicitud}/seccion', 'individualSection')->whereNumber('solicitud')->name('individual-section');
+            Route::post('/equipos/integrantes/{solicitud}', 'move')->whereNumber('solicitud')->name('move');
+            Route::post('/equipos/{grupo}/confirmar', 'confirm')->whereNumber('grupo')->name('confirm');
+            Route::post('/equipos/{grupo}/reabrir', 'reopen')->whereNumber('grupo')->name('reopen');
+            Route::put('/equipos/{grupo}/seccion', 'section')->whereNumber('grupo')->name('section');
         });
 
     // La descarga es para cualquier persona con sesión (el estudiante, desde el formulario

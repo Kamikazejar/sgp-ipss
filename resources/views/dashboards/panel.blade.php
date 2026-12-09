@@ -21,6 +21,14 @@
 
     @if (request()->routeIs('student.dashboard'))
         <x-avisos-pendientes />
+
+        {{-- Clínica aprobada sin equipo: el próximo paso, para que no se le olvide formarlo. --}}
+        @php
+            $taller = auth()->user()->estudiante?->solicitudParaTaller();
+        @endphp
+        @if ($taller && ! $taller->inscrito?->grupo)
+            @include('equipos.partials.proximo-paso', ['solicitud' => $taller, 'modoRevision' => false])
+        @endif
     @elseif (request()->routeIs('staff.dashboard'))
         <x-respuestas-por-revisar />
     @endif
@@ -57,6 +65,22 @@
 
                 <span class="sgp-card-action">
                     Consultar solicitudes →
+                </span>
+
+            </a>
+
+            <a href="{{ route('student.team.show') }}"
+               class="sgp-card">
+
+                <h3>› Mi equipo</h3>
+
+                <p>
+                    Taller de Integración: forma tu equipo de la Clínica
+                    Tecnológica o revisa cómo cursas el Taller.
+                </p>
+
+                <span class="sgp-card-action">
+                    Ver mi equipo →
                 </span>
 
             </a>
@@ -193,6 +217,42 @@
 
                     <span class="sgp-card-action">
                         Gestionar periodos →
+                    </span>
+
+                </a>
+
+            @endcan
+
+            @can(\App\Models\Permiso::EQUIPOS_GESTIONAR)
+
+                <a href="{{ route('staff.teams.index') }}"
+                   class="sgp-card">
+
+                    <h3>› Equipos de la Clínica</h3>
+
+                    <p>
+                        Equipos del Taller de Integración: confírmalos, mueve
+                        integrantes y asigna la sección.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Ver equipos →
+                    </span>
+
+                </a>
+
+                <a href="{{ route('staff.teams.report') }}"
+                   class="sgp-card">
+
+                    <h3>› Informe del Taller</h3>
+
+                    <p>
+                        Quién está en cada sección y equipo del Taller de
+                        Integración, y qué falta resolver. Se descarga como planilla.
+                    </p>
+
+                    <span class="sgp-card-action">
+                        Ver informe →
                     </span>
 
                 </a>

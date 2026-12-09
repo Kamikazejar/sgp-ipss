@@ -71,6 +71,7 @@ class SolicitudRevisada extends AvisoDeSolicitud
                 "Tu solicitud de práctica N.º {$folio} fue aprobada.",
                 $this->notaCarta(),
                 ...$this->notaConvalidacion(),
+                $this->notaEquipo(),
             ],
             self::RECHAZADA => [
                 "Tu solicitud de práctica N.º {$folio} fue rechazada. "
@@ -121,6 +122,28 @@ class SolicitudRevisada extends AvisoDeSolicitud
                 ? "El trimestre {$periodo->nombre} empieza el {$inicio}: desde ese día debes subir {$rtm}. Ese día te enviaremos un recordatorio."
                 : "El trimestre {$periodo->nombre} ya empezó (el {$inicio}): sube cuanto antes {$rtm}.",
         ];
+    }
+
+    /**
+     * Clínica aprobada (HU-03 E2): el próximo paso es formar su equipo del Taller de Integración
+     * en «Mi equipo», hasta el cierre de la inscripción; después lo ubica Coordinación.
+     */
+    private function notaEquipo(): string
+    {
+        if (! $this->solicitud->modalidad->tallerEsGrupal()) {
+            return '';
+        }
+
+        $periodo = $this->solicitud->periodo;
+
+        if (! $periodo->equiposAbiertosAEstudiantes()) {
+            return 'La inscripción ya cerró: Coordinación te ubicará en un equipo para cursar el Taller de Integración. '
+                .'Lo verás en «Mi equipo», en la plataforma.';
+        }
+
+        return 'Próximo paso: ingresa a «Mi equipo» en la plataforma y crea un equipo o únete a uno de tu carrera para '
+            .'cursar el Taller de Integración, '.($periodo->plazoDeEquipos() ?? 'mientras la inscripción esté abierta')
+            .'. Si no lo haces, Coordinación te ubicará en uno.';
     }
 
     /** «en EVA», con la dirección si está configurada. */

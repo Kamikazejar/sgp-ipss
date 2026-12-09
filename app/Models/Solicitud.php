@@ -21,6 +21,9 @@ class Solicitud extends Model
 {
     protected $table = 'solicitudes';
 
+    /** Comentario del historial de una solicitud inscrita de oficio (App\Actions\InscribirDeOficio). */
+    public const COMENTARIO_DE_OFICIO = 'Inscrita de oficio por Coordinación desde la lista del Taller de Integración.';
+
     protected $fillable = [
         'folio',
         'estudiante_id',
@@ -140,6 +143,35 @@ class Solicitud extends Model
         return $this->hasOne(HistorialEstado::class, 'solicitud_id')->latestOfMany('id');
     }
 
+    /** El primer registro del historial: «Recepcionado» si la inscribió el estudiante, «Aprobada» si es de oficio. */
+    public function primerHistorial(): HasOne
+    {
+        return $this->hasOne(HistorialEstado::class, 'solicitud_id')->oldestOfMany('id');
+    }
+
+    /**
+     * Inscrita de oficio por Coordinación (HU-05): no la envió el estudiante, nació aprobada.
+     * Para listas, cargar antes primerHistorial.estado.
+     */
+    public function esDeOficio(): bool
+    {
+        return $this->primerHistorial?->estado?->codigo === Estado::APROBADA;
+    }
+
+    /** Las inscritas de oficio (ver esDeOficio): su primer registro del historial es «Aprobada». */
+    public function scopeDeOficio(Builder $query): Builder
+    {
+        return $query->whereHas('primerHistorial', function (Builder $historial) {
+            $historial->whereHas('estado', fn (Builder $estado) => $estado->where('codigo', Estado::APROBADA));
+        });
+    }
+
+    /** «Clínica Tecnológica (Taller de Integración)», con «· de oficio» si Coordinación la inscribió. */
+    public function nombreDeModalidad(): string
+    {
+        return $this->modalidad->nombre.($this->esDeOficio() ? ' · de oficio' : '');
+    }
+
     /** Correcciones pedidas, respuestas del estudiante y motivo de rechazo, lo más reciente primero. */
     public function observaciones(): HasMany
     {
@@ -149,6 +181,40 @@ class Solicitud extends Model
     public function notificaciones(): HasMany
     {
         return $this->hasMany(Notificacion::class, 'solicitud_id');
+    }
+
+    /** Su inscripción en el Taller de Integración (con el equipo, si es de la Clínica). */
+    public function inscrito(): HasOne
+    {
+        return $this->hasOne(Inscrito::class, 'solicitud_id');
+    }
+
+    /** Aprobadas de una modalidad que cursa el Taller en equipo (la Clínica Tecnológica). */
+    public function scopeParaEquipos(Builder $query): Builder
+    {
+        return $query->conEstado(Estado::APROBADA)
+            ->whereHas('modalidad', fn (Builder $modalidad) => $modalidad->where('modalidad_taller', Modalidad::TALLER_GRUPAL));
+    }
+
+    /** Las de scopeParaEquipos de ese periodo y esa carrera que todavía no están en un equipo. */
+    public function scopeSinEquipo(Builder $query, PeriodoAcademico $periodo, int $carreraId): Builder
+    {
+        return $query->paraEquipos()
+            ->where('periodo_id', $periodo->id)
+            ->deCarreras([$carreraId])
+            ->whereDoesntHave('inscrito', fn (Builder $inscrito) => $inscrito->whereNotNull('grupo_id'));
+    }
+
+    /**
+     * Aprobadas de ese periodo y esa carrera en una modalidad que cursa el Taller en forma
+     * individual (convencional y convalidaciones: HU-01 E2, HU-02 E2).
+     */
+    public function scopeIndividualesDelTaller(Builder $query, PeriodoAcademico $periodo, int $carreraId): Builder
+    {
+        return $query->conEstado(Estado::APROBADA)
+            ->whereHas('modalidad', fn (Builder $modalidad) => $modalidad->where('modalidad_taller', Modalidad::TALLER_INDIVIDUAL))
+            ->where('periodo_id', $periodo->id)
+            ->deCarreras([$carreraId]);
     }
 
     protected function estadoActual(): Attribute
@@ -199,6 +265,8 @@ class Solicitud extends Model
             'historial.estado',
             'historial.usuario',
             'ultimoHistorial.estado',
+            'primerHistorial.estado',
+            'primerHistorial.usuario',
             'observaciones.usuario',
             'observaciones.adjuntos',
             'seguroEscolar',

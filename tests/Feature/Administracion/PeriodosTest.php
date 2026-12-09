@@ -435,7 +435,7 @@ test('no se elimina un periodo con solicitudes o con grupos de la Clínica', fun
         ->assertSessionHasErrors(['eliminar' => 'No se puede eliminar el periodo T3-2026: tiene 1 solicitud.']);
 
     $t1 = periodoGuardado(1, fechasT1());
-    DB::table('grupos_trabajo')->insert(['periodo_id' => $t1->id, 'nombre' => 'Grupo 1', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('grupos_trabajo')->insert(['periodo_id' => $t1->id, 'carrera_id' => crearEstudiante()->carrera_id, 'nombre' => 'Grupo 1', 'created_at' => now(), 'updated_at' => now()]);
 
     $this->actingAs($admin)->delete(route('staff.periods.destroy', $t1))
         ->assertSessionHasErrors(['eliminar' => 'No se puede eliminar el periodo T1-2027: tiene grupos de la Clínica Tecnológica.']);

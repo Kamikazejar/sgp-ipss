@@ -240,7 +240,7 @@
                     'RUT' => $estudiante->rut,
                     'Carrera' => $estudiante->carrera->nombre,
                     'Teléfono' => $estudiante->telefono,
-                    'Domicilio' => $estudiante->direccion.', '.$estudiante->comuna->nombre,
+                    'Domicilio' => $estudiante->domicilio(),
                     'Periodo' => $periodo->nombre,
                 ] as $etiqueta => $valor)
                     <div>

@@ -23,30 +23,37 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PracticeReviewController extends Controller
 {
+    /** Opción del filtro «Modalidad»: solo las inscritas de oficio desde la lista del Taller (HU-05). */
+    public const FILTRO_DE_OFICIO = 'de_oficio';
+
     public function index(Request $request): View
     {
+        $modalidades = Modalidad::orderBy('id')->get();
+
         // Un filtro no válido (p. ej. un enlace antiguo) se ignora y se avisa en la lista,
         // en vez de devolver a la página anterior sin explicación.
         $validador = Validator::make($request->only(['buscar', 'modalidad', 'estado']), [
             'buscar' => ['nullable', 'string', 'max:100'],
-            'modalidad' => ['nullable', 'string', Rule::exists('modalidades', 'codigo')],
+            'modalidad' => ['nullable', 'string', Rule::in($modalidades->pluck('codigo')->push(self::FILTRO_DE_OFICIO))],
             'estado' => ['nullable', 'string', Rule::exists('estados', 'codigo')],
         ], [
             'buscar.max' => 'La búsqueda no puede superar 100 caracteres.',
-            'modalidad.exists' => 'La modalidad seleccionada no es válida.',
+            'modalidad.in' => 'La modalidad seleccionada no es válida.',
             'estado.exists' => 'El estado seleccionado no es válido.',
         ]);
 
         $filtros = $validador->valid();
 
         $consulta = Solicitud::aCargoDe($request->user())
-            ->with(['estudiante.usuario', 'estudiante.carrera', 'modalidad', 'periodo', 'ultimoHistorial.estado']);
+            ->with(['estudiante.usuario', 'estudiante.carrera', 'modalidad', 'periodo', 'ultimoHistorial.estado', 'primerHistorial.estado']);
 
         if (filled($filtros['buscar'] ?? null)) {
             $this->buscar($consulta, $filtros['buscar']);
         }
 
-        if (! empty($filtros['modalidad'])) {
+        if (($filtros['modalidad'] ?? null) === self::FILTRO_DE_OFICIO) {
+            $consulta->deOficio();
+        } elseif (! empty($filtros['modalidad'])) {
             $consulta->whereHas('modalidad', fn (Builder $modalidad) => $modalidad->where('codigo', $filtros['modalidad']));
         }
 
@@ -56,7 +63,8 @@ class PracticeReviewController extends Controller
 
         return view('practices.review-index', [
             'solicitudes' => $consulta->latest('id')->paginate(15)->withQueryString(),
-            'modalidades' => Modalidad::orderBy('id')->get(),
+            'modalidades' => $modalidades,
+            'filtroDeOficio' => self::FILTRO_DE_OFICIO,
             'estados' => Estado::orderBy('orden')->orderBy('id')->get(),
             'filtros' => $filtros,
             'erroresFiltros' => $validador->errors()->all(),

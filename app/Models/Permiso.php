@@ -29,6 +29,8 @@ class Permiso extends Model
 
     public const PERIODOS_GESTIONAR = 'periodos.gestionar';
 
+    public const EQUIPOS_GESTIONAR = 'equipos.gestionar';
+
     /**
      * Nombre => descripción que se muestra junto a la casilla.
      *
@@ -44,6 +46,7 @@ class Permiso extends Model
         self::ESTUDIANTES_EDITAR => 'Corregir los datos de los estudiantes de las carreras a cargo y cambiarlos de carrera',
         self::PLANTILLAS_GESTIONAR => 'Subir, reemplazar o quitar las plantillas que descargan los estudiantes (ficha de inscripción, RTM)',
         self::PERIODOS_GESTIONAR => 'Crear periodos y cambiar sus fechas de inscripción y del trimestre académico (son las mismas para todas las carreras)',
+        self::EQUIPOS_GESTIONAR => 'Gestionar el Taller de Integración de las carreras a cargo: equipos de la Clínica, secciones, informe y lista del Taller (inscribe de oficio a quien no tiene solicitud y crea su cuenta básica)',
     ];
 
     /**

@@ -20,6 +20,11 @@ class Modalidad extends Model
     /** Las dos convalidaciones (HU-02). */
     public const CONVALIDACIONES = [self::EXPERIENCIA, self::EMPRENDIMIENTO];
 
+    /** Cómo cursa el Taller de Integración (columna modalidad_taller): solo la Clínica, en equipo. */
+    public const TALLER_GRUPAL = 'grupal';
+
+    public const TALLER_INDIVIDUAL = 'individual';
+
     protected $table = 'modalidades';
 
     protected $fillable = [
@@ -69,6 +74,12 @@ class Modalidad extends Model
     public function esClinica(): bool
     {
         return $this->codigo === self::CLINICA;
+    }
+
+    /** Si cursa el Taller de Integración en equipo (HU-03 E2) o en forma individual (HU-01 E2, HU-02 E2). */
+    public function tallerEsGrupal(): bool
+    {
+        return $this->modalidad_taller === self::TALLER_GRUPAL;
     }
 
     public function esExperiencia(): bool

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BitacoraAuditoria;
 use App\Models\Carrera;
+use App\Models\Estudiante;
 use App\Models\Region;
 use App\Models\Usuario;
 use App\Rules\RutChileno;
@@ -121,8 +122,17 @@ class StudentController extends Controller
 
         $request->merge(['rut' => RutChileno::normalizar((string) $request->input('rut'))]);
 
+        $reglas = Arr::only(DatosEstudiante::reglas($ficha), DatosEstudiante::CORREGIBLES);
+
+        // Ficha básica (de la lista del Taller): los datos de contacto los completa el estudiante.
+        if (! $ficha->perfilCompleto()) {
+            foreach (Estudiante::DATOS_DEL_PERFIL as $campo) {
+                $reglas[$campo] = ['nullable', ...array_filter($reglas[$campo], fn ($regla) => $regla !== 'required')];
+            }
+        }
+
         $datos = $request->validate([
-            ...Arr::only(DatosEstudiante::reglas($ficha), DatosEstudiante::CORREGIBLES),
+            ...$reglas,
             'confirmar_carrera' => ['nullable', 'boolean'],
         ], DatosEstudiante::mensajes(), DatosEstudiante::atributos());
 

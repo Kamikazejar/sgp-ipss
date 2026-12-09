@@ -55,6 +55,18 @@ new class extends Component
                 Inscripción de práctica
             </a>
 
+            <a href="{{ route('student.team.show') }}"
+               class="sgp-menu-link {{ request()->routeIs('student.team.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="9" cy="8" r="3"/>
+                    <circle cx="17" cy="9" r="2.5"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20M15 14.5C18.5 14.2 21 16.4 21 19.5"/>
+                </svg>
+
+                Mi equipo
+            </a>
+
         @endcan
 
         @can(\App\Models\Permiso::SOLICITUDES_VER)
@@ -129,6 +141,22 @@ new class extends Component
                 </svg>
 
                 Periodos
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::EQUIPOS_GESTIONAR)
+
+            <a href="{{ route('staff.teams.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.teams.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="9" cy="8" r="3"/>
+                    <circle cx="17" cy="9" r="2.5"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20M15 14.5C18.5 14.2 21 16.4 21 19.5"/>
+                </svg>
+
+                Equipos
             </a>
 
         @endcan

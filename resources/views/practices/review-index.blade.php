@@ -51,6 +51,13 @@
 
                         </option>
 
+                        {{-- Las inscritas de oficio (lista del Taller, HU-05) son de la Clínica: van justo debajo. --}}
+                        @if ($modalidad->tallerEsGrupal())
+                            <option value="{{ $filtroDeOficio }}" @selected(($filtros['modalidad'] ?? '') === $filtroDeOficio)>
+                                Clínica Tecnológica · solo las inscritas de oficio
+                            </option>
+                        @endif
+
                     @endforeach
 
                 </select>
@@ -155,6 +162,10 @@
 
                                 <td>
                                     {{ $solicitud->modalidad->nombre }}
+
+                                    @if ($solicitud->esDeOficio())
+                                        <span class="sgp-marca-oficio" title="Inscrita de oficio por Coordinación desde la lista del Taller">de oficio</span>
+                                    @endif
                                 </td>
 
                                 <td>

@@ -90,6 +90,46 @@ class PeriodoAcademico extends Model
         return now()->between($this->apertura_inscripcion->startOfDay(), $this->cierre_inscripcion->endOfDay());
     }
 
+    /** Si el trimestre ya terminó (desde el día siguiente a su fin). */
+    public function terminado(): bool
+    {
+        return $this->fecha_fin->lt(now()->startOfDay());
+    }
+
+    /**
+     * Si los estudiantes de la Clínica Tecnológica todavía forman solos sus equipos: hasta el
+     * cierre de la inscripción, inclusive. Después, Coordinación ubica a quienes quedaron sin
+     * equipo (App\Actions\ConformarEquipos::repartir). En la demostración local con
+     * INSCRIPCION_ABIERTA_DEMO, también el periodo que recibe las inscripciones.
+     */
+    public function equiposAbiertosAEstudiantes(): bool
+    {
+        return now()->startOfDay()->lte($this->cierre_inscripcion)
+            || (static::inscripcionAbiertaDemo() && static::conInscripcionAbiertaHoy()?->is($this));
+    }
+
+    /**
+     * El plazo de los estudiantes para formar sus equipos, para mostrarlo: «hasta el 25/09/2026,
+     * cierre de la inscripción». Null si la fecha ya pasó (en la demostración, la inscripción
+     * sigue abierta después de esa fecha).
+     */
+    public function plazoDeEquipos(): ?string
+    {
+        return now()->startOfDay()->lte($this->cierre_inscripcion)
+            ? 'hasta el '.$this->cierre_inscripcion->format('d/m/Y').', cierre de la inscripción'
+            : null;
+    }
+
+    /**
+     * Si Coordinación ya puede repartir automáticamente a los estudiantes sin equipo: cuando los
+     * estudiantes ya no pueden formarlos solos y antes de que termine el trimestre. En la
+     * demostración local, en cualquier momento (ahí la inscripción no cierra).
+     */
+    public function permiteRepartirEquipos(): bool
+    {
+        return ! $this->terminado() && (static::inscripcionAbiertaDemo() || ! $this->equiposAbiertosAEstudiantes());
+    }
+
     /**
      * Si la fecha guardada ya se cumplió y no se puede cambiar en «Periodos» (salvo el
      * administrador, que corrige errores). Una apertura o un inicio, desde ese mismo día (la

@@ -23,8 +23,8 @@ new class extends Component
         $estudiante = Auth::user()->estudiante;
         abort_if($estudiante === null, 403);
 
-        $this->telefono = $estudiante->telefono;
-        $this->direccion = $estudiante->direccion;
+        $this->telefono = (string) $estudiante->telefono;
+        $this->direccion = (string) $estudiante->direccion;
         $this->comuna_id = (string) $estudiante->comuna_id;
     }
 

@@ -82,8 +82,8 @@ final class DatosEstudiante
             'rut' => $estudiante->rut,
             'carrera' => $estudiante->carrera->nombre,
             'anio_ingreso' => (string) $estudiante->anio_ingreso,
-            'telefono' => $estudiante->telefono,
-            'domicilio' => $estudiante->direccion.', '.$estudiante->comuna->nombre,
+            'telefono' => (string) $estudiante->telefono,
+            'domicilio' => (string) $estudiante->domicilio(),
         ];
     }
 

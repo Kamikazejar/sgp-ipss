@@ -31,6 +31,7 @@ class PermisoSeeder extends Seeder
         // (AlcanceFuncionarios), así que sin esta casilla no podría registrar coordinadores.
         Permiso::PLANTILLAS_GESTIONAR => [Rol::DIRECTOR, Rol::COORDINADOR],
         Permiso::PERIODOS_GESTIONAR => [Rol::DIRECTOR, Rol::COORDINADOR],
+        Permiso::EQUIPOS_GESTIONAR => [Rol::DIRECTOR, Rol::COORDINADOR],
     ];
 
     public function run(): void

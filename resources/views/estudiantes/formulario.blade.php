@@ -128,6 +128,15 @@
             <div class="sgp-detail-panel">
                 <h3>Datos del estudiante</h3>
 
+                @php($fichaBasica = ! $ficha->perfilCompleto())
+
+                @if ($fichaBasica)
+                    <div class="sgp-advertencia" role="note">
+                        <strong>Ficha básica: el estudiante aún no completa su perfil.</strong>
+                        <p>Se creó desde la lista del Taller de Integración. Teléfono, domicilio y año de ingreso los completa el estudiante al entrar; puedes dejarlos en blanco.</p>
+                    </div>
+                @endif
+
                 <div class="sgp-campos">
                     <div class="sgp-campo">
                         <label for="rut">RUT</label>
@@ -141,7 +150,7 @@
                     <div class="sgp-campo">
                         <label for="anio_ingreso">Año de ingreso</label>
                         <input type="number" id="anio_ingreso" name="anio_ingreso" value="{{ old('anio_ingreso', $ficha->anio_ingreso) }}"
-                               min="1990" max="{{ now()->year }}" required>
+                               min="1990" max="{{ now()->year }}" @required(! $fichaBasica)>
                         @error('anio_ingreso')
                             <p class="sgp-ventana-error">{{ $message }}</p>
                         @enderror
@@ -150,7 +159,7 @@
                     <div class="sgp-campo">
                         <label for="telefono">Teléfono</label>
                         <input type="tel" id="telefono" name="telefono" value="{{ old('telefono', $ficha->telefono) }}" maxlength="20"
-                               placeholder="+56 9 1234 5678" required>
+                               placeholder="+56 9 1234 5678" @required(! $fichaBasica)>
                         @error('telefono')
                             <p class="sgp-ventana-error">{{ $message }}</p>
                         @enderror
@@ -159,7 +168,7 @@
                     <div class="sgp-campo sgp-campo-ancho">
                         <label for="direccion">Dirección (domicilio)</label>
                         <input type="text" id="direccion" name="direccion" value="{{ old('direccion', $ficha->direccion) }}" maxlength="255"
-                               placeholder="Calle, número, depto." required>
+                               placeholder="Calle, número, depto." @required(! $fichaBasica)>
                         @error('direccion')
                             <p class="sgp-ventana-error">{{ $message }}</p>
                         @enderror
@@ -167,7 +176,10 @@
 
                     <div class="sgp-campo">
                         <label for="comuna_id">Comuna</label>
-                        <select id="comuna_id" name="comuna_id" required>
+                        <select id="comuna_id" name="comuna_id" @required(! $fichaBasica)>
+                            @if ($fichaBasica)
+                                <option value="">Sin completar</option>
+                            @endif
                             @foreach ($regiones as $region)
                                 <optgroup label="{{ $region->nombre }}">
                                     @foreach ($region->comunas as $comuna)

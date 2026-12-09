@@ -752,7 +752,8 @@ Lo que falta hacer ese día:
 
 1. Que TI del IPSS registre la aplicación en Entra ID. Después, agregar Laravel Socialite con el proveedor de Microsoft.
 2. Crear las rutas de ingreso y de retorno (callback). Buscar al usuario por `microsoft_id`; si no existe, crearlo. Mantener el bloqueo de usuarios con `activo = false`.
-   - Vincular por correo solo las cuentas creadas por la institución que nunca se han usado: `microsoft_id` y `password` en NULL, como las de coordinación y dirección cargadas antes del lanzamiento.
+   - Vincular por correo solo las cuentas creadas por la institución que nunca se han usado: `microsoft_id` y `password` en NULL, como las de coordinación y dirección cargadas antes del lanzamiento y las cuentas básicas de estudiantes que crea la lista del Taller de Integración (inscripción de oficio, HU-05).
+   - Con `INGRESO_LOCAL=false`, el aviso de inscripción de oficio ya no ofrece «Crear mi contraseña»: le dice al estudiante que ingrese con su cuenta de Microsoft 365 (`App\Notifications\InscripcionDeOficio`).
    - Nunca vincular por correo una cuenta creada con el registro local. Ese registro no comprueba que la persona sea dueña del correo, así que alguien podría registrar el correo de otro estudiante y quedarse con su cuenta.
    - La versión oficial parte con una base de datos limpia, sin los usuarios inventados de la demo.
 3. En cada ingreso, actualizar nombre, apellidos y correo con los datos de la cuenta institucional. Entra ID entrega los nombres (`givenName`) y los apellidos (`surname`) en dos campos. Si `surname` trae los dos apellidos juntos, habrá que definir cómo separarlos en paterno y materno; los apellidos compuestos son un riesgo.

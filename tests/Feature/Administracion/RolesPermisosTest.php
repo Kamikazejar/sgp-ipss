@@ -75,13 +75,13 @@ function todas(): array
 /** Las de Coordinación de inicio: las de solicitudes, corregir estudiantes, periodos y plantillas. */
 function delCoordinador(): array
 {
-    return [Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, ...todas()];
+    return [Permiso::EQUIPOS_GESTIONAR, Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, ...todas()];
 }
 
 /** Las de Dirección de inicio: las de Coordinación y registrar funcionarios. */
 function delDirector(): array
 {
-    return [Permiso::ESTUDIANTES_EDITAR, Permiso::FUNCIONARIOS_GESTIONAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, ...todas()];
+    return [Permiso::EQUIPOS_GESTIONAR, Permiso::ESTUDIANTES_EDITAR, Permiso::FUNCIONARIOS_GESTIONAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, ...todas()];
 }
 
 test('solo el administrador entra a roles y permisos', function () {
@@ -134,7 +134,7 @@ test('quitar una casilla le quita el permiso a todas las personas con ese rol', 
     $solicitud = crearSolicitud(crearEstudiante(), Modalidad::CLINICA, Estado::EN_REVISION);
 
     guardarCasillas($this->admin, [
-        Rol::COORDINADOR => [Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_VER, Permiso::SOLICITUDES_REVISAR],
+        Rol::COORDINADOR => [Permiso::EQUIPOS_GESTIONAR, Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_VER, Permiso::SOLICITUDES_REVISAR],
         Rol::DIRECTOR => delDirector(),
     ])
         ->assertRedirect(route('admin.roles.index'))
@@ -143,14 +143,14 @@ test('quitar una casilla le quita el permiso a todas las personas con ese rol', 
             'detalle' => ['Coordinación académica: se quitó «Aprobar o rechazar solicitudes».'],
         ]);
 
-    expect(casillasDe(Rol::COORDINADOR))->toBe([Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_REVISAR, Permiso::SOLICITUDES_VER])
+    expect(casillasDe(Rol::COORDINADOR))->toBe([Permiso::EQUIPOS_GESTIONAR, Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_REVISAR, Permiso::SOLICITUDES_VER])
         ->and(casillasDe(Rol::DIRECTOR))->toBe(delDirector())
         ->and(BitacoraAuditoria::where('accion', 'cambiar_permisos_rol')->sole())
         ->usuario_id->toBe($this->admin->id)
         ->detalle->toBe([
             'rol' => Rol::COORDINADOR,
             'antes' => delCoordinador(),
-            'despues' => [Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_REVISAR, Permiso::SOLICITUDES_VER],
+            'despues' => [Permiso::EQUIPOS_GESTIONAR, Permiso::ESTUDIANTES_EDITAR, Permiso::PERIODOS_GESTIONAR, Permiso::PLANTILLAS_GESTIONAR, Permiso::SOLICITUDES_REVISAR, Permiso::SOLICITUDES_VER],
         ]);
 
     // Rige de inmediato: la coordinadora ya no puede aprobar; el director sí.

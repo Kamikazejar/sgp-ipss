@@ -27,13 +27,33 @@ new #[Layout('layouts.app')] class extends Component
     #[Locked]
     public bool $carreraConfirmada = false;
 
+    /** Coordinación lo registró desde la lista del Taller (HU-05): ya tiene RUT y carrera, faltan sus datos de contacto. */
+    #[Locked]
+    public bool $fichaBasica = false;
+
     /**
-     * Si el perfil ya está completo, no hay nada que hacer aquí.
+     * Si el perfil ya está completo, no hay nada que hacer aquí. Si es una ficha básica,
+     * el formulario parte con lo que cargó Coordinación (la carrera ya está confirmada).
      */
     public function mount(): void
     {
-        if (Auth::user()->estudiante()->exists()) {
+        $ficha = Auth::user()->estudiante;
+
+        if ($ficha?->perfilCompleto()) {
             $this->redirectRoute('student.dashboard', navigate: true);
+
+            return;
+        }
+
+        if ($ficha) {
+            $this->fichaBasica = true;
+            $this->carreraConfirmada = true;
+            $this->rut = $ficha->rut;
+            $this->carrera_id = (string) $ficha->carrera_id;
+            $this->telefono = (string) $ficha->telefono;
+            $this->direccion = (string) $ficha->direccion;
+            $this->comuna_id = (string) $ficha->comuna_id;
+            $this->anio_ingreso = (string) $ficha->anio_ingreso;
         }
     }
 
@@ -66,14 +86,16 @@ new #[Layout('layouts.app')] class extends Component
     }
 
     /**
-     * Crea la fila en `estudiantes` para el usuario autenticado. Con los datos
-     * válidos, la primera vez solo abre la ventana para confirmar la carrera.
+     * Crea la fila en `estudiantes` para el usuario autenticado (o completa su ficha
+     * básica). Con los datos válidos, la primera vez solo abre la ventana para confirmar
+     * la carrera.
      */
     public function guardar(): void
     {
         $this->rut = RutChileno::normalizar($this->rut);
+        $ficha = Auth::user()->estudiante;
 
-        $validated = $this->validate(DatosEstudiante::reglas(), DatosEstudiante::mensajes(), DatosEstudiante::atributos());
+        $validated = $this->validate(DatosEstudiante::reglas($ficha), DatosEstudiante::mensajes(), DatosEstudiante::atributos());
 
         if (! $this->carreraConfirmada) {
             $this->dispatch('open-modal', 'confirmar-carrera');
@@ -81,10 +103,9 @@ new #[Layout('layouts.app')] class extends Component
             return;
         }
 
-        Estudiante::create([
-            ...$validated,
-            'usuario_id' => Auth::id(),
-        ]);
+        $ficha
+            ? $ficha->update($validated)
+            : Estudiante::create([...$validated, 'usuario_id' => Auth::id()]);
 
         $this->redirectRoute('student.dashboard', navigate: true);
     }
@@ -97,7 +118,12 @@ new #[Layout('layouts.app')] class extends Component
                 Completa tu perfil de estudiante
             </h2>
             <p class="mt-1 mb-6 text-sm text-gray-600 dark:text-gray-400">
-                Necesitamos tus datos académicos antes de que puedas crear una solicitud de práctica.
+                @if ($fichaBasica)
+                    Coordinación te inscribió en el Taller de Integración con tu RUT y tu carrera. Completa tus datos de
+                    contacto para entrar a la plataforma.
+                @else
+                    Necesitamos tus datos académicos antes de que puedas crear una solicitud de práctica.
+                @endif
             </p>
 
             <form wire:submit="guardar">
