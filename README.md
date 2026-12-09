@@ -398,66 +398,57 @@ Este comando ejecuta las migraciones e inicializa los catálogos:
 
 No ejecutar `migrate:fresh` ni `db:wipe` sobre una base de datos que contenga información que se necesite conservar.
 
-## 12. Crear datos de demostración
+## 12. Cargar los datos de prueba
 
-### 12.1. Usuarios de coordinación, dirección y administración
+### 12.1. Con un comando (recomendado)
 
-Ejecutar:
-
-```powershell
-php artisan db:seed --class=DemoUserSeeder
-```
-
-El Seeder permite configurar las cuentas:
-
-- coordinacion.prueba@ipss.cl (a cargo de Ingeniería en Informática)
-- direccion.prueba@ipss.cl (a cargo de Ingeniería en Informática)
-- administracion.prueba@ipss.cl (sin carreras a cargo: como soporte, ve todas)
-
-Las contraseñas se configuran localmente y no se almacenan directamente en el código fuente.
-
-La contraseña se pide dos veces, sin mostrarla. Si las cuentas ya existían, el Seeder les pone la contraseña nueva y las reactiva. Así, si la contraseña se olvida o no funciona, basta con volver a ejecutarlo.
-
-En Windows, la contraseña oculta se lee en la codificación de la consola (página 850), no en UTF-8. El Seeder y `sgp:admin` la convierten, para que una ñ o una tilde funcionen después en el navegador (`App\Support\ContrasenaConsola`).
-
-En la versión oficial no se usa este Seeder: el primer administrador se crea con `php artisan sgp:admin` (sección 18).
-
-### 12.2. Estudiantes y solicitudes ficticias
-
-Ejecutar (después de 12.1):
+Con la base de datos creada (sección 10), un solo comando deja la plataforma lista para probar:
 
 ```powershell
-php artisan db:seed --class=DemoPracticeSeeder
+php artisan sgp:datos-prueba
 ```
 
-Este Seeder genera ocho estudiantes ficticios, cada uno con una solicitud del T3-2026 y sus documentos PDF de demostración:
+- Pide confirmación. Después **borra toda la base de datos** y los archivos subidos (`storage/app/private`: solicitudes, observaciones, cartas, plantillas y configuración), crea las tablas con los catálogos (`migrate:fresh --seed`) y carga `DatosDePruebaSeeder`.
+- Crea 8 funcionarios y 56 estudiantes. **Todas las cuentas tienen la contraseña `12345678`**. La lista completa de cuentas, con el caso de cada estudiante, y las pruebas por función están en el informe de avance (pestañas «Datos de prueba» y «Pruebas por función»).
+- Las solicitudes pasan por los mismos pasos que en la plataforma: historial, observaciones, avisos en el panel, bitácora, cartas de presentación (N.º 001 a 003/2026) y equipos de la Clínica. Mientras se cargan no sale ningún correo.
+- Sube las plantillas (ficha de inscripción, RTM y «Descripción del proceso y sus asignaturas») y deja completa la configuración de la carta (logo, timbre y firma de prueba). Los archivos están en `database/datos-prueba`.
+- `database/datos-prueba/lista-del-taller-ejemplo.csv` es una planilla para probar la «Lista del Taller» (inscripción de oficio), con filas que se inscriben y filas que se omiten a propósito.
+- Para **reiniciar** después de probar flujos, solicitudes o imágenes, se ejecuta el mismo comando. Con `--force` no pide confirmación.
+- Solo funciona con `APP_ENV=local`. Para cargar los datos sin borrar nada (por ejemplo, en una base recién creada con `php artisan migrate --seed`): `php artisan db:seed --class=DatosDePruebaSeeder`. Si los datos ya están, no hace nada.
 
-| Estudiante | Carrera | Modalidad | Estado |
-|---|---|---|---|
-| Estudiante Demo 01 | Ingeniería en Informática | Práctica Convencional | Recepcionado |
-| Estudiante Demo 02 | Ingeniería en Informática | Convalidación Experiencia Profesional | En revisión |
-| Estudiante Demo 03 | Ingeniería en Informática | Convalidación por Emprendimiento | Pendiente de estudiante (con correcciones de ejemplo) |
-| Estudiante Demo 04 | Ingeniería en Informática | Clínica Tecnológica | Aprobada |
-| Estudiante Demo 05 | Ingeniería en Informática | Práctica Convencional | Aprobada |
-| Estudiante Demo 06 | Ingeniería en Informática | Convalidación Experiencia Profesional | Rechazada (con motivo de ejemplo) |
-| Estudiante Demo 07 | Técnico en Logística | Práctica Convencional | Recepcionado |
-| Estudiante Demo 08 | Técnico en Logística | Clínica Tecnológica | Recepcionado |
+| Cuenta | Rol |
+|---|---|
+| administracion.prueba@ipss.cl | Administrador (ve todas las carreras) |
+| direccion.prueba@ipss.cl | Director de Ingeniería en Informática |
+| coordinacion.prueba@ipss.cl | Coordinadora de Ingeniería en Informática |
+| direccion.logistica@ipss.cl / coordinacion.logistica@ipss.cl | Dirección y coordinación de Técnico en Logística |
+| coordinacion.compartida@ipss.cl | Coordinadora de las dos carreras |
+| tutoria.prueba@ipss.cl | Rol personalizado «Tutoría»: solo ve solicitudes |
+| coordinacion.inactiva@ipss.cl | Cuenta desactivada: no puede ingresar |
+| est01@estudiante.ipss.cl … est56@estudiante.ipss.cl | Estudiantes: cada número es un caso |
 
-El Seeder está restringido al entorno local y omite los usuarios de demostración que ya existen. Para volver a generar todo desde cero:
+**Fechas.** Los datos usan el calendario real: el T2-2026 ya terminó, el T3-2026 está en curso hasta el 20-12-2026 (inscripción cerrada) y la inscripción del T1-2027 está abierta del 01-12-2026 al 06-01-2027. Después del 06-01-2027 nadie puede inscribirse: para seguir probando, activar `INSCRIPCION_ABIERTA_DEMO` (sección 9.2) o cambiar las fechas en «Periodos» con la cuenta de administración.
+
+**Correos.** Con `MAIL_MAILER=log`, los correos que envía la plataforma durante las pruebas (avisos, «Crear mi contraseña») quedan en `storage/logs/laravel.log`.
+
+**Recordatorio del RTM.** Dos convalidaciones del T3-2026 (est37 y est39) esperan su recordatorio: sale con `php artisan sgp:recordatorios-rtm` (o con `php artisan schedule:work` en otra terminal).
+
+### 12.2. Seeders anteriores (opcional)
+
+Antes de `sgp:datos-prueba` se usaban tres seeders sueltos. Siguen funcionando, pero **no se combinan con los datos de prueba** (repiten cuentas de funcionarios y nombres de equipos):
+
+- `DemoUserSeeder`: las tres cuentas de coordinación, dirección y administración, con una contraseña que se escribe al ejecutarlo (se pide dos veces, sin mostrarla; si las cuentas existen, les pone la nueva y las reactiva). En Windows la contraseña se lee en la codificación de la consola y se convierte (`App\Support\ContrasenaConsola`).
+- `DemoPracticeSeeder`: ocho estudiantes `demo.NN` con una solicitud del T3-2026 cada uno (no pueden ingresar).
+- `DemoEquiposSeeder`: equipos de la Clínica con estudiantes `equipo.NN`, con la misma contraseña de las cuentas demo.
 
 ```powershell
 php artisan migrate:fresh --seed
 php artisan db:seed --class=DemoUserSeeder
 php artisan db:seed --class=DemoPracticeSeeder
+php artisan db:seed --class=DemoEquiposSeeder
 ```
 
-`migrate:fresh` borra **todos** los datos locales, incluidas las cuentas de estudiante registradas a mano.
-
-Las cuentas demo de coordinación y dirección quedan a cargo de Ingeniería en Informática: ven las seis primeras solicitudes. Las dos de Técnico en Logística solo las ve la cuenta de administración, que ve todas las carreras.
-
-Los cambios de estado de demostración quedan registrados en el historial a nombre de la cuenta de coordinación demo.
-
-Los estudiantes demo no pueden ingresar (tienen una contraseña al azar). Para probar como estudiante, registrar una cuenta en `/register`. Para que esa cuenta pueda inscribir una solicitud fuera de las fechas reales, activar `INSCRIPCION_ABIERTA_DEMO` (sección 9.2).
+`migrate:fresh` borra **todos** los datos locales, incluidas las cuentas registradas a mano. En la versión oficial no se usa ninguno de estos seeders: el primer administrador se crea con `php artisan sgp:admin` (sección 18).
 
 ## 13. Ejecutar la aplicación
 
@@ -750,14 +741,14 @@ Lo que ya está preparado:
 
 Lo que falta hacer ese día:
 
-1. Que TI del IPSS registre la aplicación en Entra ID. Después, agregar Laravel Socialite con el proveedor de Microsoft.
+1. Que TI del IPSS registre la aplicación en Entra ID. Después, instalar Laravel Socialite y su proveedor de Microsoft (`composer require laravel/socialite socialiteproviders/microsoft`; aprobado el 09-12-2026 para el lanzamiento oficial, única excepción a no agregar paquetes) y registrar el proveedor en `AppServiceProvider`. Socialite hace la ida y la vuelta con Microsoft; la plataforma decide qué hacer con la persona (puntos 2 a 4). El detalle está en el informe de avance, pestaña «Paso a Microsoft 365».
 2. Crear las rutas de ingreso y de retorno (callback). Buscar al usuario por `microsoft_id`; si no existe, crearlo. Mantener el bloqueo de usuarios con `activo = false`.
    - Vincular por correo solo las cuentas creadas por la institución que nunca se han usado: `microsoft_id` y `password` en NULL, como las de coordinación y dirección cargadas antes del lanzamiento y las cuentas básicas de estudiantes que crea la lista del Taller de Integración (inscripción de oficio, HU-05).
    - Con `INGRESO_LOCAL=false`, el aviso de inscripción de oficio ya no ofrece «Crear mi contraseña»: le dice al estudiante que ingrese con su cuenta de Microsoft 365 (`App\Notifications\InscripcionDeOficio`).
    - Nunca vincular por correo una cuenta creada con el registro local. Ese registro no comprueba que la persona sea dueña del correo, así que alguien podría registrar el correo de otro estudiante y quedarse con su cuenta.
    - La versión oficial parte con una base de datos limpia, sin los usuarios inventados de la demo.
 3. En cada ingreso, actualizar nombre, apellidos y correo con los datos de la cuenta institucional. Entra ID entrega los nombres (`givenName`) y los apellidos (`surname`) en dos campos. Si `surname` trae los dos apellidos juntos, habrá que definir cómo separarlos en paterno y materno; los apellidos compuestos son un riesgo.
-4. Roles: los correos `@estudiante.ipss.cl` reciben el rol `estudiante`, igual que en el registro actual. Dirección y coordinación se asignan aparte (pantalla de funcionarios, pendiente).
+4. Roles: los correos `@estudiante.ipss.cl` reciben el rol `estudiante`, igual que en el registro actual. Un correo `@ipss.cl` sin cuenta no entra: a dirección y coordinación las registra Dirección o Administración en «Funcionarios» (sección 14.5), sin contraseña cuando `INGRESO_LOCAL=false`, y su cuenta se vincula en el primer ingreso (punto 2).
 5. Primer administrador. TI ejecuta una vez, en el servidor:
 
    ```powershell

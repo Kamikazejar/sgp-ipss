@@ -222,7 +222,7 @@ class InscribirDeOficio
             return match (true) {
                 $usuario->email !== $fila['email'] => [null, null, "el RUT ya está registrado con el correo {$usuario->email}: corrige la fila o la cuenta."],
                 $porRut->carrera_id !== $carrera->id => [null, null, "está registrado en {$porRut->carrera->nombre}: si es un error, corrige su carrera en «Estudiantes»; si no, súbelo en la lista de esa carrera."],
-                ! $usuario->activo => [null, null, 'su cuenta está desactivada: reactívala en «Usuarios» y vuelve a subir la lista.'],
+                ! $usuario->activo => [null, null, 'su cuenta está desactivada: la reactiva Administración, en «Estudiantes», y después se vuelve a subir la lista.'],
                 default => [$porRut, self::CUENTA_EXISTENTE, null],
             };
         }
@@ -233,7 +233,7 @@ class InscribirDeOficio
             $error = match (true) {
                 ! $usuario->tieneRol(Rol::ESTUDIANTE) => 'el correo es de una cuenta que no es de estudiante.',
                 $usuario->estudiante !== null => "el correo ya está registrado con el RUT {$usuario->estudiante->rut}: corrige la fila o la cuenta.",
-                ! $usuario->activo => 'su cuenta está desactivada: reactívala en «Usuarios» y vuelve a subir la lista.',
+                ! $usuario->activo => 'su cuenta está desactivada: la reactiva Administración, en «Estudiantes», y después se vuelve a subir la lista.',
                 default => null,
             };
 
