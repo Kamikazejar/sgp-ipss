@@ -1,7 +1,20 @@
 <?php
 
-it('returns a successful response', function () {
-    $response = $this->get('/');
+use Database\Seeders\RoleSeeder;
 
-    $response->assertStatus(200);
+test('la raíz muestra el login a quien no ha ingresado', function () {
+    $this->get('/')->assertRedirect('/dashboard');
+
+    $this->followingRedirects()->get('/')
+        ->assertOk()
+        ->assertSeeVolt('pages.auth.login');
+});
+
+test('la raíz lleva a su panel a quien ya ingresó', function () {
+    $this->seed(RoleSeeder::class);
+
+    $this->actingAs(usuarioConRol('coordinador'))
+        ->followingRedirects()->get('/')
+        ->assertOk()
+        ->assertDontSeeVolt('pages.auth.login');
 });

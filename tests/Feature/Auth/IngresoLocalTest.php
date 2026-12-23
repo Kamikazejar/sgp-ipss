@@ -64,6 +64,6 @@ test('sin ingreso local el perfil no ofrece cambiar la contraseña', function ()
 });
 
 test('las pantallas que no usan contraseña siguen funcionando', function () {
-    $this->get('/')->assertOk()->assertDontSee('/register');
+    $this->followingRedirects()->get('/')->assertOk()->assertDontSee('/register');
     $this->get('/dashboard')->assertRedirect(route('login'));
 });

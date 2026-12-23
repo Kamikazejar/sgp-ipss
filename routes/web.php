@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
-Route::view('/', 'welcome');
+// La raíz lleva a /dashboard: quien no ha ingresado termina en el login (middleware
+// auth) y quien ya ingresó, en su panel de funcionario o de estudiante.
+Route::redirect('/', '/dashboard');
 
 // Sesión expirada (config/session.php: 30 minutos sin actividad). Llegan aquí el formulario
 // enviado con la sesión vencida (bootstrap/app.php), Livewire (partials/sesion-expirada) y
