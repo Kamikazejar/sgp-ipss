@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 
 /*
 | INSCRIPCION_ABIERTA_DEMO: en la demostración local, el periodo activo recibe
-| inscripciones aunque sus fechas hayan pasado.
+| inscripciones aunque sus fechas hayan pasado, mientras su trimestre no termine.
 */
 
 beforeEach(function () {
@@ -76,6 +76,30 @@ test('dentro de las fechas reales se muestra el cierre real aunque el interrupto
         ->get(route('student.practices.create'))
         ->assertSee('inscripción abierta hasta el 25/09/2026.')
         ->assertDontSee('para la demostración');
+});
+
+test('el interruptor nunca inscribe en un periodo terminado', function () {
+    conInscripcionDemo(true);
+
+    // El T3-2026 terminó el 20-12-2026; sigue activo, pero ya no recibe inscripciones.
+    $this->travelTo(now()->setDate(2026, 12, 21)->setTime(10, 0));
+
+    $this->actingAs($this->estudiante->usuario)
+        ->get(route('student.practices.create'))
+        ->assertSee('La inscripción no está abierta');
+
+    $this->actingAs($this->estudiante->usuario)
+        ->post(route('student.practices.store', Modalidad::CLINICA), datosSolicitud(Modalidad::CLINICA))
+        ->assertSessionHasErrors('solicitud');
+
+    expect($this->estudiante->solicitudes()->count())->toBe(0);
+
+    // Su último día todavía la recibe.
+    $this->travelTo(now()->setDate(2026, 12, 20)->setTime(23, 0));
+
+    $this->actingAs($this->estudiante->usuario)
+        ->get(route('student.practices.create'))
+        ->assertSee('inscripción abierta para la demostración.');
 });
 
 test('sin un periodo activo no hay inscripción, aunque el interruptor esté activo', function () {

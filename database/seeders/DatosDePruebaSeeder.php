@@ -17,6 +17,7 @@ use App\Models\Documento;
 use App\Models\Estudiante;
 use App\Models\GrupoTrabajo;
 use App\Models\Modalidad;
+use App\Models\Notificacion;
 use App\Models\PeriodoAcademico;
 use App\Models\Permiso;
 use App\Models\Rol;
@@ -27,6 +28,7 @@ use App\Models\Usuario;
 use App\Rules\RutChileno;
 use App\Support\ListaTaller;
 use App\Support\TextoEnriquecido;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
@@ -48,13 +50,22 @@ use RuntimeException;
  * de cada paso: el historial, la bitácora, los avisos y las cartas quedan como si se hubiera
  * usado la plataforma. Durante la carga los correos no salen (mailer «array»).
  *
- * Periodos: T2-2026 (terminado), T3-2026 (en curso hasta el 20-12-2026, inscripción cerrada) y
- * T1-2027 (inscripción abierta del 01-12-2026 al 06-01-2027). Plantillas, logo, firma y timbre
- * salen de database/datos-prueba.
+ * Fechas: el escenario está armado para el martes 08-12-2026 (REFERENCIA), con el T2-2026
+ * terminado, el T3-2026 en curso (inscripción cerrada; el trimestre termina el 20-12) y la
+ * inscripción del T1-2027 abierta (del 01-12-2026 al 06-01-2027). Al cargarlo, todas las fechas
+ * se corren las semanas completas que van de ese día a hoy (desfaseEnDias): se cargue cuando se
+ * cargue, el día de la carga es en el escenario uno entre el 08-12 y el 14-12, cada fecha cae en
+ * el mismo día de la semana y el T3-2026 sigue en curso por lo menos seis días más. Los nombres
+ * de los periodos (T2-2026, T3-2026, T1-2027) no cambian.
+ *
+ * Plantillas, logo, firma y timbre salen de database/datos-prueba.
  */
 class DatosDePruebaSeeder extends Seeder
 {
     public const CONTRASENA = '12345678';
+
+    /** El día para el que está armado el escenario (ver arriba). */
+    public const REFERENCIA = '2026-12-08';
 
     /** Archivos que se cargan (plantillas e imágenes de la carta), relativos a la raíz del proyecto. */
     public const CARPETA = 'database/datos-prueba';
@@ -81,7 +92,7 @@ class DatosDePruebaSeeder extends Seeder
     | Estudiantes: [número, nombres, apellido paterno, apellido materno, carrera, periodo, modalidad, pasos, extra].
     | Correo estNN@estudiante.ipss.cl; RUT 97.000.0NN. Pasos de la solicitud: T tomar (en revisión),
     | C pedir corrección, R el estudiante responde, A aprobar, X rechazar. Extra: intermedio, equipo
-    | ('crea' o el que se une), excepcion, seccion, oficio ('nueva' o 'existente'), sin_perfil, inactivo.
+    | ('crea' o el que se une), seccion, oficio ('nueva' o 'existente'), sin_perfil, inactivo.
     */
     public const ESTUDIANTES = [
         // T1-2027, inscripción abierta: una solicitud en cada estado de cada modalidad.
@@ -111,18 +122,20 @@ class DatosDePruebaSeeder extends Seeder
         [24, 'Felipe Antonio', 'Medina', 'Salazar', self::INFORMATICA, 'T1', Modalidad::CLINICA, 'TX', []],
         [25, 'Renata Paz', 'Ortiz', 'Venegas', self::INFORMATICA, 'T1', Modalidad::CONVENCIONAL, 'T', ['intermedio' => true]],
 
-        // T3-2026, en curso y con la inscripción cerrada: el Taller de Integración.
+        // T3-2026, en curso y con la inscripción cerrada: el Taller de Integración. Al repartir a los
+        // seis sin equipo (est29, est33 a est35, est40 y est41), todos los equipos quedan llenos; si
+        // después se aprueba a est36, queda sola sin un equipo con cupo: el caso de la «Excepción».
         [26, 'Javiera Constanza', 'Leiva', 'Cortés', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'crea']],
         [27, 'Sebastián Ignacio', 'Tapia', 'Henríquez', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'Grupo 1']],
         [28, 'Catalina Sofía', 'Peña', 'Miranda', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'Grupo 1']],
-        [29, 'Ignacio Matías', 'Fuentealba', 'Rojas', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['excepcion' => 'Grupo 1']],
+        [29, 'Ignacio Matías', 'Fuentealba', 'Rojas', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', []],
         [30, 'Amanda Valentina', 'Cáceres', 'Vidal', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'crea']],
         [31, 'Bastián Alonso', 'Godoy', 'Zúñiga', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'crea']],
         [32, 'Antonella', 'Vidal', 'Orellana', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', ['equipo' => 'Grupo 3']],
         [33, 'Simón Andrés', 'Jara', 'Fernández', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', []],
         [34, 'Maite Josefa', 'Salinas', 'Rubio', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', []],
         [35, 'Alonso Vicente', 'Figueroa', 'Mella', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', []],
-        [36, 'Colomba Isidora', 'Riquelme', 'Soto', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'TA', []],
+        [36, 'Colomba Isidora', 'Riquelme', 'Soto', self::INFORMATICA, 'T3', Modalidad::CLINICA, 'T', []],
         [37, 'Nicolás Felipe', 'Espinoza', 'Arancibia', self::INFORMATICA, 'T3', Modalidad::EXPERIENCIA, 'TA', ['seccion' => '51']],
         [38, 'Ignacia Belén', 'Alarcón', 'Paz', self::INFORMATICA, 'T3', Modalidad::CONVENCIONAL, 'TA', []],
         [39, 'Franco Emilio', 'Gallardo', 'Vergara', self::INFORMATICA, 'T3', Modalidad::EMPRENDIMIENTO, 'TA', []],
@@ -164,7 +177,10 @@ class DatosDePruebaSeeder extends Seeder
         [76900005, 'Comercial Antigua Demo Ltda.', false, [[15900006, 'Ramón Silva Castro', '+56 9 6100 0006', 'rsilva@antigua-demo.cl']]],
     ];
 
-    /** [año, trimestre, apertura, cierre, inicio, fin, activo] */
+    /**
+     * [año, trimestre, apertura, cierre, inicio, fin, activo]. Como todas las fechas de esta clase,
+     * son las del escenario: al cargar se corren (desfaseEnDias).
+     */
     private const PERIODOS = [
         'T2' => [2026, 2, '2026-04-13', '2026-05-29', '2026-06-08', '2026-08-29', false],
         'T3' => [2026, 3, '2026-08-12', '2026-09-25', '2026-10-05', '2026-12-20', true],
@@ -216,6 +232,9 @@ class DatosDePruebaSeeder extends Seeder
 
     private string $contrasenaCifrada;
 
+    /** Días que se corren las fechas del escenario en esta carga. */
+    private int $desfase = 0;
+
     public function __construct(
         private RegistrarSolicitud $registrar,
         private CambiarEstadoSolicitud $cambiarEstado,
@@ -248,6 +267,7 @@ class DatosDePruebaSeeder extends Seeder
         // Los avisos quedan en el panel de cada uno, pero sus correos no salen mientras se carga.
         $correoAntes = config('mail.default');
         $relojAntes = Carbon::getTestNow();
+        $this->desfase = self::desfaseEnDias();
         config(['mail.default' => 'array']);
 
         try {
@@ -281,6 +301,22 @@ class DatosDePruebaSeeder extends Seeder
             count(self::ESTUDIANTES),
             self::CONTRASENA,
         ));
+        $this->command?->line(sprintf(
+            'Periodos: T2-2026 terminado; T3-2026 en curso hasta el %s (inscripción cerrada); T1-2027 con la inscripción abierta hasta el %s.',
+            $this->periodos['T3']->fecha_fin->format('d-m-Y'),
+            $this->periodos['T1']->cierre_inscripcion->format('d-m-Y'),
+        ));
+    }
+
+    /**
+     * Cuántos días se corren las fechas del escenario si los datos se cargan ese día (hoy, si no
+     * se indica): las semanas completas desde REFERENCIA (negativas si es antes). Cero el mismo día.
+     */
+    public static function desfaseEnDias(?CarbonInterface $dia = null): int
+    {
+        $dias = (int) round(Carbon::parse(self::REFERENCIA)->startOfDay()->diffInDays(($dia ?? now())->copy()->startOfDay(), false));
+
+        return (int) floor($dias / 7) * 7;
     }
 
     // ----- Catálogos, funcionarios, configuración y plantillas -----
@@ -291,10 +327,10 @@ class DatosDePruebaSeeder extends Seeder
 
         foreach (self::PERIODOS as $clave => [$anio, $trimestre, $apertura, $cierre, $inicio, $fin, $activo]) {
             $this->periodos[$clave] = PeriodoAcademico::updateOrCreate(['anio' => $anio, 'trimestre' => $trimestre], [
-                'apertura_inscripcion' => $apertura,
-                'cierre_inscripcion' => $cierre,
-                'fecha_inicio' => $inicio,
-                'fecha_fin' => $fin,
+                'apertura_inscripcion' => $this->corrida($apertura)->toDateString(),
+                'cierre_inscripcion' => $this->corrida($cierre)->toDateString(),
+                'fecha_inicio' => $this->corrida($inicio)->toDateString(),
+                'fecha_fin' => $this->corrida($fin)->toDateString(),
                 'activo' => $activo,
             ]);
         }
@@ -578,6 +614,13 @@ class DatosDePruebaSeeder extends Seeder
         $coordinacion = $this->coordinacionDe($carrera);
         $direccion = $this->funcionario($carrera === self::LOGISTICA ? 'direccion.logistica@ipss.cl' : 'direccion.prueba@ipss.cl');
 
+        // Para responder, el estudiante abrió su solicitud: sus avisos de esa solicitud quedaron vistos.
+        if ($paso === 'R') {
+            Notificacion::pendientesDe($solicitud->estudiante->usuario)
+                ->where('solicitud_id', $solicitud->id)
+                ->update(['leida_en' => now()]);
+        }
+
         match ($paso) {
             'T' => ($this->cambiarEstado)($solicitud, $coordinacion, CambiarEstadoSolicitud::TOMAR),
             'C' => ($this->cambiarEstado)($solicitud, $coordinacion, CambiarEstadoSolicitud::CORREGIR, TextoEnriquecido::limpiar(self::CORRECCIONES[$modalidad])),
@@ -615,13 +658,9 @@ class DatosDePruebaSeeder extends Seeder
             }
         }
 
-        // Después del cierre del T3: el 4.º integrante del Grupo 1 entra como excepción, y Coordinación
-        // confirma el equipo y le asigna la sección 51.
+        // Después del cierre del T3, Coordinación confirma el Grupo 1 (completo) y le asigna la sección 51.
         $coordinacion = $this->funcionario('coordinacion.prueba@ipss.cl');
         $grupo1 = $this->grupo('T3', 'Grupo 1');
-
-        $this->en('2026-09-29 11:00');
-        $this->comoUsuario($coordinacion, fn () => $this->equipos->mover($this->solicitudes[29]->fresh(), $grupo1, excepcion: true));
 
         $this->en('2026-09-30 09:00');
         $this->comoUsuario($coordinacion, function () use ($grupo1) {
@@ -689,10 +728,19 @@ class DatosDePruebaSeeder extends Seeder
 
     // ----- Ayudas -----
 
-    /** Pone el reloj en ese momento (las fechas del historial, la bitácora y los avisos salen de aquí). */
+    /**
+     * Pone el reloj en ese momento del escenario, ya corrido (las fechas del historial, la bitácora
+     * y los avisos salen de aquí).
+     */
     private function en(Carbon|string $momento): void
     {
-        Carbon::setTestNow($momento instanceof Carbon ? $momento : Carbon::parse($momento));
+        Carbon::setTestNow($this->corrida($momento));
+    }
+
+    /** Un momento del escenario, corrido al calendario de esta carga (desfaseEnDias). */
+    private function corrida(Carbon|string $momento): Carbon
+    {
+        return ($momento instanceof Carbon ? $momento->copy() : Carbon::parse($momento))->addDays($this->desfase);
     }
 
     /**

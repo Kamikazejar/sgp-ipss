@@ -137,9 +137,15 @@ test('asigna a un estudiante sin equipo, lo mueve entre equipos o lo deja sin eq
     moverA($this->coordinador, $ana, $grupo1->id)->assertSessionHasErrors(['equipo' => 'Ya está en el Grupo 1.']);
 });
 
-test('sobre el máximo solo con «Excepción», y queda en la bitácora', function () {
+test('quien quedó solo, sin equipos con cupo, entra a uno lleno solo con «Excepción», y queda en la bitácora', function () {
     $grupo = equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
     $cuarto = clinicaAprobada();
+
+    // Solo en este caso aparece la casilla.
+    $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
+        ->assertSee('Grupo 1 (3 de 3, lleno: marca «Excepción»)')
+        ->assertSee('<option value="'.$grupo->id.'" x-bind:disabled="! excepcion">', false)
+        ->assertSee('name="excepcion"', false);
 
     moverA($this->coordinador, $cuarto, $grupo->id)
         ->assertSessionHasErrors(['equipo' => 'El Grupo 1 ya tiene 3 integrantes. Si corresponde, marca «Excepción» para sumar uno más.']);
@@ -151,6 +157,77 @@ test('sobre el máximo solo con «Excepción», y queda en la bitácora', functi
 
     $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
         ->assertSee('Excepción: 4 integrantes, sobre el máximo de 3.');
+});
+
+test('la «Excepción» no corresponde si queda otra salida: ni se ofrece ni se acepta', function (Closure $preparar, string $motivo) {
+    $grupo1 = equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
+    $quien = $preparar();
+
+    $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
+        ->assertSee('Grupo 1 (3 de 3, lleno)')
+        ->assertDontSee('lleno: marca «Excepción»')
+        ->assertDontSee('name="excepcion"', false);
+
+    moverA($this->coordinador, $quien, $grupo1->id, excepcion: true)->assertSessionHasErrors(['equipo' => 'El Grupo 1 ya tiene 3 integrantes, el máximo. '
+        .str_replace('{nombre}', $quien->estudiante->usuario->nombre_completo, $motivo)
+        .' La «Excepción» es solo para quien quedó solo y no tiene ningún equipo con cupo.']);
+
+    expect($grupo1->integrantes()->count())->toBe(3);
+})->with([
+    'otro equipo tiene cupo' => [function () {
+        equipoCon('Grupo 2', clinicaAprobada(), clinicaAprobada());
+
+        return clinicaAprobada();
+    }, 'El Grupo 2 todavía tiene cupo.'],
+    'un equipo confirmado tiene cupo' => [function () {
+        equipoCon('Grupo 2', clinicaAprobada(), clinicaAprobada())->update(['estado' => GrupoTrabajo::CONFIRMADO]);
+
+        return clinicaAprobada();
+    }, 'El Grupo 2 todavía tiene cupo: está confirmado, reábrelo para sumar integrantes.'],
+    'hay otro estudiante sin equipo' => [function () {
+        clinicaAprobada();
+
+        return clinicaAprobada();
+    }, 'Hay otro estudiante sin equipo: pueden formar uno entre los dos.'],
+    'no está solo en su equipo' => [function () {
+        [$ana, $beto] = [clinicaAprobada(), clinicaAprobada()];
+        equipoCon('Grupo 2', $ana, $beto, clinicaAprobada());
+
+        return $ana;
+    }, '{nombre} está en el Grupo 2, con más integrantes.'],
+]);
+
+test('el único integrante de un equipo, sin cupo en otros, entra con «Excepción» a uno lleno y su equipo se borra', function () {
+    $grupo1 = equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
+    $carla = clinicaAprobada();
+    $grupo2 = equipoCon('Grupo 2', $carla);
+
+    $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
+        ->assertSee('Grupo 1 (3 de 3, lleno: marca «Excepción»)');
+
+    moverA($this->coordinador, $carla, $grupo1->id, excepcion: true)->assertSessionHasNoErrors();
+
+    expect(grupoDe($carla))->toBe('Grupo 1')
+        ->and($grupo1->integrantes()->count())->toBe(4)
+        ->and(GrupoTrabajo::find($grupo2->id))->toBeNull();
+});
+
+test('con la «Excepción», un equipo llega como máximo a 4', function () {
+    $grupo1 = equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
+    $grupo2 = equipoCon('Grupo 2', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
+    $solo = clinicaAprobada();
+
+    $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
+        ->assertSee('Grupo 1 (4 de 3, lleno)')
+        ->assertSee('<option value="'.$grupo1->id.'" disabled>', false)
+        ->assertSee('Grupo 2 (3 de 3, lleno: marca «Excepción»)');
+
+    moverA($this->coordinador, $solo, $grupo1->id, excepcion: true)
+        ->assertSessionHasErrors(['equipo' => 'El Grupo 1 ya tiene 4 integrantes: con la «Excepción», un equipo llega como máximo a 4.']);
+
+    moverA($this->coordinador, $solo, $grupo2->id, excepcion: true)->assertSessionHasNoErrors();
+
+    expect($grupo2->integrantes()->count())->toBe(4);
 });
 
 test('confirma un equipo de al menos 2; confirmado no cambia hasta reabrirlo', function () {
@@ -329,6 +406,21 @@ test('si queda uno solo y no hay cupo, sigue sin equipo y se avisa', function ()
         ->assertSee('sigue sin equipo: no quedan equipos con cupo.');
 });
 
+test('si queda uno solo pero un equipo confirmado tiene cupo, el aviso dice que lo reabra (no la «Excepción»)', function () {
+    equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
+    equipoCon('Grupo 2', clinicaAprobada(), clinicaAprobada())->update(['estado' => GrupoTrabajo::CONFIRMADO]);
+    $solo = clinicaAprobada();
+    $nombre = $solo->estudiante->usuario->nombre_completo;
+
+    repartir($this->coordinador)
+        ->assertSessionHas('equipos_resultado', 'No se pudo ubicar a nadie.')
+        ->assertSessionHas('equipos_avisos', [
+            "{$nombre} sigue sin equipo: los equipos en formación están llenos, pero el Grupo 2, confirmado, tiene cupo. Reábrelo para sumar ahí a {$nombre}.",
+        ]);
+
+    expect(grupoDe($solo))->toBeNull();
+});
+
 test('solo reparte en las carreras a cargo, y sin nadie sin equipo lo dice', function () {
     $deLogistica = clinicaAprobada('Técnico en Logística');
 
@@ -359,15 +451,16 @@ test('en la demostración local se puede repartir aunque la inscripción siga ab
     expect(grupoDe($ana))->toBe('Grupo 1')->and(grupoDe($beto))->toBe('Grupo 1');
 });
 
-test('para asignar o mover hay que elegir el destino; los equipos llenos piden «Excepción»', function () {
+test('para asignar o mover hay que elegir el destino; un equipo lleno no se elige si hay otro con cupo', function () {
     $grupo1 = equipoCon('Grupo 1', clinicaAprobada(), clinicaAprobada(), clinicaAprobada());
     $grupo2 = equipoCon('Grupo 2', clinicaAprobada(), clinicaAprobada());
     $carla = clinicaAprobada();
 
     $this->actingAs($this->coordinador)->get(route('staff.teams.index'))
         ->assertSee('<option value="" disabled selected>Elige el destino…</option>', false)
-        ->assertSee('Grupo 1 (3 de 3, lleno: marca «Excepción»)')
-        ->assertSee('<option value="'.$grupo1->id.'" x-bind:disabled="! excepcion">', false)
+        ->assertSee('Grupo 1 (3 de 3, lleno)')
+        ->assertSee('<option value="'.$grupo1->id.'" disabled>', false)
+        ->assertDontSee('name="excepcion"', false)
         ->assertSee('<option value="'.$grupo2->id.'">', false)
         ->assertSee('Cambiar de equipo')
         ->assertSee('<option value="ninguno">Sin equipo</option>', false);

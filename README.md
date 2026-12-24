@@ -45,54 +45,173 @@ Las versiones exactas de las dependencias del proyecto se encuentran registradas
 
 ## 4. Arquitectura del sistema
 
-El proyecto utiliza una arquitectura basada en el patrón Modelo-Vista-Controlador (MVC) de Laravel.
+SGP-IPSS es una **aplicación web monolítica y modular** hecha con Laravel. Se instala como una sola aplicación, con una base de datos MySQL y una carpeta privada para los archivos. Por dentro sigue el patrón Modelo-Vista-Controlador (MVC) de Laravel con una capa más: **los procesos de negocio no están en los controladores, sino en clases de acción** (`app/Actions`), apoyadas por clases reutilizables (`app/Support`).
 
-- Modelos: representan las entidades y relaciones de la base de datos.
-- Vistas: presentan las interfaces mediante Blade y Livewire.
-- Controladores: administran las solicitudes y la lógica de negocio.
-- Middleware y Gates: controlan la autenticación y autorización.
-- Migraciones: administran la estructura de la base de datos.
-- Seeders: inicializan los catálogos y datos de demostración.
-- Tests: verifican funcionalidades, validaciones y restricciones de seguridad.
+Se eligió un monolito modular, y no servicios separados, porque hay un solo equipo, una sola institución y una sola base de datos: así la plataforma se instala, se prueba y se respalda como una sola pieza.
 
-### Estructura principal
+### 4.1. Capas
+
+```text
+Navegador (pantallas Blade, ingreso y perfil con Livewire, Alpine.js)
+   │
+   ▼
+Rutas ─ routes/web.php, routes/auth.php
+   │    middleware: auth, CuentaActiva, perfil.estudiante, can:<permiso>, throttle
+   ▼
+Controladores ─ app/Http/Controllers
+   │    validan, revisan el alcance de quien pide y devuelven la pantalla
+   ▼
+Acciones ─ app/Actions        Apoyo ─ app/Support        Avisos ─ app/Notifications
+   │    procesos de negocio,     piezas reutilizables       correos
+   │    con transacciones
+   ▼
+Modelos ─ app/Models (Eloquent)
+   │
+   ├──► MySQL ─ estructura en database/migrations
+   ├──► Archivos ─ Storage, disco privado storage/app/private
+   └──► Correo ─ canal mail de Laravel; el servidor lo define MAIL_MAILER
+
+Consola ─ routes/console.php y app/Console/Commands:
+   sgp:recordatorios-rtm (cada hora), sgp:admin y sgp:datos-prueba
+```
+
+| Capa | Dónde | Qué hace |
+|---|---|---|
+| Rutas | `routes/` | Dirección, nombre y middleware de cada pantalla, con el permiso que exige (`can:` con las constantes de `App\Models\Permiso`) |
+| Middleware | `app/Http/Middleware` | `CuentaActiva` cierra la sesión de una cuenta desactivada. `PerfilEstudianteCompleto` pide completar el perfil antes de usar las pantallas del estudiante |
+| Controladores | `app/Http/Controllers` | Reciben la petición, la validan, revisan qué puede ver quien pide (sus carreras, sus solicitudes), llaman a la acción y devuelven la pantalla o la redirección |
+| Validación | `app/Http/Requests`, `app/Rules`, `app/Support` | Reglas y mensajes en español que se comparten entre pantallas (`StoreSolicitudRequest`, `RutChileno`, `ReglasDocumento`, `DatosEstudiante`) |
+| Acciones | `app/Actions` | Los procesos de negocio. Los que guardan cambios lo hacen en una transacción, y bloquean las filas que dos personas podrían cambiar a la vez |
+| Apoyo | `app/Support` | Piezas sin pantalla propia: alcances, envío de avisos, texto con formato, lectura de la lista del Taller, informe del Taller y descargas |
+| Avisos | `app/Notifications` | El correo de cada aviso |
+| Modelos | `app/Models` | Tablas, relaciones, consultas con nombre (scopes) y constantes de catálogo (estados, roles, permisos, modalidades) |
+| Vistas | `resources/views`, `app/View/Components`, `app/Livewire` | Pantallas Blade, componentes reutilizables (`<x-avisos-pendientes />`) y el ingreso y el perfil con Livewire y Volt |
+| Consola | `routes/console.php`, `app/Console/Commands` | Recordatorio del RTM final cada hora, primer administrador y datos de prueba |
+| Datos | `database/migrations`, `database/seeders` | Estructura de la base de datos y catálogos |
+| Pruebas | `tests/Feature`, `tests/Unit` | Pruebas con Pest (sección 20) |
+
+### 4.2. Estructura de carpetas
 
 ```text
 app/
-    Http/Controllers/
-    Models/
-    Providers/
-    Livewire/
-
+    Actions/             Procesos de negocio
+    Console/Commands/    sgp:admin y sgp:datos-prueba
+    Http/
+        Controllers/     Peticiones web
+        Middleware/      CuentaActiva y PerfilEstudianteCompleto
+        Requests/        Validación de la inscripción
+    Livewire/            Formulario de ingreso y cierre de sesión
+    Models/              Modelos Eloquent
+    Notifications/       Correos de los avisos
+    Providers/           Gates, eventos y Volt
+    Rules/               Validación del RUT
+    Support/             Piezas reutilizables
+    View/Components/     Componentes Blade
+config/sgp.php           Interruptores INGRESO_LOCAL e INSCRIPCION_ABIERTA_DEMO
 database/
     migrations/
     seeders/
-
+public/css/              Diseño institucional
 resources/
-    views/
-
-public/
-    css/
-
+    views/               Pantallas Blade y páginas Livewire (Volt)
+    css/, js/            Recursos que compila Vite
 routes/
-
+    web.php              Pantallas
+    auth.php             Ingreso local (solo con INGRESO_LOCAL=true)
+    console.php          Recordatorio del RTM final y su horario
 tests/
     Feature/
     Unit/
 ```
 
-### Controladores principales
+### 4.3. Módulos
 
-| Controlador | Responsabilidad |
-|---|---|
-| PracticeApplicationController | Inscripción, validación y almacenamiento de solicitudes |
-| PracticeTrackingController | Seguimiento y descarga de documentos del estudiante |
-| PracticeReviewController | Consulta, búsqueda, filtrado y revisión documental para director, coordinador y administrador (permiso `solicitudes.ver`) |
-| PracticeStatusController | Cambios de estado desde la solicitud: tomar en revisión, pedir corrección, aprobar y rechazar (`App\Actions\CambiarEstadoSolicitud`) |
-| StaffMemberController | Funcionarios: lista, registro y edición de roles y carreras (`App\Support\AlcanceFuncionarios`) |
-| StudentController | Estudiantes: lista y corrección de datos y carrera (`App\Support\AlcanceEstudiantes`, `App\Support\DatosEstudiante`) |
-| AccountStatusController | Desactivar y reactivar cuentas (solo el administrador) |
-| RolePermissionController | Roles y permisos (solo el administrador) |
+| Módulo | Controladores o páginas | Acciones y apoyo |
+|---|---|---|
+| Ingreso | `routes/auth.php`, `app/Livewire/Forms/LoginForm.php` y páginas Volt | Middleware `CuentaActiva`, interruptor `INGRESO_LOCAL` |
+| Inscripción de práctica | `PracticeApplicationController`, `PracticeLookupController` (autocompletado por RUT) | `RegistrarSolicitud`, `StoreSolicitudRequest`, `ReglasDocumento`, `RutChileno` |
+| Seguimiento del estudiante | `PracticeTrackingController` | `ResponderCorreccion`, `ReglasDocumento`, `DescargaDocumento`, `TextoEnriquecido`, componente `AvisosPendientes` |
+| Revisión y estados | `PracticeReviewController`, `PracticeStatusController` | `CambiarEstadoSolicitud`, `EmitirCartaPresentacion`, `AvisoSolicitud`, `TextoEnriquecido`, componente `RespuestasPorRevisar` |
+| Taller de Integración | `StudentTeamController`, `TeamManagementController` | `ConformarEquipos`, `AsignarSeccionTaller`, `InscribirDeOficio`, `ListaTaller`, `InformeTaller` |
+| Recordatorio del RTM final | Comando `sgp:recordatorios-rtm` | `EnviarRecordatoriosRtm`, aviso `RecordatorioRtmFinal` |
+| Personas | `StaffMemberController`, `StudentController`, `AccountStatusController` | `AlcanceFuncionarios`, `AlcanceEstudiantes`, `DatosEstudiante` |
+| Administración | `RolePermissionController`, `InstitutionalSettingsController`, `AcademicPeriodController`, `TemplateController` | `Permiso::CATALOGO`, `BitacoraAuditoria::registrar`, `DescargaDocumento` |
+
+### 4.4. Principios de diseño
+
+**Responsabilidad única (la S de SOLID).** Cada clase tiene un solo motivo para cambiar.
+
+- Cada proceso de negocio está en su propia acción: inscribir (`RegistrarSolicitud`), cambiar el estado (`CambiarEstadoSolicitud`), responder una corrección (`ResponderCorreccion`), emitir la carta (`EmitirCartaPresentacion`), armar los equipos (`ConformarEquipos`), asignar la sección (`AsignarSeccionTaller`), inscribir de oficio (`InscribirDeOficio`) y enviar los recordatorios del RTM (`EnviarRecordatoriosRtm`).
+- Cada pieza de apoyo hace una sola cosa: `TextoEnriquecido` sanea el HTML, `ListaTaller` lee el CSV, `AlcanceFuncionarios` decide a quién ve y cambia cada funcionario, `AvisoSolicitud` envía un aviso y lo registra.
+- **Por qué:** cada regla se escribe una sola vez y se usa desde varios lugares. Las acciones las llaman los controladores, el comando del recordatorio y la carga de datos de prueba (`DatosDePruebaSeeder`). Así, los datos de demostración pasan por las mismas validaciones que un usuario real. Además, cada acción se prueba sin pasar por la web: por ejemplo, `RecordatorioRtmTest` llama directamente a `EnviarRecordatoriosRtm`.
+
+**Abierto/cerrado (la O).** Se agrega comportamiento sin modificar lo que ya funciona.
+
+- **Avisos:** `AvisoDeSolicitud` arma el correo y el texto que queda en la tabla `notificaciones`. Cada aviso es una subclase que solo define su asunto, sus párrafos y su enlace (`SolicitudRevisada`, `CorreccionRespondida`, `InscripcionDeOficio`, `RecordatorioRtmFinal`). Un aviso nuevo es una clase nueva; `AvisoSolicitud::enviar` no cambia.
+- **Permisos:** `Permiso::CATALOGO` es la única lista de permisos. `AppServiceProvider` crea un Gate por cada uno y `PermisoSeeder` los copia a la tabla. Un permiso nuevo es una línea en el catálogo.
+- **Estados:** `CambiarEstadoSolicitud::ACCIONES` es una tabla que dice, para cada acción, desde qué estados se puede, a qué estado pasa y qué permiso exige. Una transición nueva es una fila más; la revisión del estado de origen, del permiso y el bloqueo es la misma para todas.
+- **Documentos:** lo que pide cada modalidad es un dato (`modalidad_tipo_documento`), no código. Coordinación agrega un documento desde «Plantillas», y el formulario y su validación (`StoreSolicitudRequest`, `ReglasDocumento`) lo piden sin cambiar el código.
+
+**Sustitución de Liskov (la L).** `AvisoSolicitud::enviar` recibe cualquier `AvisoDeSolicitud` y funciona igual con las cuatro subclases: las registra y las envía sin preguntar de qué tipo son.
+
+**Segregación de interfaces (la I).** No se crearon interfaces propias, porque cada pieza tiene una sola implementación: una interfaz sería una capa sin uso. Se implementan las de Laravel cuando corresponde, como `ValidationRule` en `RutChileno`.
+
+**Inversión de dependencias (la D).**
+
+- Los controladores no crean las acciones: las reciben del contenedor de servicios de Laravel. Por ejemplo, `PracticeStatusController` recibe `CambiarEstadoSolicitud` en su constructor, y esta recibe `EmitirCartaPresentacion`.
+- Las acciones dependen de abstracciones de Laravel, no de un servicio concreto. El correo sale por el canal `mail` (el servidor lo define `MAIL_MAILER`), los archivos se guardan con `Storage::disk(Documento::DISCO)` (el lugar lo define `config/filesystems.php`) y la persona que ingresó se obtiene de `Auth`. Por eso el paso a Microsoft 365 (sección 4.6) no toca las acciones.
+
+**No repetir (DRY).**
+
+- `ReglasDocumento`: la inscripción y la respuesta a las correcciones aceptan y rechazan exactamente los mismos archivos.
+- `DatosEstudiante`: las mismas reglas y mensajes en «Completar perfil», «Mi perfil» y «Estudiantes».
+- `AlcanceFuncionarios` y `AlcanceEstudiantes`: quién ve a quién está en un solo lugar, que usan la lista, la edición y el guardado.
+- Componentes Blade para los bloques que se repiten (`<x-avisos-pendientes />`, `<x-plantillas-disponibles />`, `<x-respuestas-por-revisar />`).
+- Consultas con nombre en los modelos para las que se repiten (`Solicitud::aCargoDe`, `Solicitud::conEstado`, `Notificacion::pendientesDe`).
+
+**Mantenerlo simple (KISS y YAGNI).** Lo que no se usó, a propósito:
+
+- **Repositorios:** Eloquent ya es la capa de datos, y un repositorio encima solo repetiría sus métodos.
+- **Colas:** los avisos se envían en el momento (`notifyNow`). Así quien cambia el estado sabe enseguida si el correo falló, y el servidor no necesita un proceso de colas. Si el volumen creciera, se pueden enviar con las colas de Laravel.
+- **Pantallas de mantenimiento:** funcionarios, estudiantes, periodos, roles, configuración y plantillas guardan sus cambios en su propio controlador, con su transacción y su registro en la bitácora, porque ninguna otra parte usa esa lógica.
+
+### 4.5. Patrones de diseño
+
+| Patrón | Dónde | Para qué |
+|---|---|---|
+| Modelo-Vista-Controlador | Toda la aplicación | Separa los datos, las pantallas y las peticiones |
+| Acción (Command) | `app/Actions` (clases con `__invoke`) | Un proceso de negocio por clase, que se usa desde la web, la consola y los datos de prueba |
+| Método plantilla (Template Method) | `AvisoDeSolicitud::toMail()` y `mensaje()` | El formato del correo es uno solo; cada aviso completa sus partes |
+| Máquina de estados | `CambiarEstadoSolicitud::ACCIONES` | Los cambios de estado de la solicitud (Recepcionado, En revisión, Pendiente de estudiante, Aprobada y Rechazada), en un solo lugar |
+| Middleware (cadena de filtros) | `CuentaActiva`, `PerfilEstudianteCompleto`, `can:` | Cada petición pasa por los mismos controles antes de llegar al controlador |
+| Gates de autorización | `AppServiceProvider` y rutas con `can:` | Permisos por casillas (`permiso_rol`), no por nombre de rol |
+| Form Request | `StoreSolicitudRequest` | Validación de la inscripción fuera del controlador |
+| Observador (eventos) | `Event::listen(Login::class, …)` en `AppServiceProvider` | Anota el último ingreso, sea con contraseña o, más adelante, con Microsoft |
+| Interruptor de funciones (feature toggle) | `INGRESO_LOCAL` e `INSCRIPCION_ABIERTA_DEMO` (`config/sgp.php`) | Apaga el ingreso local para el paso a Microsoft sin borrar código, y abre la inscripción en la demostración |
+| Transacción con bloqueo de filas | `DB::transaction` y `lockForUpdate` en las acciones | Dos personas a la vez no dejan datos a medias, como dos estudiantes que toman el último cupo de un equipo |
+| Lista blanca | `TextoEnriquecido` | El HTML del revisor se vuelve a armar solo con las etiquetas permitidas |
+| Consultas con nombre (scopes) | Modelos (`scopeACargoDe`, `scopeConEstado`) | Consultas reutilizables con un nombre del negocio |
+| Bitácora de auditoría | `BitacoraAuditoria::registrar` | Cada cambio administrativo queda con quién, cuándo y qué |
+| Componentes de vista | `app/View/Components` | Bloques de pantalla reutilizables |
+
+### 4.6. Preparada para Microsoft 365, sin conectarse todavía
+
+En esta versión la plataforma no se conecta a ningún servicio de Microsoft. Se ingresa con correo y contraseña, y los correos se escriben en `storage/logs/laravel.log` (`MAIL_MAILER=log`). La arquitectura ya deja cada servicio detrás de una pieza que se puede cambiar sin tocar el resto:
+
+| Servicio | En esta versión | En la versión oficial | Lo que ya está listo |
+|---|---|---|---|
+| Ingreso (Microsoft Entra ID) | Ingreso local con contraseña (`INGRESO_LOCAL=true`) | OAuth 2.0 / OpenID Connect con Laravel Socialite | `usuarios.microsoft_id`, contraseña opcional, el interruptor `INGRESO_LOCAL` y `sgp:admin` sin contraseña (sección 18) |
+| Correo (Exchange Online) | Registro local (`MAIL_MAILER=log`) | Correo institucional con autenticación moderna (sección 18) | Todo correo sale por el canal `mail` de Laravel: cambiar el servidor es configuración y, a lo más, un transporte registrado con `Mail::extend`. Ningún aviso cambia |
+
+### 4.7. Convenciones de Laravel
+
+- Carpetas, clases (sufijo `Controller`, modelos en singular), migraciones y seeders siguen la estructura de Laravel, con carga automática PSR-4.
+- Formato PSR-12 revisado con Laravel Pint (sección 22).
+- `env()` se usa solo dentro de `config/`. El código lee la configuración con `config()`, por ejemplo `config('sgp.ingreso_local')`.
+- Cada pantalla tiene una ruta con nombre (`staff.practices.approve`) y las vistas la enlazan con `route()`.
+- Las llaves foráneas se declaran con `constrained()` y dicen qué pasa al borrar. La mayoría (29 de 40) usa `restrictOnDelete()`: no se puede borrar un registro que otro usa.
+- Los modelos que convierten tipos de datos lo declaran con el método `casts()`.
+- **Idioma:** el vocabulario del negocio va en español, como lo usa el IPSS: modelos, tablas, columnas, acciones y mensajes (`Solicitud`, `folio`, `ConformarEquipos`). Los nombres de los controladores y de las rutas van en inglés, como los de Laravel. Como Laravel forma los plurales en inglés, cada modelo declara su tabla (`protected $table = 'solicitudes'`).
 
 ## 5. Programas necesarios y enlaces de descarga
 
@@ -287,7 +406,7 @@ El único periodo cargado es el T3-2026 real, cuya inscripción cerró el 25-09-
 INSCRIPCION_ABIERTA_DEMO=true
 ```
 
-- Si ningún periodo tiene la inscripción abierta hoy, el periodo activo (`activo = 1`, hoy el T3-2026) recibe inscripciones igual. La pantalla de inscripción dice "inscripción abierta para la demostración" en vez de la fecha de cierre.
+- Si ningún periodo tiene la inscripción abierta hoy, el periodo activo (`activo = 1`, el T3-2026) recibe inscripciones igual, pero solo mientras su trimestre no termine: nunca se inscribe en un periodo terminado (el T3-2026 terminó el 20-12-2026; para seguir probando, crear un periodo en «Periodos» o cargar los datos de prueba, sección 12). La pantalla de inscripción dice "inscripción abierta para la demostración" en vez de la fecha de cierre.
 - Solo funciona con `APP_ENV=local`. En la versión oficial no tiene efecto aunque quede en `true`.
 - Si la variable no está en el `.env`, vale `false` y se respetan las fechas de cada periodo.
 - Después de cambiarla, ejecutar `php artisan optimize:clear`.
@@ -410,7 +529,7 @@ php artisan sgp:datos-prueba
 
 - Pide confirmación. Después **borra toda la base de datos** y los archivos subidos (`storage/app/private`: solicitudes, observaciones, cartas, plantillas y configuración), crea las tablas con los catálogos (`migrate:fresh --seed`) y carga `DatosDePruebaSeeder`.
 - Crea 8 funcionarios y 56 estudiantes. **Todas las cuentas tienen la contraseña `12345678`**. La lista completa de cuentas, con el caso de cada estudiante, y las pruebas por función están en el informe de avance (pestañas «Datos de prueba» y «Pruebas por función»).
-- Las solicitudes pasan por los mismos pasos que en la plataforma: historial, observaciones, avisos en el panel, bitácora, cartas de presentación (N.º 001 a 003/2026) y equipos de la Clínica. Mientras se cargan no sale ningún correo.
+- Las solicitudes pasan por los mismos pasos que en la plataforma: historial, observaciones, avisos en el panel, bitácora, tres cartas de presentación y equipos de la Clínica. Mientras se cargan no sale ningún correo.
 - Sube las plantillas (ficha de inscripción, RTM y «Descripción del proceso y sus asignaturas») y deja completa la configuración de la carta (logo, timbre y firma de prueba). Los archivos están en `database/datos-prueba`.
 - `database/datos-prueba/lista-del-taller-ejemplo.csv` es una planilla para probar la «Lista del Taller» (inscripción de oficio), con filas que se inscriben y filas que se omiten a propósito.
 - Para **reiniciar** después de probar flujos, solicitudes o imágenes, se ejecuta el mismo comando. Con `--force` no pide confirmación.
@@ -427,7 +546,7 @@ php artisan sgp:datos-prueba
 | coordinacion.inactiva@ipss.cl | Cuenta desactivada: no puede ingresar |
 | est01@estudiante.ipss.cl … est56@estudiante.ipss.cl | Estudiantes: cada número es un caso |
 
-**Fechas.** Los datos usan el calendario real: el T2-2026 ya terminó, el T3-2026 está en curso hasta el 20-12-2026 (inscripción cerrada) y la inscripción del T1-2027 está abierta del 01-12-2026 al 06-01-2027. Después del 06-01-2027 nadie puede inscribirse: para seguir probando, activar `INSCRIPCION_ABIERTA_DEMO` (sección 9.2) o cambiar las fechas en «Periodos» con la cuenta de administración.
+**Fechas.** El escenario está armado para el 08-12-2026: el T2-2026 ya terminó, el T3-2026 está en curso (inscripción cerrada) y la inscripción del T1-2027 está abierta. Al cargar los datos, todas las fechas (periodos, solicitudes, historial, avisos, cartas y equipos) se corren las semanas completas que van de ese día a hoy (`DatosDePruebaSeeder::desfaseEnDias`), así que el escenario es el mismo se cargue cuando se cargue y cada fecha cae en el mismo día de la semana: el T3-2026 sigue en curso por lo menos 6 días más y la inscripción del T1-2027, por lo menos 3 semanas. Al terminar, el comando dice hasta cuándo va cada periodo. Para una demostración, conviene cargarlos el mismo día. Los nombres de los periodos no cambian, y el número de cada carta lleva el año en que se emitió.
 
 **Correos.** Con `MAIL_MAILER=log`, los correos que envía la plataforma durante las pruebas (avisos, «Crear mi contraseña») quedan en `storage/logs/laravel.log`.
 
@@ -495,7 +614,7 @@ Funcionalidades implementadas:
 - Carga de los documentos PDF que exige cada modalidad.
 - Pregunta de título intermedio para las carreras que lo otorgan.
 - Consulta de solicitudes propias, su estado e historial.
-- Consulta de las correcciones pedidas y del motivo de un rechazo ("Observaciones de la revisión"), descarga de los archivos que adjuntó el revisor, y aviso de cada decisión en su panel ("Tienes 1 aviso nuevo") y por correo.
+- Consulta de las correcciones pedidas y del motivo de un rechazo ("Observaciones de la revisión"), descarga de los archivos que adjuntó el revisor, y aviso de cada cambio de estado en su panel ("Tienes 1 aviso nuevo") y por correo.
 - Respuesta a las correcciones ("Responder a las correcciones", sección 16.1): sube los documentos corregidos, que reemplazan a los anteriores, y escribe un comentario. La solicitud vuelve sola a "En revisión".
 - Descarga de documentación propia.
 
@@ -646,10 +765,10 @@ Recepcionado es el estado con que llega toda solicitud enviada.
 - Si dos revisores actúan a la vez sobre la misma solicitud, el segundo recibe un aviso de que el estado cambió y no se aplica nada.
 - El editor está hecho con Alpine (incluido en Livewire), sin librerías externas. El HTML que envía se arma de nuevo en el servidor solo con el formato permitido (`App\Support\TextoEnriquecido`, con `DOMDocument` de PHP): se descartan scripts, enlaces, imágenes y estilos.
 
-**Avisos al estudiante.** El mensaje del revisor (el texto con formato y los archivos) se lee en la plataforma, en "Observaciones de la revisión". Al pedir corrección, aprobar o rechazar, al estudiante le llega un aviso de que tiene un mensaje de observación referente a su solicitud, por dos vías (`App\Support\AvisoSolicitud`):
+**Avisos al estudiante (RF_12).** En cada cambio de estado que hace un revisor (tomarla en revisión, pedir corrección, aprobar o rechazar), al estudiante le llega un aviso por dos vías (`App\Support\AvisoSolicitud`). El aviso dice "Tu solicitud N.º … ha cambiado de estado: En revisión" (o "Aprobada", "Rechazada"); el de la corrección, "Tienes un mensaje de observación sobre tu solicitud N.º …". El mensaje del revisor (el texto con formato y los archivos) se lee en la plataforma, en "Observaciones de la revisión":
 
-- **En la plataforma:** su panel muestra "Tienes 1 aviso nuevo" con un enlace directo a las observaciones de la solicitud. El aviso desaparece cuando abre esa solicitud (`notificaciones.leida_en`).
-- **Por correo** (`App\Notifications\SolicitudRevisada`): el mismo aviso, con un botón "Ver el mensaje" ("Ver mi solicitud" si fue aprobada). El correo no copia el comentario ni lleva los archivos; dice cuántos archivos hay.
+- **En la plataforma:** su panel muestra "Tienes 1 aviso nuevo" con el último cambio de estado de cada solicitud (si cambió dos veces antes de que entrara, solo el último) y un enlace directo a la solicitud, o a sus observaciones si trae un mensaje del revisor. El aviso desaparece cuando abre esa solicitud (`notificaciones.leida_en`).
+- **Por correo** (`App\Notifications\SolicitudRevisada`): el mismo aviso, con un botón "Ver el mensaje" ("Ver mi solicitud" si quedó en revisión o aprobada). El correo no copia el comentario ni lleva los archivos; dice cuántos archivos hay.
 
 Cada aviso queda dos veces en la tabla `notificaciones`: canal `plataforma` y canal `correo`, este con su resultado (`enviado` o `error`). Si el correo falla, el cambio de estado igual queda guardado, la ventana lo informa y el aviso de la plataforma queda. Con `MAIL_MAILER=log` (local) los correos no salen: quedan al final de `storage/logs/laravel.log`.
 
@@ -763,6 +882,15 @@ Lo que falta hacer ese día:
    - Con `INGRESO_LOCAL=true` el comando pide además una contraseña. Con `--contrasena` la cambia en una cuenta que ya existe.
 6. Poner `INGRESO_LOCAL=false` en el `.env` y ejecutar `php artisan optimize:clear` (sección 9.1).
 7. La columna `usuarios.password` y la tabla `password_reset_tokens` pueden quedarse. Borrarlas es opcional.
+
+### Correo con Microsoft 365 (Exchange Online)
+
+En la instalación local ningún correo sale de la plataforma: quedan escritos en `storage/logs/laravel.log` (`MAIL_MAILER=log`). Todos pasan por el canal `mail` de Laravel: los avisos de `app/Notifications`, que heredan de `AvisoDeSolicitud`, y el de "¿Olvidaste tu contraseña?". Ninguno sabe qué servidor los envía, así que conectar el correo institucional no cambia los avisos.
+
+Lo que hay que considerar ese día:
+
+- **No usar SMTP con usuario y contraseña.** Microsoft está retirando ese método (SMTP AUTH con autenticación básica) en Exchange Online. Ya no está disponible por defecto en los tenants creados después de diciembre de 2026. En los existentes se desactiva por defecto en un despliegue gradual desde fines de enero de 2027, aunque un administrador todavía puede reactivarlo. Microsoft anunciará la fecha del retiro definitivo en el segundo semestre de 2027 ([calendario de Microsoft](https://techcommunity.microsoft.com/blog/Exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)).
+- **Usar autenticación moderna (OAuth 2.0).** Hay dos caminos: Microsoft Graph (`sendMail`) o SMTP con OAuth 2.0. Los dos necesitan que TI registre la aplicación en Entra ID con permiso para enviar desde un buzón del IPSS, y un transporte de correo registrado con `Mail::extend` en `AppServiceProvider`. Ningún aviso cambia.
 
 El prototipo no debe utilizarse con información personal real ni desplegarse como sistema institucional de producción.
 

@@ -61,21 +61,46 @@ test('en revisión el menú ofrece solicitar corrección, aprobar y rechazar', f
         ->assertSee('Motivo del rechazo (obligatorio)');
 });
 
-test('el revisor toma la solicitud en revisión', function () {
+test('el revisor toma la solicitud en revisión y se avisa al estudiante (RF_12)', function () {
     $solicitud = crearSolicitud(crearEstudiante());
+    $estudiante = $solicitud->estudiante->usuario;
 
     $this->actingAs($this->revisor)
         ->post(route('staff.practices.take', $solicitud))
         ->assertRedirect(route('staff.practices.show', $solicitud))
-        ->assertSessionHas('practice_success', 'La solicitud quedó «En revisión».');
+        ->assertSessionHas('practice_success', 'La solicitud quedó «En revisión». Se avisó al estudiante en la plataforma y por correo.');
 
     expect(estadoDe($solicitud))->toBe(Estado::EN_REVISION)
         ->and($solicitud->fresh()->ultimoHistorial->usuario_id)->toBe($this->revisor->id)
         ->and(BitacoraAuditoria::where('accion', 'cambiar_estado_solicitud')->first()->detalle)
         ->toMatchArray(['antes' => Estado::RECEPCIONADO, 'despues' => Estado::EN_REVISION]);
 
-    // Tomarla no avisa al estudiante.
-    Notification::assertNothingSent();
+    // Como todo cambio de estado, avisa al estudiante en su panel y por correo.
+    Notification::assertSentTo($estudiante, SolicitudRevisada::class, function (SolicitudRevisada $aviso) use ($solicitud) {
+        return $aviso->tipo === SolicitudRevisada::EN_REVISION && $aviso->solicitud->is($solicitud);
+    });
+
+    expect(Notificacion::orderBy('canal')->get()->map->only(['usuario_id', 'tipo', 'canal', 'estado_envio', 'asunto'])->all())
+        ->toBe([
+            ['usuario_id' => $estudiante->id, 'tipo' => 'cambio_estado', 'canal' => 'correo', 'estado_envio' => 'enviado',
+                'asunto' => "Tu solicitud N.º {$solicitud->folio} ha cambiado de estado: En revisión"],
+            ['usuario_id' => $estudiante->id, 'tipo' => 'cambio_estado', 'canal' => 'plataforma', 'estado_envio' => 'enviado',
+                'asunto' => "Tu solicitud N.º {$solicitud->folio} ha cambiado de estado: En revisión"],
+        ]);
+});
+
+test('si el correo de «En revisión» falla, el cambio queda y se dice en pantalla', function () {
+    $solicitud = crearSolicitud(crearEstudiante());
+
+    Notification::swap(new ChannelManager(app()));
+    config(['mail.default' => 'no-existe']);
+
+    $this->actingAs($this->revisor)
+        ->post(route('staff.practices.take', $solicitud))
+        ->assertSessionHas('practice_success', 'La solicitud quedó «En revisión». No se pudo enviar el correo al estudiante: verá el aviso en su panel al ingresar.');
+
+    expect(estadoDe($solicitud))->toBe(Estado::EN_REVISION)
+        ->and(Notificacion::where('canal', 'plataforma')->sole()->leida_en)->toBeNull();
 });
 
 test('pedir corrección guarda el comentario saneado, avisa al estudiante y deja la solicitud pendiente de estudiante', function () {

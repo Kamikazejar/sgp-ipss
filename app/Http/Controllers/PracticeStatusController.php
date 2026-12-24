@@ -29,9 +29,11 @@ class PracticeStatusController extends Controller
     {
         $solicitud = $this->buscar($request, $solicitud);
 
-        ($this->cambiarEstado)($solicitud, $request->user(), CambiarEstadoSolicitud::TOMAR);
+        $avisado = ($this->cambiarEstado)($solicitud, $request->user(), CambiarEstadoSolicitud::TOMAR);
 
-        return $this->volver($solicitud)->with('practice_success', 'La solicitud quedó «En revisión».');
+        return $this->volver($solicitud)->with('practice_success', 'La solicitud quedó «En revisión». '.($avisado
+            ? 'Se avisó al estudiante en la plataforma y por correo.'
+            : 'No se pudo enviar el correo al estudiante: verá el aviso en su panel al ingresar.'));
     }
 
     public function corregir(Request $request, int $solicitud): RedirectResponse

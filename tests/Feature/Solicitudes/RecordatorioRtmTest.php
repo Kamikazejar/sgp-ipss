@@ -210,7 +210,10 @@ test('el recordatorio aparece en el panel del estudiante solo cuando se envía',
     $this->travelTo(now()->setDate(2026, 10, 5)->setTime(8, 0));
     enviarRecordatorios();
 
-    $this->actingAs($estudiante)->get(route('student.dashboard'))->assertSee($asunto);
+    // No reemplaza al aviso de la aprobación: los dos se ven.
+    $this->actingAs($estudiante)->get(route('student.dashboard'))
+        ->assertSee('Tienes 2 avisos nuevos')
+        ->assertSeeInOrder([$asunto, "Tu solicitud N.º {$solicitud->folio} ha cambiado de estado: Aprobada"]);
 });
 
 test('la convencional no muestra próximos pasos de EVA', function () {

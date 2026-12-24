@@ -21,7 +21,10 @@ class GrupoTrabajo extends Model
 
     public const CONFIRMADO = 'confirmado';
 
-    /** Integrantes que pide HU-03 E2. Coordinación puede pasar del máximo como excepción. */
+    /**
+     * Integrantes que pide HU-03 E2. Solo para que nadie quede solo, Coordinación puede sumar
+     * un 4.º como excepción (App\Actions\ConformarEquipos::motivoSinExcepcion).
+     */
     public const MIN_INTEGRANTES = 2;
 
     public const MAX_INTEGRANTES = 3;

@@ -9,6 +9,7 @@ use App\Models\Inscrito;
 use App\Models\PeriodoAcademico;
 use App\Models\Solicitud;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,8 +20,9 @@ use Illuminate\Validation\ValidationException;
  *   con cupo, de su carrera y periodo; sale mientras no esté confirmado. Todo eso, hasta el
  *   cierre de la inscripción (PeriodoAcademico::equiposAbiertosAEstudiantes).
  * - Coordinación o Dirección mueven integrantes (a otro equipo, a uno nuevo o fuera de todo
- *   equipo), pueden pasar del máximo como excepción, confirman o reabren y asignan la sección.
- *   Cerrada la inscripción, reparten de una vez a quienes quedaron sin equipo (repartir).
+ *   equipo), confirman o reabren y asignan la sección. Cerrada la inscripción, reparten de una
+ *   vez a quienes quedaron sin equipo (repartir). Solo cuando un estudiante queda solo y ningún
+ *   equipo tiene cupo, lo suman a uno lleno como excepción: 4 integrantes (motivoSinExcepcion).
  * - Un equipo confirmado no cambia de integrantes: hay que reabrirlo. Uno que queda vacío se
  *   borra. Terminado el periodo, los equipos ya no cambian. Cada cambio queda en la bitácora.
  *
@@ -116,7 +118,8 @@ class ConformarEquipos
 
     /**
      * Mueve al estudiante a otro equipo ($destino), a uno nuevo ('nuevo') o fuera de todo
-     * equipo (null). Con $excepcion, puede dejar al equipo de destino sobre el máximo.
+     * equipo (null). Con $excepcion, y solo si le corresponde (motivoSinExcepcion), puede
+     * entrar a un equipo lleno, que queda con uno sobre el máximo.
      */
     public function mover(Solicitud $solicitud, GrupoTrabajo|string|null $destino, bool $excepcion = false): ?GrupoTrabajo
     {
@@ -148,9 +151,8 @@ class ConformarEquipos
 
                 $sobreElMaximo = ! $destino->tieneCupo();
 
-                if ($sobreElMaximo && ! $excepcion) {
-                    $this->fallar("El {$destino->nombre} ya tiene {$destino->cantidadIntegrantes()} integrantes. Si corresponde, "
-                        .'marca «Excepción» para sumar uno más.');
+                if ($sobreElMaximo) {
+                    $this->exigirExcepcion($solicitud, $origen, $destino, $excepcion);
                 }
             } elseif (! $origen) {
                 $this->fallar('No está en un equipo.');
@@ -180,9 +182,10 @@ class ConformarEquipos
      * los que les faltan integrantes para el mínimo, después los que tienen cupo, y con el resto
      * forma equipos nuevos de 3 (o de 2, para que nadie quede solo). Los equipos confirmados no
      * se tocan. Si queda una sola persona y no hay cupo, sigue sin equipo: Coordinación la suma
-     * a uno con «Excepción». Cada ubicación queda en la bitácora (mover_integrante, reparto).
+     * a uno con «Excepción», o reabre un equipo confirmado que tenga cupo (confirmadosConCupo).
+     * Cada ubicación queda en la bitácora (mover_integrante, reparto).
      *
-     * @return array{existentes: int, nuevos: array<string, int>, sinUbicar: list<string>, bajoMinimo: list<string>}
+     * @return array{existentes: int, nuevos: array<string, int>, sinUbicar: list<string>, bajoMinimo: list<string>, confirmadosConCupo: list<string>}
      */
     public function repartir(PeriodoAcademico $periodo, int $carreraId): array
     {
@@ -258,6 +261,14 @@ class ConformarEquipos
                 'sinUbicar' => $sinUbicar,
                 'bajoMinimo' => $grupos->filter(fn (GrupoTrabajo $grupo) => $grupo->integrantes_count < GrupoTrabajo::MIN_INTEGRANTES)
                     ->pluck('nombre')->all(),
+                // Con un equipo confirmado con cupo, a quien quedó solo no le corresponde la «Excepción».
+                'confirmadosConCupo' => $sinUbicar === [] ? [] : GrupoTrabajo::de($periodo, $carreraId)
+                    ->where('estado', GrupoTrabajo::CONFIRMADO)
+                    ->withCount('integrantes')
+                    ->enOrden()
+                    ->get()
+                    ->filter(fn (GrupoTrabajo $grupo) => $grupo->tieneCupo())
+                    ->pluck('nombre')->values()->all(),
             ];
         });
     }
@@ -332,6 +343,65 @@ class ConformarEquipos
     }
 
     // ----- Reglas -----
+
+    /**
+     * Por qué no le corresponde la «Excepción» a este estudiante (null: le corresponde). Es solo
+     * para que nadie curse solo el Taller (HU-03 E2: equipos de 2 a 3): el estudiante quedó solo
+     * (sin equipo o como único integrante del suyo), ningún otro equipo de su periodo y carrera
+     * tiene cupo (tampoco uno confirmado, que se puede reabrir) y no hay otro estudiante sin equipo
+     * con quien formar uno. Entonces puede entrar a un equipo lleno como 4.º integrante.
+     *
+     * @param  GrupoTrabajo|null  $propio  Su equipo, si tiene, con los integrantes contados o cargados.
+     * @param  Collection<int, GrupoTrabajo>  $grupos  Los equipos de su periodo y carrera, también con los integrantes.
+     * @param  int  $otrosSinEquipo  Los demás estudiantes de su periodo y carrera con la Clínica aprobada y sin equipo.
+     */
+    public static function motivoSinExcepcion(Solicitud $solicitud, ?GrupoTrabajo $propio, Collection $grupos, int $otrosSinEquipo): ?string
+    {
+        if ($propio && $propio->cantidadIntegrantes() > 1) {
+            return "{$solicitud->estudiante->usuario->nombre_completo} está en el {$propio->nombre}, con más integrantes.";
+        }
+
+        $conCupo = $grupos->first(fn (GrupoTrabajo $grupo) => ! $grupo->is($propio) && $grupo->tieneCupo());
+
+        if ($conCupo) {
+            return $conCupo->estaConfirmado()
+                ? "El {$conCupo->nombre} todavía tiene cupo: está confirmado, reábrelo para sumar integrantes."
+                : "El {$conCupo->nombre} todavía tiene cupo.";
+        }
+
+        return match (true) {
+            $otrosSinEquipo === 1 => 'Hay otro estudiante sin equipo: pueden formar uno entre los dos.',
+            $otrosSinEquipo > 1 => "Hay {$otrosSinEquipo} estudiantes más sin equipo: pueden formar equipos entre ellos.",
+            default => null,
+        };
+    }
+
+    /**
+     * Un equipo lleno recibe a uno más solo como excepción: si al estudiante le corresponde
+     * (motivoSinExcepcion) y Coordinación marca «Excepción». Nunca pasa de uno sobre el máximo.
+     */
+    private function exigirExcepcion(Solicitud $solicitud, ?GrupoTrabajo $origen, GrupoTrabajo $destino, bool $excepcion): void
+    {
+        $cantidad = $destino->cantidadIntegrantes();
+
+        if ($cantidad > GrupoTrabajo::MAX_INTEGRANTES) {
+            $this->fallar("El {$destino->nombre} ya tiene {$cantidad} integrantes: con la «Excepción», un equipo llega como máximo a "
+                .(GrupoTrabajo::MAX_INTEGRANTES + 1).'.');
+        }
+
+        $grupos = GrupoTrabajo::de($solicitud->periodo, $solicitud->estudiante->carrera_id)->withCount('integrantes')->get();
+        $otrosSinEquipo = Solicitud::sinEquipo($solicitud->periodo, $solicitud->estudiante->carrera_id)->whereKeyNot($solicitud->id)->count();
+        $motivo = self::motivoSinExcepcion($solicitud, $origen ? $grupos->firstWhere('id', $origen->id) : null, $grupos, $otrosSinEquipo);
+
+        if ($motivo !== null) {
+            $this->fallar("El {$destino->nombre} ya tiene {$cantidad} integrantes, el máximo. {$motivo} La «Excepción» es solo para "
+                .'quien quedó solo y no tiene ningún equipo con cupo.');
+        }
+
+        if (! $excepcion) {
+            $this->fallar("El {$destino->nombre} ya tiene {$cantidad} integrantes. Si corresponde, marca «Excepción» para sumar uno más.");
+        }
+    }
 
     private function exigirQuePuedeFormarEquipo(Solicitud $solicitud, string $mensaje): void
     {

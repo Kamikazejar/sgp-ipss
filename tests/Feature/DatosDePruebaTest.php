@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\Storage;
 
 /*
 | Datos de prueba del equipo (DatosDePruebaSeeder, comando sgp:datos-prueba). Hoy: 09-12-2026,
-| con el T3-2026 en curso (inscripción cerrada) y la inscripción del T1-2027 abierta.
+| la semana para la que está armado el escenario (las fechas no se corren), con el T3-2026 en
+| curso (inscripción cerrada) y la inscripción del T1-2027 abierta. Con otras fechas de carga:
+| DatosDePruebaFechasTest.
 */
 
 beforeEach(function () {
@@ -102,7 +104,7 @@ test('deja los equipos del Taller, la sección de los individuales y las inscrip
         ->all();
 
     expect($equipos(periodoDePrueba(2026, 3)))->toBe([
-        'Grupo 1' => [GrupoTrabajo::CONFIRMADO, 4],
+        'Grupo 1' => [GrupoTrabajo::CONFIRMADO, 3],
         'Grupo 2' => [GrupoTrabajo::EN_FORMACION, 1],
         'Grupo 3' => [GrupoTrabajo::EN_FORMACION, 2],
     ])

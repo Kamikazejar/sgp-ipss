@@ -66,7 +66,9 @@ class PeriodoAcademico extends Model
 
     /**
      * El periodo que recibe inscripciones hoy. En la demostración local con
-     * INSCRIPCION_ABIERTA_DEMO, si ninguno está en fecha, el periodo activo.
+     * INSCRIPCION_ABIERTA_DEMO, si ninguno está en fecha, el periodo activo, pero solo
+     * mientras su trimestre no termine: una inscripción nunca cae en un periodo terminado
+     * (ahí la Clínica aprobada ya no podría formar su equipo).
      */
     public static function conInscripcionAbiertaHoy(): ?self
     {
@@ -76,7 +78,10 @@ class PeriodoAcademico extends Model
             return $periodo;
         }
 
-        return static::where('activo', true)->latest('fecha_inicio')->first();
+        return static::where('activo', true)
+            ->whereDate('fecha_fin', '>=', now()->toDateString())
+            ->latest('fecha_inicio')
+            ->first();
     }
 
     public static function inscripcionAbiertaDemo(): bool

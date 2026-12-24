@@ -3,22 +3,36 @@
 namespace App\Notifications;
 
 use App\Models\ConfiguracionInstitucional;
+use App\Models\Estado;
 use App\Models\Notificacion;
 use App\Models\Solicitud;
 
 /**
- * Aviso al estudiante cuando un revisor pide correcciones, aprueba o rechaza su
- * solicitud. El mensaje del revisor (con su formato y sus archivos adjuntos) se lee
- * en la plataforma: el aviso solo dice que hay un mensaje y lleva a la solicitud.
- * El mismo texto se muestra en el panel del estudiante (AvisoSolicitud).
+ * Aviso al estudiante en cada cambio de estado que hace un revisor (RF_12): la toma en
+ * revisión, pide correcciones, la aprueba o la rechaza. El asunto, que también es el aviso de
+ * su panel, dice «Tu solicitud N.º … ha cambiado de estado: …»; la corrección, que trae un
+ * mensaje que leer, dice «Tienes un mensaje de observación…». El mensaje del revisor (con su
+ * formato y sus archivos adjuntos) se lee en la plataforma: el aviso solo dice que hay un
+ * mensaje y lleva a la solicitud. El mismo texto se muestra en el panel del estudiante
+ * (AvisoSolicitud).
  */
 class SolicitudRevisada extends AvisoDeSolicitud
 {
+    public const EN_REVISION = 'en_revision';
+
     public const CORRECCION = 'correccion';
 
     public const APROBADA = 'aprobada';
 
     public const RECHAZADA = 'rechazada';
+
+    /** El estado en que queda la solicitud con cada aviso. */
+    private const ESTADOS = [
+        self::EN_REVISION => Estado::EN_REVISION,
+        self::CORRECCION => Estado::REQUIERE_CORRECCION,
+        self::APROBADA => Estado::APROBADA,
+        self::RECHAZADA => Estado::RECHAZADA,
+    ];
 
     public function __construct(
         Solicitud $solicitud,
@@ -32,29 +46,39 @@ class SolicitudRevisada extends AvisoDeSolicitud
     {
         $folio = $this->solicitud->folio;
 
-        return match ($this->tipo) {
-            self::CORRECCION => "Tienes un mensaje de observación sobre tu solicitud N.º {$folio}",
-            self::APROBADA => "Tu solicitud N.º {$folio} fue aprobada",
-            self::RECHAZADA => "Tu solicitud N.º {$folio} fue rechazada",
-        };
+        return $this->tipo === self::CORRECCION
+            ? "Tienes un mensaje de observación sobre tu solicitud N.º {$folio}"
+            : "Tu solicitud N.º {$folio} ha cambiado de estado: {$this->estado()}";
     }
 
-    /** La solicitud del estudiante; con mensaje, directo a las observaciones. */
+    /** La solicitud del estudiante; con mensaje del revisor, directo a las observaciones. */
     public function enlace(): string
     {
         $ruta = route('student.practices.show', $this->solicitud->id);
 
-        return $this->tipo === self::APROBADA ? $ruta : $ruta.'#observaciones';
+        return $this->traeMensaje() ? $ruta.'#observaciones' : $ruta;
     }
 
     public function tipoNotificacion(): string
     {
-        return $this->tipo === self::APROBADA ? Notificacion::TIPO_CAMBIO_ESTADO : Notificacion::TIPO_OBSERVACION;
+        return $this->traeMensaje() ? Notificacion::TIPO_OBSERVACION : Notificacion::TIPO_CAMBIO_ESTADO;
     }
 
     protected function textoBoton(): string
     {
-        return $this->tipo === self::APROBADA ? 'Ver mi solicitud' : 'Ver el mensaje';
+        return $this->traeMensaje() ? 'Ver el mensaje' : 'Ver mi solicitud';
+    }
+
+    /** La corrección y el rechazo traen un mensaje del revisor (observaciones). */
+    private function traeMensaje(): bool
+    {
+        return in_array($this->tipo, [self::CORRECCION, self::RECHAZADA], true);
+    }
+
+    /** El nombre del estado en que quedó la solicitud: «En revisión», «Aprobada»... */
+    private function estado(): string
+    {
+        return Estado::porCodigo(self::ESTADOS[$this->tipo])->nombre;
     }
 
     protected function lineas(): array
@@ -62,6 +86,11 @@ class SolicitudRevisada extends AvisoDeSolicitud
         $folio = $this->solicitud->folio;
 
         return match ($this->tipo) {
+            self::EN_REVISION => [
+                "Tu solicitud de práctica N.º {$folio} ha cambiado de estado: ahora está «{$this->estado()}».",
+                'Un revisor está revisando tus antecedentes y documentos. Te avisaremos en la plataforma y por correo '
+                    .'cuando la apruebe, la rechace o te pida alguna corrección.',
+            ],
             self::CORRECCION => [
                 "Tienes un mensaje de observación en la plataforma referente a tu solicitud de práctica N.º {$folio}. "
                     .'La solicitud quedó «Pendiente de estudiante»: ingresa para ver qué debes corregir.',

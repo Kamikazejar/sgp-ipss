@@ -25,7 +25,8 @@ return [
     | Inscripción siempre abierta para la demostración (INSCRIPCION_ABIERTA_DEMO en .env).
     |
     | true:  si ningún periodo tiene la inscripción abierta hoy, el periodo activo recibe
-    |        inscripciones igual, para probar en cualquier fecha. Solo funciona con
+    |        inscripciones igual, para probar en cualquier fecha, mientras su trimestre no
+    |        termine (nunca se inscribe en un periodo terminado). Solo funciona con
     |        APP_ENV=local: en la versión oficial no tiene efecto aunque quede en true.
     | false: se respetan las fechas de inscripción de cada periodo.
     |

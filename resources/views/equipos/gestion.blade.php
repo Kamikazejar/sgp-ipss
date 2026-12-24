@@ -1,5 +1,6 @@
 {{-- Equipos y secciones del Taller de Integración (RF_13). Ver App\Http\Controllers\TeamManagementController. --}}
 @php
+    use App\Actions\ConformarEquipos;
     use App\Models\GrupoTrabajo;
     use App\Models\Inscrito;
 
@@ -20,8 +21,9 @@
         carrera y periodo, hasta el cierre de la inscripción. Después, ubica tú a quienes quedaron sin equipo: uno por uno o
         con «Repartir automáticamente». Aquí también confirmas los equipos (ya no pueden salir ni sumarse otros), mueves
         integrantes y asignas la sección del Taller de Integración, también a quienes lo cursan en forma individual
-        (convencional y convalidaciones). Para cambiar un equipo confirmado, reábrelo. Si todos los equipos están llenos,
-        puedes sumar un integrante más marcando «Excepción». En el «Informe del Taller» ves quién está en cada sección y
+        (convencional y convalidaciones). Para cambiar un equipo confirmado, reábrelo. Solo si un estudiante queda solo y
+        ningún equipo tiene cupo, aparece «Excepción»: así entra a un equipo lleno como 4.º integrante, para que nadie curse
+        solo. En el «Informe del Taller» ves quién está en cada sección y
         lo descargas como planilla. Con la «Lista del Taller» inscribes de oficio en la Clínica a quienes no hicieron
         solicitud (se marcan «de oficio»).
     </div>
@@ -204,7 +206,12 @@
                                         </td>
                                         @if ($vigente)
                                             <td>
-                                                @include('equipos.partials.elegir-equipo', ['opciones' => $enFormacion, 'conSinEquipo' => false, 'boton' => 'Asignar'])
+                                                @include('equipos.partials.elegir-equipo', [
+                                                    'opciones' => $enFormacion,
+                                                    'conSinEquipo' => false,
+                                                    'conExcepcion' => ConformarEquipos::motivoSinExcepcion($solicitud, null, $grupos, $sinEquipo->count() - 1) === null,
+                                                    'boton' => 'Asignar',
+                                                ])
                                             </td>
                                         @endif
                                     </tr>
@@ -281,6 +288,8 @@
                                                 @include('equipos.partials.elegir-equipo', [
                                                     'opciones' => $enFormacion->reject(fn ($otro) => $otro->is($grupo)),
                                                     'conSinEquipo' => true,
+                                                    'conExcepcion' => $cantidad === 1
+                                                        && ConformarEquipos::motivoSinExcepcion($solicitud, $grupo, $grupos, $sinEquipo->count()) === null,
                                                     'boton' => 'Mover',
                                                 ])
                                             </td>

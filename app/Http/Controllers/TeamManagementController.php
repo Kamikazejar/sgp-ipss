@@ -137,9 +137,13 @@ class TeamManagementController extends Controller
 
         $resultado = $equipos->repartir($periodo, $carrera->id);
 
+        $confirmadoConCupo = $resultado['confirmadosConCupo'][0] ?? null;
+
         return $this->volver($periodo->id, $carrera->id, self::mensajeDeReparto($resultado))
             ->with('equipos_avisos', [
-                ...array_map(fn (string $nombre) => "{$nombre} sigue sin equipo: no quedan equipos con cupo. Súmalo a uno marcando «Excepción».", $resultado['sinUbicar']),
+                ...array_map(fn (string $nombre) => $confirmadoConCupo
+                    ? "{$nombre} sigue sin equipo: los equipos en formación están llenos, pero el {$confirmadoConCupo}, confirmado, tiene cupo. Reábrelo para sumar ahí a {$nombre}."
+                    : "{$nombre} sigue sin equipo: no quedan equipos con cupo. Súmalo a uno marcando «Excepción».", $resultado['sinUbicar']),
                 ...array_map(fn (string $grupo) => "El {$grupo} sigue con menos de ".GrupoTrabajo::MIN_INTEGRANTES.' integrantes: no alcanzaron los estudiantes sin equipo.', $resultado['bajoMinimo']),
             ]);
     }
@@ -147,7 +151,7 @@ class TeamManagementController extends Controller
     /**
      * «Se ubicó a 5 estudiantes: 2 en equipos que ya existían y 3 en el equipo nuevo Grupo 4.»
      *
-     * @param  array{existentes: int, nuevos: array<string, int>, sinUbicar: list<string>, bajoMinimo: list<string>}  $resultado
+     * @param  array{existentes: int, nuevos: array<string, int>, sinUbicar: list<string>, bajoMinimo: list<string>, confirmadosConCupo: list<string>}  $resultado
      */
     private static function mensajeDeReparto(array $resultado): string
     {

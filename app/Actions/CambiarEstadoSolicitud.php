@@ -33,9 +33,9 @@ use Throwable;
  *
  * Nada cambia solo por abrir la solicitud. Cada cambio queda en el historial (quién y
  * cuándo) y en la bitácora; las correcciones y el motivo del rechazo, en observaciones,
- * con los archivos de evidencia que adjunte el revisor (opcionales). Al pedir corrección,
- * aprobar o rechazar se avisa al estudiante en su panel y por correo, después de guardar:
- * si el correo falla, el cambio igual queda hecho.
+ * con los archivos de evidencia que adjunte el revisor (opcionales). En cada cambio (tomarla,
+ * pedir corrección, aprobar o rechazar) se avisa al estudiante en su panel y por correo
+ * (RF_12, SolicitudRevisada), después de guardar: si el correo falla, el cambio igual queda hecho.
  *
  * Al aprobar una modalidad que requiere seguro escolar (la convencional) se emite su carta de
  * presentación en la misma transacción (EmitirCartaPresentacion).
@@ -85,7 +85,7 @@ class CambiarEstadoSolicitud
      * @param  string|null  $comentarioHtml  Ya saneado (TextoEnriquecido); obligatorio para corregir y rechazar.
      * @param  list<UploadedFile>  $adjuntos  Ya validados; solo se guardan al pedir corrección o rechazar.
      * @param  string|null  $areaCarta  Al aprobar una convencional: el área que dice su carta.
-     * @return bool|null Si el aviso al estudiante salió (null si esta acción no avisa).
+     * @return bool Si el correo del aviso al estudiante salió (el aviso del panel queda siempre).
      */
     public function __invoke(
         Solicitud $solicitud,
@@ -94,7 +94,7 @@ class CambiarEstadoSolicitud
         ?string $comentarioHtml = null,
         array $adjuntos = [],
         ?string $areaCarta = null,
-    ): ?bool {
+    ): bool {
         [$desde, $hacia, $permiso] = self::ACCIONES[$accion];
 
         if (! $usuario->tienePermiso($permiso)) {
@@ -157,15 +157,11 @@ class CambiarEstadoSolicitud
         $solicitud->unsetRelation('ultimoHistorial');
 
         $aviso = match ($accion) {
+            self::TOMAR => SolicitudRevisada::EN_REVISION,
             self::CORREGIR => SolicitudRevisada::CORRECCION,
             self::APROBAR => SolicitudRevisada::APROBADA,
             self::RECHAZAR => SolicitudRevisada::RECHAZADA,
-            default => null,
         };
-
-        if ($aviso === null) {
-            return null;
-        }
 
         return AvisoSolicitud::enviar(
             $solicitud->estudiante->usuario,
