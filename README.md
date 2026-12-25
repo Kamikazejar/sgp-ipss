@@ -69,10 +69,11 @@ Modelos ─ app/Models (Eloquent)
    │
    ├──► MySQL ─ estructura en database/migrations
    ├──► Archivos ─ Storage, disco privado storage/app/private
-   └──► Correo ─ canal mail de Laravel; el servidor lo define MAIL_MAILER
+   └──► Correo ─ canal mail de Laravel; MAIL_MAILER elige el servidor:
+                 log (hoy) o microsoft-graph (app/Mail/Transport, apagado)
 
 Consola ─ routes/console.php y app/Console/Commands:
-   sgp:recordatorios-rtm (cada hora), sgp:admin y sgp:datos-prueba
+   sgp:recordatorios-rtm (cada hora), sgp:admin, sgp:datos-prueba y sgp:probar-correo
 ```
 
 | Capa | Dónde | Qué hace |
@@ -84,9 +85,10 @@ Consola ─ routes/console.php y app/Console/Commands:
 | Acciones | `app/Actions` | Los procesos de negocio. Los que guardan cambios lo hacen en una transacción, y bloquean las filas que dos personas podrían cambiar a la vez |
 | Apoyo | `app/Support` | Piezas sin pantalla propia: alcances, envío de avisos, texto con formato, lectura de la lista del Taller, informe del Taller y descargas |
 | Avisos | `app/Notifications` | El correo de cada aviso |
+| Correo | `app/Mail/Transport`, `config/mail.php` | `MicrosoftGraphTransport` envía por Microsoft Graph cuando `MAIL_MAILER=microsoft-graph`. En esta versión está apagado: los correos quedan en el registro (`log`) |
 | Modelos | `app/Models` | Tablas, relaciones, consultas con nombre (scopes) y constantes de catálogo (estados, roles, permisos, modalidades) |
 | Vistas | `resources/views`, `app/View/Components`, `app/Livewire` | Pantallas Blade, componentes reutilizables (`<x-avisos-pendientes />`) y el ingreso y el perfil con Livewire y Volt |
-| Consola | `routes/console.php`, `app/Console/Commands` | Recordatorio del RTM final cada hora, primer administrador y datos de prueba |
+| Consola | `routes/console.php`, `app/Console/Commands` | Recordatorio del RTM final cada hora, primer administrador, datos de prueba y correo de prueba |
 | Datos | `database/migrations`, `database/seeders` | Estructura de la base de datos y catálogos |
 | Pruebas | `tests/Feature`, `tests/Unit` | Pruebas con Pest (sección 20) |
 
@@ -95,12 +97,13 @@ Consola ─ routes/console.php y app/Console/Commands:
 ```text
 app/
     Actions/             Procesos de negocio
-    Console/Commands/    sgp:admin y sgp:datos-prueba
+    Console/Commands/    sgp:admin, sgp:datos-prueba y sgp:probar-correo
     Http/
         Controllers/     Peticiones web
         Middleware/      CuentaActiva y PerfilEstudianteCompleto
         Requests/        Validación de la inscripción
     Livewire/            Formulario de ingreso y cierre de sesión
+    Mail/Transport/      Envío por Microsoft Graph (apagado)
     Models/              Modelos Eloquent
     Notifications/       Correos de los avisos
     Providers/           Gates, eventos y Volt
@@ -108,6 +111,7 @@ app/
     Support/             Piezas reutilizables
     View/Components/     Componentes Blade
 config/sgp.php           Interruptores INGRESO_LOCAL e INSCRIPCION_ABIERTA_DEMO
+config/mail.php          Servidor de correo (MAIL_MAILER): log o microsoft-graph
 database/
     migrations/
     seeders/
@@ -136,6 +140,7 @@ tests/
 | Recordatorio del RTM final | Comando `sgp:recordatorios-rtm` | `EnviarRecordatoriosRtm`, aviso `RecordatorioRtmFinal` |
 | Personas | `StaffMemberController`, `StudentController`, `AccountStatusController` | `AlcanceFuncionarios`, `AlcanceEstudiantes`, `DatosEstudiante` |
 | Administración | `RolePermissionController`, `InstitutionalSettingsController`, `AcademicPeriodController`, `TemplateController` | `Permiso::CATALOGO`, `BitacoraAuditoria::registrar`, `DescargaDocumento` |
+| Correo con Microsoft 365 (apagado) | Comando `sgp:probar-correo` | `MicrosoftGraphTransport`, registrado con `Mail::extend` en `AppServiceProvider` |
 
 ### 4.4. Principios de diseño
 
@@ -151,8 +156,9 @@ tests/
 - **Permisos:** `Permiso::CATALOGO` es la única lista de permisos. `AppServiceProvider` crea un Gate por cada uno y `PermisoSeeder` los copia a la tabla. Un permiso nuevo es una línea en el catálogo.
 - **Estados:** `CambiarEstadoSolicitud::ACCIONES` es una tabla que dice, para cada acción, desde qué estados se puede, a qué estado pasa y qué permiso exige. Una transición nueva es una fila más; la revisión del estado de origen, del permiso y el bloqueo es la misma para todas.
 - **Documentos:** lo que pide cada modalidad es un dato (`modalidad_tipo_documento`), no código. Coordinación agrega un documento desde «Plantillas», y el formulario y su validación (`StoreSolicitudRequest`, `ReglasDocumento`) lo piden sin cambiar el código.
+- **Correo:** el envío por Microsoft Graph se agregó como un transporte nuevo (`MicrosoftGraphTransport`), registrado con `Mail::extend`. Para agregarlo no se tocó ningún aviso, acción ni controlador.
 
-**Sustitución de Liskov (la L).** `AvisoSolicitud::enviar` recibe cualquier `AvisoDeSolicitud` y funciona igual con las cuatro subclases: las registra y las envía sin preguntar de qué tipo son.
+**Sustitución de Liskov (la L).** `AvisoSolicitud::enviar` recibe cualquier `AvisoDeSolicitud` y funciona igual con las cuatro subclases: las registra y las envía sin preguntar de qué tipo son. Lo mismo pasa con el correo: `MicrosoftGraphTransport` cumple el contrato de transporte de Symfony Mailer (`TransportInterface`, por medio de `AbstractTransport`), el mismo que cumplen `log` y `smtp`, y cuando falla lanza `TransportException`, como el de SMTP. Por eso `AvisoSolicitud` registra el error igual con cualquier servidor.
 
 **Segregación de interfaces (la I).** No se crearon interfaces propias, porque cada pieza tiene una sola implementación: una interfaz sería una capa sin uso. Se implementan las de Laravel cuando corresponde, como `ValidationRule` en `RutChileno`.
 
@@ -173,6 +179,7 @@ tests/
 
 - **Repositorios:** Eloquent ya es la capa de datos, y un repositorio encima solo repetiría sus métodos.
 - **Colas:** los avisos se envían en el momento (`notifyNow`). Así quien cambia el estado sabe enseguida si el correo falló, y el servidor no necesita un proceso de colas. Si el volumen creciera, se pueden enviar con las colas de Laravel.
+- **SDK de Microsoft:** el transporte de Graph usa el cliente HTTP de Laravel. Son dos peticiones (pedir el permiso y enviar el correo), y un SDK habría agregado un paquete al proyecto.
 - **Pantallas de mantenimiento:** funcionarios, estudiantes, periodos, roles, configuración y plantillas guardan sus cambios en su propio controlador, con su transacción y su registro en la bitácora, porque ninguna otra parte usa esa lógica.
 
 ### 4.5. Patrones de diseño
@@ -191,6 +198,7 @@ tests/
 | Transacción con bloqueo de filas | `DB::transaction` y `lockForUpdate` en las acciones | Dos personas a la vez no dejan datos a medias, como dos estudiantes que toman el último cupo de un equipo |
 | Lista blanca | `TextoEnriquecido` | El HTML del revisor se vuelve a armar solo con las etiquetas permitidas |
 | Consultas con nombre (scopes) | Modelos (`scopeACargoDe`, `scopeConEstado`) | Consultas reutilizables con un nombre del negocio |
+| Adaptador (Adapter) | `MicrosoftGraphTransport` | Traduce el correo de Laravel (Symfony Mailer) a la API `sendMail` de Microsoft Graph. `MAIL_MAILER` lo elige sin tocar el código |
 | Bitácora de auditoría | `BitacoraAuditoria::registrar` | Cada cambio administrativo queda con quién, cuándo y qué |
 | Componentes de vista | `app/View/Components` | Bloques de pantalla reutilizables |
 
@@ -201,7 +209,9 @@ En esta versión la plataforma no se conecta a ningún servicio de Microsoft. Se
 | Servicio | En esta versión | En la versión oficial | Lo que ya está listo |
 |---|---|---|---|
 | Ingreso (Microsoft Entra ID) | Ingreso local con contraseña (`INGRESO_LOCAL=true`) | OAuth 2.0 / OpenID Connect con Laravel Socialite | `usuarios.microsoft_id`, contraseña opcional, el interruptor `INGRESO_LOCAL` y `sgp:admin` sin contraseña (sección 18) |
-| Correo (Exchange Online) | Registro local (`MAIL_MAILER=log`) | Correo institucional con autenticación moderna (sección 18) | Todo correo sale por el canal `mail` de Laravel: cambiar el servidor es configuración y, a lo más, un transporte registrado con `Mail::extend`. Ningún aviso cambia |
+| Correo (Exchange Online) | Registro local (`MAIL_MAILER=log`) | Microsoft Graph con OAuth 2.0, desde un buzón del IPSS (`MAIL_MAILER=microsoft-graph`, sección 18) | El transporte `MicrosoftGraphTransport`, probado y apagado, y el comando `sgp:probar-correo`. Todo correo sale por el canal `mail` de Laravel, así que ningún aviso cambia |
+
+El correo ya está programado: encenderlo es configuración. El ingreso con Microsoft está planificado, pero falta programarlo (sección 18).
 
 ### 4.7. Convenciones de Laravel
 
@@ -887,10 +897,51 @@ Lo que falta hacer ese día:
 
 En la instalación local ningún correo sale de la plataforma: quedan escritos en `storage/logs/laravel.log` (`MAIL_MAILER=log`). Todos pasan por el canal `mail` de Laravel: los avisos de `app/Notifications`, que heredan de `AvisoDeSolicitud`, y el de "¿Olvidaste tu contraseña?". Ninguno sabe qué servidor los envía, así que conectar el correo institucional no cambia los avisos.
 
-Lo que hay que considerar ese día:
+**Por qué Microsoft Graph y no SMTP.** Microsoft está retirando el SMTP con usuario y contraseña (SMTP AUTH con autenticación básica) en Exchange Online. Ya no está disponible por defecto en los tenants creados después de diciembre de 2026. En los existentes se desactiva por defecto en un despliegue gradual desde fines de enero de 2027, aunque un administrador todavía puede reactivarlo. Microsoft anunciará la fecha del retiro definitivo en el segundo semestre de 2027 ([calendario de Microsoft](https://techcommunity.microsoft.com/blog/Exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)). Por eso la plataforma envía con Microsoft Graph y autenticación moderna (OAuth 2.0): se identifica con los datos de su aplicación en Entra ID, sin la contraseña de ningún buzón.
 
-- **No usar SMTP con usuario y contraseña.** Microsoft está retirando ese método (SMTP AUTH con autenticación básica) en Exchange Online. Ya no está disponible por defecto en los tenants creados después de diciembre de 2026. En los existentes se desactiva por defecto en un despliegue gradual desde fines de enero de 2027, aunque un administrador todavía puede reactivarlo. Microsoft anunciará la fecha del retiro definitivo en el segundo semestre de 2027 ([calendario de Microsoft](https://techcommunity.microsoft.com/blog/Exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)).
-- **Usar autenticación moderna (OAuth 2.0).** Hay dos caminos: Microsoft Graph (`sendMail`) o SMTP con OAuth 2.0. Los dos necesitan que TI registre la aplicación en Entra ID con permiso para enviar desde un buzón del IPSS, y un transporte de correo registrado con `Mail::extend` en `AppServiceProvider`. Ningún aviso cambia.
+Lo que ya está hecho (apagado):
+
+- El transporte `App\Mail\Transport\MicrosoftGraphTransport`, registrado con `Mail::extend` en `AppServiceProvider`, y el servidor `microsoft-graph` en `config/mail.php`. Pide el permiso (token) a Entra ID, lo reutiliza desde la caché mientras dura (cerca de una hora) y envía cada correo con `sendMail` desde el buzón de `MAIL_FROM_ADDRESS`. Lleva el asunto, el texto con formato, los destinatarios (también en copia y copia oculta), la dirección de respuesta y los adjuntos. Microsoft guarda una copia en «Elementos enviados» del buzón. No usa paquetes nuevos, solo el cliente HTTP de Laravel.
+- Si Microsoft rechaza el correo o no responde, el envío falla como con cualquier servidor: el cambio de estado queda guardado, el aviso queda con `estado_envio` en `error` y el motivo que da Microsoft (código, mensaje e identificador de la petición) queda en `storage/logs/laravel.log`.
+- El comando `sgp:probar-correo` envía un correo de prueba con el servidor configurado y, si falla, muestra el motivo.
+- Las pruebas (`tests/Feature/CorreoMicrosoftGraphTest.php`) simulan las respuestas de Microsoft: no se conectan a Microsoft.
+
+Lo que hace TI del IPSS ese día:
+
+1. Elegir el buzón que envía los avisos, por ejemplo un buzón compartido como `buzon.de.practicas@ipss.cl` (un buzón compartido no necesita licencia). Los destinatarios ven el nombre de ese buzón.
+2. Registrar en Entra ID una aplicación para el correo (por ejemplo, «SGP-IPSS correo»), con un secreto de cliente, y anotar cuándo vence el secreto: si vence, no sale ningún correo. Se recomienda que sea distinta de la del ingreso, para poder revocarla sin afectar el ingreso. No se le agrega nada en «Permisos de API»: el permiso se da en Exchange (punto 3).
+3. Darle permiso para enviar **solo desde ese buzón**, con RBAC para aplicaciones de Exchange Online, que reemplaza a las Application Access Policies ([documentación de Microsoft](https://learn.microsoft.com/exchange/permissions-exo/application-rbac)). En PowerShell, con el módulo ExchangeOnlineManagement:
+
+   ```powershell
+   Connect-ExchangeOnline
+   New-ServicePrincipal -AppId <ID de aplicación> -ObjectId <ID de objeto> -DisplayName "SGP-IPSS correo"
+   New-ManagementScope -Name "SGP-IPSS buzón de avisos" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'buzon.de.practicas@ipss.cl'"
+   New-ManagementRoleAssignment -App <ID de aplicación> -Role "Application Mail.Send" -CustomResourceScope "SGP-IPSS buzón de avisos"
+   Test-ServicePrincipalAuthorization -Identity <ID de aplicación> -Resource buzon.de.practicas@ipss.cl
+   ```
+
+   - Los dos ID se copian de «Aplicaciones empresariales», no de «Registros de aplicaciones», que muestra otro ID de objeto.
+   - No dar el permiso `Mail.Send` de aplicación en Entra ID (consentimiento de administrador): vale para todos los buzones y se suma al de Exchange, así que la aplicación podría enviar como cualquier persona del IPSS.
+   - El permiso puede tardar entre 30 minutos y 2 horas en aplicarse.
+4. Poner en el `.env` del servidor los datos de la aplicación, que deben llegar por un canal seguro (nunca por correo ni en el repositorio), y ejecutar `php artisan optimize:clear`:
+
+   ```env
+   MAIL_MAILER=microsoft-graph
+   MAIL_FROM_ADDRESS="buzon.de.practicas@ipss.cl"
+   MAIL_MICROSOFT_TENANT_ID=<ID de directorio (inquilino)>
+   MAIL_MICROSOFT_CLIENT_ID=<ID de aplicación (cliente)>
+   MAIL_MICROSOFT_CLIENT_SECRET=<valor del secreto>
+   ```
+
+5. Probar con una cuenta propia:
+
+   ```powershell
+   php artisan sgp:probar-correo correo.de.la.persona@ipss.cl
+   ```
+
+   Si falla, el mensaje trae el código de Microsoft. Por ejemplo, `ErrorAccessDenied` si falta el permiso del punto 3 o todavía no se aplica, e `invalid_client` si el secreto está mal o venció.
+
+Para apagarlo, basta volver a `MAIL_MAILER=log` y ejecutar `php artisan optimize:clear`. No hay que tocar el código.
 
 El prototipo no debe utilizarse con información personal real ni desplegarse como sistema institucional de producción.
 
@@ -941,6 +992,7 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Sesión de 30 minutos sin actividad: máximo de 30 aunque el `.env` diga más, ruta que la mantiene viva, ventana "¿Sigues ahí?" y aviso en español al volver (formularios y Livewire). La lógica de la ventana (JavaScript) no la cubren estas pruebas: se prueba en el navegador con `SESSION_LIFETIME=2`.
 - Completar el perfil: validaciones, confirmación de la carrera (también al cambiarla, y sin que el navegador pueda saltársela) y avisos sobre la carrera en "Mi perfil" y en el formulario de inscripción.
 - Interruptores `INGRESO_LOCAL` e `INSCRIPCION_ABIERTA_DEMO` (este solo en local), y comando `sgp:admin`.
+- Correo con Microsoft 365 por Graph, con las respuestas de Microsoft simuladas: viene apagado; un aviso sale desde el buzón del IPSS con su mismo asunto y texto; el permiso de Entra ID se reutiliza y se renueva; un rechazo de Microsoft, o la falta de conexión, deja el correo con error y su motivo; copia, copia oculta y adjuntos; y el comando `sgp:probar-correo`.
 - Autorización por roles y permisos (casillas por rol, administrador con todo).
 - Pantalla de roles y permisos: solo el administrador, casillas que rigen de inmediato, casillas que necesitan otra, roles que no estaban en la pantalla, crear y eliminar roles, y un rol nuevo que da acceso sin tocar el código.
 - Pantalla de funcionarios: quién entra, qué ve cada uno, búsqueda y filtros, registro (correo, roles, carreras y contraseña inicial, también sin ingreso local), roles con más permisos, carreras ajenas que se conservan (y, con ellas, los roles), nombre corregible solo si la cuenta no se usó, nadie se edita a sí mismo, desactivar y reactivar, y siempre al menos un administrador activo.

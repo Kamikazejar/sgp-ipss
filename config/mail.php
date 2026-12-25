@@ -65,6 +65,16 @@ return [
             'transport' => 'resend',
         ],
 
+        // Microsoft 365 (Exchange Online) por Microsoft Graph, con OAuth 2.0 y sin contraseña
+        // de buzón. Apagado hasta poner MAIL_MAILER=microsoft-graph (README, sección 18). El
+        // transporte es App\Mail\Transport\MicrosoftGraphTransport (AppServiceProvider).
+        'microsoft-graph' => [
+            'transport' => 'microsoft-graph',
+            'tenant_id' => env('MAIL_MICROSOFT_TENANT_ID'),
+            'client_id' => env('MAIL_MICROSOFT_CLIENT_ID'),
+            'client_secret' => env('MAIL_MICROSOFT_CLIENT_SECRET'),
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),

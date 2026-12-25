@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\MicrosoftGraphTransport;
 use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -10,6 +11,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -53,6 +55,14 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
         });
+
+        // Correo con Microsoft 365 por Microsoft Graph (README, sección 18). Apagado: el
+        // transporte se crea solo si MAIL_MAILER=microsoft-graph (config/mail.php).
+        Mail::extend('microsoft-graph', fn (array $config): MicrosoftGraphTransport => new MicrosoftGraphTransport(
+            tenantId: (string) ($config['tenant_id'] ?? ''),
+            clientId: (string) ($config['client_id'] ?? ''),
+            clientSecret: (string) ($config['client_secret'] ?? ''),
+        ));
 
         // Correo de "¿Olvidaste tu contraseña?" en español. Solo existe con INGRESO_LOCAL=true.
         ResetPassword::toMailUsing(function (Usuario $usuario, string $token): MailMessage {
