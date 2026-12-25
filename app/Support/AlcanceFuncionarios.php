@@ -110,6 +110,13 @@ final class AlcanceFuncionarios
         return $this->motivoSinEdicion($persona) === null;
     }
 
+    /** Para editarlo: a quien no ve, 404 (no se revela que existe); a quien no puede cambiar, 403 con el motivo. */
+    public function exigirEditable(Usuario $persona): void
+    {
+        abort_unless($this->puedeVer($persona), 404);
+        abort_unless($this->puedeEditar($persona), 403, $this->motivoSinEdicion($persona) ?? '');
+    }
+
     /** Por qué no puede cambiarlo, para mostrarlo en la lista; null si puede. */
     public function motivoSinEdicion(Usuario $persona): ?string
     {

@@ -97,7 +97,7 @@ class PracticeReviewController extends Controller
     }
 
     /** Carta de presentación con el seguro escolar (convencional aprobada), para imprimirla. */
-    public function carta(Request $request, int $solicitud): Response
+    public function letter(Request $request, int $solicitud): Response
     {
         return DescargaDocumento::carta(
             Solicitud::aCargoDe($request->user())->with('seguroEscolar.documento')->findOrFail($solicitud)

@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreRolRequest;
+use App\Http\Requests\UpdatePermisosRequest;
 use App\Models\BitacoraAuditoria;
 use App\Models\Permiso;
 use App\Models\Rol;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,8 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class RolePermissionController extends Controller
 {
-    private const CASILLAS_NO_VALIDAS = 'Las casillas enviadas no son válidas. Recarga la página e inténtalo de nuevo.';
-
     public function index(): View
     {
         $orden = array_flip(array_keys(Permiso::CATALOGO));
@@ -46,39 +42,16 @@ class RolePermissionController extends Controller
         ]);
     }
 
-    public function updatePermissions(Request $request): RedirectResponse
+    public function updatePermissions(UpdatePermisosRequest $request): RedirectResponse
     {
-        $datos = $request->validate([
-            'roles' => ['required', 'array'],
-            'roles.*' => ['integer'],
-            'permisos' => ['nullable', 'array'],
-            'permisos.*' => ['array'],
-            'permisos.*.*' => ['string', Rule::in(array_keys(Permiso::CATALOGO))],
-        ], [
-            // Solo pasa si alguien altera el formulario: un único aviso general.
-            'required' => self::CASILLAS_NO_VALIDAS,
-            'array' => self::CASILLAS_NO_VALIDAS,
-            'integer' => self::CASILLAS_NO_VALIDAS,
-            'string' => self::CASILLAS_NO_VALIDAS,
-            'in' => self::CASILLAS_NO_VALIDAS,
-        ]);
-
-        // Solo los roles que estaban en la pantalla: si otro administrador creó uno
-        // mientras tanto, sus casillas no se tocan.
-        $roles = Rol::conCasillas()->with('permisos')->whereIn('id', $datos['roles'])->orderBy('id')->get();
-        $marcados = $roles->mapWithKeys(fn (Rol $rol) => [
-            $rol->id => array_values(array_unique($datos['permisos'][$rol->id] ?? [])),
-        ]);
-
-        $this->exigirNecesarios($roles, $marcados);
-
+        $roles = $request->roles();
         $idsPermisos = Permiso::pluck('id', 'nombre');
         $cambios = [];
 
-        DB::transaction(function () use ($roles, $marcados, $idsPermisos, &$cambios) {
+        DB::transaction(function () use ($request, $roles, $idsPermisos, &$cambios) {
             foreach ($roles as $rol) {
                 $antes = $rol->permisos->pluck('nombre')->sort()->values()->all();
-                $despues = collect($marcados[$rol->id])->intersect($idsPermisos->keys())->sort()->values()->all();
+                $despues = collect($request->marcados($rol))->intersect($idsPermisos->keys())->sort()->values()->all();
 
                 if ($antes === $despues) {
                     continue;
@@ -101,28 +74,10 @@ class RolePermissionController extends Controller
             : ['titulo' => 'Cambios guardados. Ya rigen para todas las personas con esos roles.', 'detalle' => $cambios]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRolRequest $request): RedirectResponse
     {
-        $request->validate(
-            ['nombre' => ['required', 'string', 'max:60']],
-            [
-                'nombre.required' => 'Escribe el nombre del rol.',
-                'nombre.string' => 'Escribe el nombre del rol.',
-                'nombre.max' => 'El nombre del rol no puede superar 60 caracteres.',
-            ],
-        );
-
-        $nombre = Str::squish($request->input('nombre'));
-        // Código interno: «Secretaría académica» → secretaria_academica.
-        $codigo = Str::slug($nombre, '_');
-
-        if ($codigo === '') {
-            throw ValidationException::withMessages(['nombre' => 'El nombre del rol debe tener letras o números.']);
-        }
-
-        if (Rol::where('nombre', $codigo)->orWhere('descripcion', $nombre)->exists()) {
-            throw ValidationException::withMessages(['nombre' => "Ya existe un rol llamado «{$nombre}»."]);
-        }
+        $nombre = $request->nombre();
+        $codigo = $request->codigo();
 
         $rol = Rol::create(['nombre' => $codigo, 'descripcion' => $nombre]);
 
@@ -165,30 +120,6 @@ class RolePermissionController extends Controller
             'titulo' => "Se eliminó el rol «{$rol->descripcion}».",
             'detalle' => [],
         ]);
-    }
-
-    /**
-     * Un permiso que solo sirve junto con otro (Permiso::REQUIERE) no se guarda solo.
-     *
-     * @param  Collection<int, Rol>  $roles
-     * @param  Collection<int, list<string>>  $marcados
-     */
-    private function exigirNecesarios(Collection $roles, Collection $marcados): void
-    {
-        $errores = [];
-
-        foreach ($roles as $rol) {
-            foreach (Permiso::REQUIERE as $permiso => $necesario) {
-                if (in_array($permiso, $marcados[$rol->id], true) && ! in_array($necesario, $marcados[$rol->id], true)) {
-                    $errores[] = "«{$rol->descripcion}»: «".Permiso::CATALOGO[$permiso]
-                        .'» necesita también «'.Permiso::CATALOGO[$necesario].'».';
-                }
-            }
-        }
-
-        if ($errores !== []) {
-            throw ValidationException::withMessages(['permisos' => $errores]);
-        }
     }
 
     /** «Coordinación académica: se agregó «…»; se quitó «…».» */

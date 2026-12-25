@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  */
 class PracticeLookupController extends Controller
 {
-    public function empresa(Request $request): JsonResponse
+    public function company(Request $request): JsonResponse
     {
         $rut = $this->rutValidado($request, 'rut');
 

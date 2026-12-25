@@ -76,7 +76,7 @@ Route::middleware('auth')->group(function () {
             // sumando ambas. El prefijo le da un contador propio (sin él, lo compartiría con
             // las demás rutas con throttle, como la verificación de correo).
             Route::middleware('throttle:30,1,consulta-rut')->controller(PracticeLookupController::class)->group(function () {
-                Route::get('/practicas/consulta/empresa', 'empresa')->name('student.practices.lookup.company');
+                Route::get('/practicas/consulta/empresa', 'company')->name('student.practices.lookup.company');
                 Route::get('/practicas/consulta/supervisor', 'supervisor')->name('student.practices.lookup.supervisor');
             });
 
@@ -94,18 +94,18 @@ Route::middleware('auth')->group(function () {
                 ->name('student.practices.show');
 
             // Comprobante de inscripción (HU-01): se imprime o se guarda como PDF desde el navegador.
-            Route::get('/mis-solicitudes/{solicitud}/comprobante', [PracticeTrackingController::class, 'comprobante'])
+            Route::get('/mis-solicitudes/{solicitud}/comprobante', [PracticeTrackingController::class, 'receipt'])
                 ->whereNumber('solicitud')
                 ->name('student.practices.receipt');
 
             // Carta de presentación con el seguro escolar: se guarda al aprobar una convencional.
-            Route::get('/mis-solicitudes/{solicitud}/carta', [PracticeTrackingController::class, 'carta'])
+            Route::get('/mis-solicitudes/{solicitud}/carta', [PracticeTrackingController::class, 'letter'])
                 ->whereNumber('solicitud')
                 ->name('student.practices.letter');
 
             // Respuesta a las correcciones: documentos corregidos y/o comentario.
             // La solicitud vuelve sola a «En revisión».
-            Route::post('/mis-solicitudes/{solicitud}/respuesta', [PracticeTrackingController::class, 'responder'])
+            Route::post('/mis-solicitudes/{solicitud}/respuesta', [PracticeTrackingController::class, 'respond'])
                 ->whereNumber('solicitud')
                 ->name('student.practices.respond');
 
@@ -159,7 +159,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber(['solicitud', 'adjunto'])
                 ->name('practices.attachments.download');
 
-            Route::get('/solicitudes/{solicitud}/carta', [PracticeReviewController::class, 'carta'])
+            Route::get('/solicitudes/{solicitud}/carta', [PracticeReviewController::class, 'letter'])
                 ->whereNumber('solicitud')
                 ->name('practices.letter');
 
@@ -172,13 +172,13 @@ Route::middleware('auth')->group(function () {
                 ->name('practices.')
                 ->group(function () {
                     Route::middleware('can:'.Permiso::SOLICITUDES_REVISAR)->group(function () {
-                        Route::post('/revision', 'tomar')->name('take');
-                        Route::post('/correccion', 'corregir')->name('request-correction');
+                        Route::post('/revision', 'take')->name('take');
+                        Route::post('/correccion', 'requestCorrection')->name('request-correction');
                     });
 
                     Route::middleware('can:'.Permiso::SOLICITUDES_RESOLVER)->group(function () {
-                        Route::post('/aprobacion', 'aprobar')->name('approve');
-                        Route::post('/rechazo', 'rechazar')->name('reject');
+                        Route::post('/aprobacion', 'approve')->name('approve');
+                        Route::post('/rechazo', 'reject')->name('reject');
                     });
                 });
 

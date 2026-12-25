@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateEstudianteRequest;
 use App\Models\BitacoraAuditoria;
 use App\Models\Carrera;
-use App\Models\Estudiante;
 use App\Models\Region;
 use App\Models\Usuario;
-use App\Rules\RutChileno;
 use App\Support\AlcanceEstudiantes;
 use App\Support\DatosEstudiante;
 use Illuminate\Contracts\View\View;
@@ -17,7 +16,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Pantalla "Estudiantes" (casilla estudiantes.editar; el administrador, siempre):
@@ -111,39 +109,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function update(Request $request, Usuario $estudiante): RedirectResponse
+    /** UpdateEstudianteRequest revisa antes que lo vea (404) y valida los datos. */
+    public function update(UpdateEstudianteRequest $request, Usuario $estudiante): RedirectResponse
     {
-        $alcance = new AlcanceEstudiantes($request->user());
-        abort_unless($alcance->puedeVer($estudiante), 404);
-
-        // Sin perfil completo no hay datos que corregir (el formulario no aparece).
-        $ficha = $estudiante->estudiante;
-        abort_if($ficha === null, 404);
-
-        $request->merge(['rut' => RutChileno::normalizar((string) $request->input('rut'))]);
-
-        $reglas = Arr::only(DatosEstudiante::reglas($ficha), DatosEstudiante::CORREGIBLES);
-
-        // Ficha básica (de la lista del Taller): los datos de contacto los completa el estudiante.
-        if (! $ficha->perfilCompleto()) {
-            foreach (Estudiante::DATOS_DEL_PERFIL as $campo) {
-                $reglas[$campo] = ['nullable', ...array_filter($reglas[$campo], fn ($regla) => $regla !== 'required')];
-            }
-        }
-
-        $datos = $request->validate([
-            ...$reglas,
-            'confirmar_carrera' => ['nullable', 'boolean'],
-        ], DatosEstudiante::mensajes(), DatosEstudiante::atributos());
-
-        $cambiaCarrera = (int) $datos['carrera_id'] !== (int) $ficha->carrera_id;
-
-        // La pantalla pide confirmar en una ventana; sin ella (p. ej. sin JavaScript), se pide aquí.
-        if ($cambiaCarrera && ! $request->boolean('confirmar_carrera')) {
-            throw ValidationException::withMessages([
-                'carrera_id' => 'Cambiaste la carrera: confírmalo en la ventana que aparece al guardar.',
-            ]);
-        }
+        $alcance = $request->alcance();
+        $ficha = $request->ficha();
+        $datos = $request->validated();
 
         $cambios = DB::transaction(function () use ($ficha, $datos, $estudiante) {
             $antes = DatosEstudiante::legibles($ficha);

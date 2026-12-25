@@ -58,7 +58,7 @@ Navegador (pantallas Blade, ingreso y perfil con Livewire, Alpine.js)
 Rutas ─ routes/web.php, routes/auth.php
    │    middleware: auth, CuentaActiva, perfil.estudiante, can:<permiso>, throttle
    ▼
-Controladores ─ app/Http/Controllers
+Controladores ─ app/Http/Controllers, y Form Requests ─ app/Http/Requests
    │    validan, revisan el alcance de quien pide y devuelven la pantalla
    ▼
 Acciones ─ app/Actions        Apoyo ─ app/Support        Avisos ─ app/Notifications
@@ -80,8 +80,8 @@ Consola ─ routes/console.php y app/Console/Commands:
 |---|---|---|
 | Rutas | `routes/` | Dirección, nombre y middleware de cada pantalla, con el permiso que exige (`can:` con las constantes de `App\Models\Permiso`) |
 | Middleware | `app/Http/Middleware` | `CuentaActiva` cierra la sesión de una cuenta desactivada. `PerfilEstudianteCompleto` pide completar el perfil antes de usar las pantallas del estudiante |
-| Controladores | `app/Http/Controllers` | Reciben la petición, la validan, revisan qué puede ver quien pide (sus carreras, sus solicitudes), llaman a la acción y devuelven la pantalla o la redirección |
-| Validación | `app/Http/Requests`, `app/Rules`, `app/Support` | Reglas y mensajes en español que se comparten entre pantallas (`StoreSolicitudRequest`, `RutChileno`, `ReglasDocumento`, `DatosEstudiante`) |
+| Controladores | `app/Http/Controllers` | Reciben la petición, revisan qué puede ver quien pide (sus carreras, sus solicitudes), llaman a la acción y devuelven la pantalla o la redirección. Los formularios llegan ya validados por su Form Request |
+| Validación | `app/Http/Requests`, `app/Rules`, `app/Support` | Un Form Request por formulario, con sus reglas y mensajes en español. Antes de validar revisa que el registro sea de quien pide (si no, 404); después de las reglas, lo que mira más de un dato, como que dos periodos no se crucen. Las reglas que usan varias pantallas están en `RutChileno`, `ReglasDocumento` y `DatosEstudiante` |
 | Acciones | `app/Actions` | Los procesos de negocio. Los que guardan cambios lo hacen en una transacción, y bloquean las filas que dos personas podrían cambiar a la vez |
 | Apoyo | `app/Support` | Piezas sin pantalla propia: alcances, envío de avisos, texto con formato, lectura de la lista del Taller, informe del Taller y descargas |
 | Avisos | `app/Notifications` | El correo de cada aviso |
@@ -101,7 +101,7 @@ app/
     Http/
         Controllers/     Peticiones web
         Middleware/      CuentaActiva y PerfilEstudianteCompleto
-        Requests/        Validación de la inscripción
+        Requests/        Form Requests: la validación de cada formulario
     Livewire/            Formulario de ingreso y cierre de sesión
     Mail/Transport/      Envío por Microsoft Graph (apagado)
     Models/              Modelos Eloquent
@@ -134,19 +134,21 @@ tests/
 |---|---|---|
 | Ingreso | `routes/auth.php`, `app/Livewire/Forms/LoginForm.php` y páginas Volt | Middleware `CuentaActiva`, interruptor `INGRESO_LOCAL` |
 | Inscripción de práctica | `PracticeApplicationController`, `PracticeLookupController` (autocompletado por RUT) | `RegistrarSolicitud`, `StoreSolicitudRequest`, `ReglasDocumento`, `RutChileno` |
-| Seguimiento del estudiante | `PracticeTrackingController` | `ResponderCorreccion`, `ReglasDocumento`, `DescargaDocumento`, `TextoEnriquecido`, componente `AvisosPendientes` |
-| Revisión y estados | `PracticeReviewController`, `PracticeStatusController` | `CambiarEstadoSolicitud`, `EmitirCartaPresentacion`, `AvisoSolicitud`, `TextoEnriquecido`, componente `RespuestasPorRevisar` |
+| Seguimiento del estudiante | `PracticeTrackingController` | `ResponderCorreccion`, `RespondSolicitudRequest`, `ReglasDocumento`, `DescargaDocumento`, `TextoEnriquecido`, componente `AvisosPendientes` |
+| Revisión y estados | `PracticeReviewController`, `PracticeStatusController` | `CambiarEstadoSolicitud`, `EmitirCartaPresentacion`, `SolicitudACargoRequest` y sus hijas (`RequestCorrectionRequest`, `ApproveSolicitudRequest`, `RejectSolicitudRequest`), `AvisoSolicitud`, `TextoEnriquecido`, componente `RespuestasPorRevisar` |
 | Taller de Integración | `StudentTeamController`, `TeamManagementController` | `ConformarEquipos`, `AsignarSeccionTaller`, `InscribirDeOficio`, `ListaTaller`, `InformeTaller` |
 | Recordatorio del RTM final | Comando `sgp:recordatorios-rtm` | `EnviarRecordatoriosRtm`, aviso `RecordatorioRtmFinal` |
-| Personas | `StaffMemberController`, `StudentController`, `AccountStatusController` | `AlcanceFuncionarios`, `AlcanceEstudiantes`, `DatosEstudiante` |
-| Administración | `RolePermissionController`, `InstitutionalSettingsController`, `AcademicPeriodController`, `TemplateController` | `Permiso::CATALOGO`, `BitacoraAuditoria::registrar`, `DescargaDocumento` |
+| Personas | `StaffMemberController`, `StudentController`, `AccountStatusController` | `AlcanceFuncionarios`, `AlcanceEstudiantes`, `DatosEstudiante`, `StoreFuncionarioRequest`, `UpdateFuncionarioRequest`, `UpdateEstudianteRequest` |
+| Administración | `RolePermissionController`, `InstitutionalSettingsController`, `AcademicPeriodController` | `Permiso::CATALOGO`, `BitacoraAuditoria::registrar`, `UpdatePermisosRequest`, `StoreRolRequest`, `UpdateConfiguracionRequest`, `PeriodoAcademicoRequest` |
+| Plantillas | `TemplateController` | `AgregarPlantilla`, `SubirPlantilla`, `QuitarPlantilla`, `StorePlantillaRequest`, `UpdatePlantillaRequest`, `DescargaDocumento` |
 | Correo con Microsoft 365 (apagado) | Comando `sgp:probar-correo` | `MicrosoftGraphTransport`, registrado con `Mail::extend` en `AppServiceProvider` |
 
 ### 4.4. Principios de diseño
 
 **Responsabilidad única (la S de SOLID).** Cada clase tiene un solo motivo para cambiar.
 
-- Cada proceso de negocio está en su propia acción: inscribir (`RegistrarSolicitud`), cambiar el estado (`CambiarEstadoSolicitud`), responder una corrección (`ResponderCorreccion`), emitir la carta (`EmitirCartaPresentacion`), armar los equipos (`ConformarEquipos`), asignar la sección (`AsignarSeccionTaller`), inscribir de oficio (`InscribirDeOficio`) y enviar los recordatorios del RTM (`EnviarRecordatoriosRtm`).
+- Cada proceso de negocio está en su propia acción: inscribir (`RegistrarSolicitud`), cambiar el estado (`CambiarEstadoSolicitud`), responder una corrección (`ResponderCorreccion`), emitir la carta (`EmitirCartaPresentacion`), armar los equipos (`ConformarEquipos`), asignar la sección (`AsignarSeccionTaller`), inscribir de oficio (`InscribirDeOficio`), enviar los recordatorios del RTM (`EnviarRecordatoriosRtm`) y agregar, subir o quitar una plantilla (`AgregarPlantilla`, `SubirPlantilla`, `QuitarPlantilla`).
+- Cada formulario se valida en su Form Request (`app/Http/Requests`): el controlador no arma reglas ni mensajes. Ahí también está lo que se revisa antes de validar, como que la solicitud sea de una carrera a cargo (`SolicitudACargoRequest`) o que todavía espere correcciones (`RespondSolicitudRequest`).
 - Cada pieza de apoyo hace una sola cosa: `TextoEnriquecido` sanea el HTML, `ListaTaller` lee el CSV, `AlcanceFuncionarios` decide a quién ve y cambia cada funcionario, `AvisoSolicitud` envía un aviso y lo registra.
 - **Por qué:** cada regla se escribe una sola vez y se usa desde varios lugares. Las acciones las llaman los controladores, el comando del recordatorio y la carga de datos de prueba (`DatosDePruebaSeeder`). Así, los datos de demostración pasan por las mismas validaciones que un usuario real. Además, cada acción se prueba sin pasar por la web: por ejemplo, `RecordatorioRtmTest` llama directamente a `EnviarRecordatoriosRtm`.
 
@@ -155,7 +157,7 @@ tests/
 - **Avisos:** `AvisoDeSolicitud` arma el correo y el texto que queda en la tabla `notificaciones`. Cada aviso es una subclase que solo define su asunto, sus párrafos y su enlace (`SolicitudRevisada`, `CorreccionRespondida`, `InscripcionDeOficio`, `RecordatorioRtmFinal`). Un aviso nuevo es una clase nueva; `AvisoSolicitud::enviar` no cambia.
 - **Permisos:** `Permiso::CATALOGO` es la única lista de permisos. `AppServiceProvider` crea un Gate por cada uno y `PermisoSeeder` los copia a la tabla. Un permiso nuevo es una línea en el catálogo.
 - **Estados:** `CambiarEstadoSolicitud::ACCIONES` es una tabla que dice, para cada acción, desde qué estados se puede, a qué estado pasa y qué permiso exige. Una transición nueva es una fila más; la revisión del estado de origen, del permiso y el bloqueo es la misma para todas.
-- **Documentos:** lo que pide cada modalidad es un dato (`modalidad_tipo_documento`), no código. Coordinación agrega un documento desde «Plantillas», y el formulario y su validación (`StoreSolicitudRequest`, `ReglasDocumento`) lo piden sin cambiar el código.
+- **Documentos:** lo que pide cada modalidad es un dato (`modalidad_tipo_documento`), no código. Coordinación agrega un documento desde «Plantillas» (`AgregarPlantilla`), y el formulario y su validación (`StoreSolicitudRequest`, `ReglasDocumento`) lo piden sin cambiar el código.
 - **Correo:** el envío por Microsoft Graph se agregó como un transporte nuevo (`MicrosoftGraphTransport`), registrado con `Mail::extend`. Para agregarlo no se tocó ningún aviso, acción ni controlador.
 
 **Sustitución de Liskov (la L).** `AvisoSolicitud::enviar` recibe cualquier `AvisoDeSolicitud` y funciona igual con las cuatro subclases: las registra y las envía sin preguntar de qué tipo son. Lo mismo pasa con el correo: `MicrosoftGraphTransport` cumple el contrato de transporte de Symfony Mailer (`TransportInterface`, por medio de `AbstractTransport`), el mismo que cumplen `log` y `smtp`, y cuando falla lanza `TransportException`, como el de SMTP. Por eso `AvisoSolicitud` registra el error igual con cualquier servidor.
@@ -171,6 +173,7 @@ tests/
 
 - `ReglasDocumento`: la inscripción y la respuesta a las correcciones aceptan y rechazan exactamente los mismos archivos.
 - `DatosEstudiante`: las mismas reglas y mensajes en «Completar perfil», «Mi perfil» y «Estudiantes».
+- Form Requests que comparten lo común: `SolicitudACargoRequest` busca la solicitud para los cuatro botones del recuadro «Estado»; `ObservacionConAdjuntosRequest` tiene las reglas del texto y de los adjuntos de la corrección y del rechazo; `PlantillaRequest` y `FuncionarioRequest` reúnen las reglas y los mensajes de sus pantallas.
 - `AlcanceFuncionarios` y `AlcanceEstudiantes`: quién ve a quién está en un solo lugar, que usan la lista, la edición y el guardado.
 - Componentes Blade para los bloques que se repiten (`<x-avisos-pendientes />`, `<x-plantillas-disponibles />`, `<x-respuestas-por-revisar />`).
 - Consultas con nombre en los modelos para las que se repiten (`Solicitud::aCargoDe`, `Solicitud::conEstado`, `Notificacion::pendientesDe`).
@@ -180,7 +183,8 @@ tests/
 - **Repositorios:** Eloquent ya es la capa de datos, y un repositorio encima solo repetiría sus métodos.
 - **Colas:** los avisos se envían en el momento (`notifyNow`). Así quien cambia el estado sabe enseguida si el correo falló, y el servidor no necesita un proceso de colas. Si el volumen creciera, se pueden enviar con las colas de Laravel.
 - **SDK de Microsoft:** el transporte de Graph usa el cliente HTTP de Laravel. Son dos peticiones (pedir el permiso y enviar el correo), y un SDK habría agregado un paquete al proyecto.
-- **Pantallas de mantenimiento:** funcionarios, estudiantes, periodos, roles, configuración y plantillas guardan sus cambios en su propio controlador, con su transacción y su registro en la bitácora, porque ninguna otra parte usa esa lógica.
+- **Pantallas de mantenimiento:** funcionarios, estudiantes, periodos, roles y configuración guardan sus cambios en su propio controlador, con su transacción y su registro en la bitácora, porque ninguna otra parte usa esa lógica. Plantillas sí tiene acciones, porque no es solo mantenimiento: agregar o quitar una plantilla cambia los documentos que pide la inscripción.
+- **Validaciones simples:** Laravel propone el Form Request para las validaciones complejas. Las de uno o dos campos con reglas fijas quedan en el controlador con `$request->validate()`: el RUT del autocompletado, la modalidad elegida al inscribir y, en el Taller, la sección, el equipo de destino, la planilla de la lista y el periodo y la carrera de la pantalla. Los filtros de la lista de solicitudes tampoco usan Form Request: un filtro que no vale se ignora y se avisa en la lista, en vez de rechazar la página.
 
 ### 4.5. Patrones de diseño
 
@@ -188,11 +192,11 @@ tests/
 |---|---|---|
 | Modelo-Vista-Controlador | Toda la aplicación | Separa los datos, las pantallas y las peticiones |
 | Acción (Command) | `app/Actions` (clases con `__invoke`) | Un proceso de negocio por clase, que se usa desde la web, la consola y los datos de prueba |
-| Método plantilla (Template Method) | `AvisoDeSolicitud::toMail()` y `mensaje()` | El formato del correo es uno solo; cada aviso completa sus partes |
+| Método plantilla (Template Method) | `AvisoDeSolicitud::toMail()` y `mensaje()`; `ObservacionConAdjuntosRequest` y `PlantillaRequest` | El formato del correo es uno solo y cada aviso completa sus partes. Lo mismo en la validación: la corrección y el rechazo solo dicen sus campos, y cada recuadro de Plantillas dice el suyo |
 | Máquina de estados | `CambiarEstadoSolicitud::ACCIONES` | Los cambios de estado de la solicitud (Recepcionado, En revisión, Pendiente de estudiante, Aprobada y Rechazada), en un solo lugar |
 | Middleware (cadena de filtros) | `CuentaActiva`, `PerfilEstudianteCompleto`, `can:` | Cada petición pasa por los mismos controles antes de llegar al controlador |
 | Gates de autorización | `AppServiceProvider` y rutas con `can:` | Permisos por casillas (`permiso_rol`), no por nombre de rol |
-| Form Request | `StoreSolicitudRequest` | Validación de la inscripción fuera del controlador |
+| Form Request | `app/Http/Requests` (`StoreSolicitudRequest`, `ApproveSolicitudRequest`, `PeriodoAcademicoRequest`…) | La validación de cada formulario, fuera del controlador. `prepareForValidation()` revisa antes el alcance (404) y `after()` hace las revisiones que miran más de un dato |
 | Observador (eventos) | `Event::listen(Login::class, …)` en `AppServiceProvider` | Anota el último ingreso, sea con contraseña o, más adelante, con Microsoft |
 | Interruptor de funciones (feature toggle) | `INGRESO_LOCAL` e `INSCRIPCION_ABIERTA_DEMO` (`config/sgp.php`) | Apaga el ingreso local para el paso a Microsoft sin borrar código, y abre la inscripción en la demostración |
 | Transacción con bloqueo de filas | `DB::transaction` y `lockForUpdate` en las acciones | Dos personas a la vez no dejan datos a medias, como dos estudiantes que toman el último cupo de un equipo |
@@ -221,7 +225,7 @@ El correo ya está programado: encenderlo es configuración. El ingreso con Micr
 - Cada pantalla tiene una ruta con nombre (`staff.practices.approve`) y las vistas la enlazan con `route()`.
 - Las llaves foráneas se declaran con `constrained()` y dicen qué pasa al borrar. La mayoría (29 de 40) usa `restrictOnDelete()`: no se puede borrar un registro que otro usa.
 - Los modelos que convierten tipos de datos lo declaran con el método `casts()`.
-- **Idioma:** el vocabulario del negocio va en español, como lo usa el IPSS: modelos, tablas, columnas, acciones y mensajes (`Solicitud`, `folio`, `ConformarEquipos`). Los nombres de los controladores y de las rutas van en inglés, como los de Laravel. Como Laravel forma los plurales en inglés, cada modelo declara su tabla (`protected $table = 'solicitudes'`).
+- **Idioma:** el vocabulario del negocio va en español, como lo usa el IPSS: modelos, tablas, columnas, acciones y mensajes (`Solicitud`, `folio`, `ConformarEquipos`). Los nombres de los controladores, de sus métodos públicos y de las rutas van en inglés, como los de Laravel (`PracticeStatusController::approve`, ruta `staff.practices.approve`); los métodos privados, en español. Como Laravel forma los plurales en inglés, cada modelo declara su tabla (`protected $table = 'solicitudes'`).
 
 ## 5. Programas necesarios y enlaces de descarga
 

@@ -128,6 +128,12 @@ class TipoDocumento extends Model
         $query->subibles()->whereNull('plantilla_ruta')->whereNotIn('codigo', self::CON_PLANTILLA_FIJA);
     }
 
+    /** El de ese nombre, sin distinguir mayúsculas («Certificado de notas» = «certificado de notas»). */
+    public function scopeConNombre(Builder $query, string $nombre): void
+    {
+        $query->whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre)]);
+    }
+
     public function tieneRecuadroFijo(): bool
     {
         return in_array($this->codigo, self::CON_PLANTILLA_FIJA, true);

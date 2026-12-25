@@ -286,6 +286,12 @@ class Solicitud extends Model
         return $query->deCarreras($usuario->carrerasACargo()->pluck('carreras.id'));
     }
 
+    /** Las solicitudes del estudiante: su seguimiento no muestra otras (una ajena da 404). */
+    public function scopePropiasDe(Builder $query, Usuario $usuario): Builder
+    {
+        return $query->where('estudiante_id', $usuario->estudiante()->value('id'));
+    }
+
     /**
      * Solicitudes que el estudiante corrigió y nadie ha revisado todavía: volvieron
      * solas a «En revisión» con su respuesta y el último cambio de estado es suyo.
