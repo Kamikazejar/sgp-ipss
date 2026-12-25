@@ -14,9 +14,10 @@ return new class extends Migration
         // Nivel 1. Bitácora de auditoría. Sus registros nunca se editan: solo created_at.
         Schema::create('bitacora_auditoria', function (Blueprint $table) {
             $table->id();
-            // NULL = acción del sistema o login fallido. Restrict: los usuarios no se borran.
+            // NULL = acción sin una persona en sesión (un comando en el servidor, como sgp:admin).
+            // Restrict: los usuarios no se borran.
             $table->foreignId('usuario_id')->nullable()->constrained('usuarios')->restrictOnDelete();
-            $table->string('accion')->comment('login, descarga_documento...');
+            $table->string('accion')->comment('ej. cambiar_estado_solicitud, crear_periodo...');
             $table->string('entidad')->nullable()->comment('Tabla afectada');
             // Sin FK: puede apuntar a un registro de cualquier tabla (la indica "entidad").
             $table->unsignedBigInteger('registro_id')->nullable();

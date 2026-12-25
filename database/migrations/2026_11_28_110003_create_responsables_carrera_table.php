@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('responsables_carrera', function (Blueprint $table) {
             $table->foreignId('carrera_id')->constrained('carreras')->restrictOnDelete();
             $table->foreignId('usuario_id')->constrained('usuarios')->cascadeOnDelete();
-            $table->string('cargo')->comment('director, coordinador');
+            $table->string('cargo')->comment('Códigos de sus roles, separados por coma (ej. director, coordinador)');
 
             $table->primary(['carrera_id', 'usuario_id']);
         });

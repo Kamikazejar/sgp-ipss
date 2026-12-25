@@ -143,7 +143,7 @@ class DemoPracticeSeeder extends Seeder
             'titulo_intermedio' => false,
         ];
 
-        // La clínica es un proyecto del instituto: sin cargo, horario, funciones ni fechas propias.
+        // La clínica es un proyecto del instituto: sin cargo, funciones ni fechas propias.
         if ($modalidad->esClinica()) {
             return $datos;
         }

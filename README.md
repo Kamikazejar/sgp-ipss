@@ -542,7 +542,7 @@ php artisan sgp:datos-prueba
 ```
 
 - Pide confirmación. Después **borra toda la base de datos** y los archivos subidos (`storage/app/private`: solicitudes, observaciones, cartas, plantillas y configuración), crea las tablas con los catálogos (`migrate:fresh --seed`) y carga `DatosDePruebaSeeder`.
-- Crea 8 funcionarios y 56 estudiantes. **Todas las cuentas tienen la contraseña `12345678`**. La lista completa de cuentas, con el caso de cada estudiante, y las pruebas por función están en el informe de avance (pestañas «Datos de prueba» y «Pruebas por función»).
+- Crea 8 funcionarios y 56 estudiantes. **Todas las cuentas tienen la contraseña `12345678`**. La lista completa de cuentas, con el caso de cada estudiante, y el plan de pruebas, con sus casos formales, están en el informe de avance (pestañas «Datos de prueba» y «Plan de pruebas»).
 - Las solicitudes pasan por los mismos pasos que en la plataforma: historial, observaciones, avisos en el panel, bitácora, tres cartas de presentación y equipos de la Clínica. Mientras se cargan no sale ningún correo.
 - Sube las plantillas (ficha de inscripción, RTM y «Descripción del proceso y sus asignaturas») y deja completa la configuración de la carta (logo, timbre y firma de prueba). Los archivos están en `database/datos-prueba`.
 - `database/datos-prueba/lista-del-taller-ejemplo.csv` es una planilla para probar la «Lista del Taller» (inscripción de oficio), con filas que se inscriben y filas que se omiten a propósito.
@@ -811,7 +811,7 @@ Al enviarla:
 - Validación de campos y documentos obligatorios según la modalidad.
 - Solo documentos PDF, de hasta 10 MB.
 - Validación de RUT (dígito verificador) de empresa y supervisor.
-- Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica. El horario de trabajo ya no se pide (la columna `solicitudes.horario` queda vacía en las solicitudes nuevas).
+- Las fechas de práctica son obligatorias (también con contrato indefinido), salvo en clínica. El horario de trabajo ya no se pide, y la migración `2026_12_25_100001_quitar_horario_de_solicitudes` quitó la columna `solicitudes.horario`.
 - **Requisito de horas (HU-01):** en las modalidades con horas requeridas (convencional y las dos convalidaciones: 360), el formulario lo destaca con un aviso amarillo y, antes de enviar, el estudiante marca "Declaro conocer que debo cumplir 360 horas de práctica". Sin marcarla, la solicitud no se envía; por eso la declaración no se guarda aparte: toda solicitud con horas la aceptó. La clínica no tiene horas ni declaración.
 - **Comprobante de inscripción (HU-01):** al enviar, el mensaje de confirmación y la solicitud ("Comprobante de inscripción →") llevan a una página para imprimir o guardar como PDF desde el navegador (`practices/comprobante`, sin librería de PDF). Trae folio, fecha y hora de recepción, periodo, modalidad, estado actual, datos del estudiante y de la práctica, el requisito de horas con la declaración y los documentos recibidos, y aclara que acredita la recepción, no la aprobación. Al imprimir no salen los botones. Solo lo ve el estudiante dueño de la solicitud.
 - De la empresa solo se pide RUT y razón social; del supervisor, RUT, nombre, teléfono y correo. El resto del detalle (giro, dirección, cargo, área) viene en la ficha de inscripción en PDF.
@@ -823,7 +823,7 @@ Al enviarla:
 - Una solicitud rechazada no bloquea: el estudiante puede inscribir otra mientras la inscripción esté abierta.
 - Una solicitud aprobada para el **título final** bloquea nuevas inscripciones para siempre, de cualquier periodo. En las carreras sin título intermedio, su único título es el final. Así, un estudiante que terminó y conserva su correo no puede inscribir una solicitud "fantasma" otro año.
 - Una solicitud aprobada para el **título intermedio** permite inscribir otra en un periodo siguiente, pero solo para el título final (el formulario deja marcado "No" y el servidor lo exige).
-- En la Clínica Tecnológica no se guardan cargo ni funciones, aunque lleguen en el envío, y la pantalla de la solicitud no los muestra (tampoco el horario de solicitudes antiguas).
+- En la Clínica Tecnológica no se guardan cargo ni funciones, aunque lleguen en el envío, y la pantalla de la solicitud no los muestra.
 - Acceso del estudiante exclusivamente a sus propias solicitudes; del director y el coordinador, a las de sus carreras; del administrador, a todas.
 - Verificación de pertenencia de los documentos y de los adjuntos de las observaciones a cada solicitud.
 - El estudiante solo responde mientras su solicitud está "Pendiente de estudiante"; cada documento corregido reemplaza al anterior y se revisa solo la versión vigente.
@@ -1009,7 +1009,7 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Regla de inscripción: título final aprobado, título intermedio aprobado y rechazos.
 - Catálogos de modalidades y estados.
 - Inscripción convencional.
-- Requisito de horas y comprobante (HU-01): aviso y declaración en las modalidades con horas (no en la clínica), solicitud que no se envía sin la declaración, horario que ya no se pide ni se guarda, y comprobante con sus datos, solo para el estudiante dueño.
+- Requisito de horas y comprobante (HU-01): aviso y declaración en las modalidades con horas (no en la clínica), solicitud que no se envía sin la declaración, horario que ya no se pide ni existe como columna, y comprobante con sus datos, solo para el estudiante dueño.
 - Convalidación por experiencia profesional.
 - Convalidación por emprendimiento.
 - Inscripción en Clínica Tecnológica.
@@ -1021,6 +1021,7 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Listado y filtros de la revisión de solicitudes.
 - Alcance de dirección y coordinación por carrera.
 - Título intermedio según la carrera.
+- Pruebas unitarias del módulo de lógica (`tests/Unit`): cada acción de `app/Actions`, cada clase de `app/Support` y la regla del RUT, llamadas directamente, sin rutas ni pantallas (ver la sección 21).
 
 ### Resultados obtenidos en la EA2
 
@@ -1089,6 +1090,28 @@ Remove-Item Env:XDEBUG_MODE
 ```
 
 Los informes HTML generados localmente no deben incorporarse al repositorio de código fuente.
+
+### Cobertura del módulo de lógica
+
+El plan de pruebas (informe, sección 9.3) pide que las pruebas unitarias, solas, cubran al menos el 60 % del módulo de lógica: `app/Actions`, `app/Support` y `app/Rules`. Para medir solo eso se usa `phpunit.logica.xml`: es igual a `phpunit.xml`, pero corre solo la suite `Unit` y limita `<source>` a esas tres carpetas.
+
+```powershell
+$env:XDEBUG_MODE = "coverage"
+.\vendor\bin\pest.bat -c phpunit.logica.xml --coverage --min=60
+Remove-Item Env:XDEBUG_MODE
+```
+
+`--min=60` hace fallar el comando si la cobertura queda bajo el 60 %. Para guardar además el informe HTML, agregar `--coverage-html storage/app/coverage-logica`.
+
+Si el equipo no tiene Xdebug instalado, se puede cargar solo para ese comando, sin tocar `php.ini`. La DLL debe ser la de la misma versión de PHP, del mismo tipo (TS o NTS) y compilador (por ejemplo, PHP 8.3 TS VS16 x64):
+
+```powershell
+php -d zend_extension="C:\ruta\php_xdebug.dll" -d xdebug.mode=coverage vendor\bin\pest -c phpunit.logica.xml --coverage --min=60
+```
+
+Las pruebas de `tests/Unit/Actions` y `tests/Unit/Support` llaman a cada clase directamente, sin rutas ni pantallas, pero arrancan Laravel con SQLite en memoria (lo configura `tests/Pest.php`), porque las acciones guardan en la base de datos. Los archivos, los correos y los avisos se simulan. Las de `tests/Unit/Rules` y las de la raíz de `tests/Unit` no arrancan Laravel.
+
+Resultado del 25 de diciembre de 2026, con Xdebug 3.5.3: las 244 pruebas unitarias pasan y cubren el 99,9 % del módulo (1362 de 1363 líneas ejecutables): `app/Actions` 100 %, `app/Support` 99,8 % y `app/Rules` 100 %. La única línea sin cubrir es una defensa de `TextoEnriquecido` para un HTML sin `<body>`, al que ninguna entrada llega.
 
 ## 22. Calidad del código
 

@@ -15,7 +15,8 @@ return new class extends Migration
         Schema::create('inscritos', function (Blueprint $table) {
             $table->id();
             $table->foreignId('solicitud_id')->unique()->constrained('solicitudes')->restrictOnDelete();
-            // Solo modalidad grupal. Si se disuelve el grupo, el inscrito queda sin grupo.
+            // NULL en el Taller individual y mientras no tenga equipo. Si se disuelve el grupo,
+            // el inscrito queda sin grupo.
             $table->foreignId('grupo_id')->nullable()->constrained('grupos_trabajo')->nullOnDelete();
             $table->string('seccion');
             $table->timestamps();

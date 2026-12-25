@@ -309,7 +309,7 @@
         </div>
     </div>
 
-    {{-- En la clínica el estudiante hace un proyecto del instituto: no tiene cargo, horario ni funciones. --}}
+    {{-- En la clínica el estudiante hace un proyecto del instituto: no tiene cargo ni funciones. --}}
     @if ($centro || ($solicitud->cargo && ! $esClinica))
         <div class="sgp-detail-panel">
             <h3>Antecedentes de la práctica</h3>
@@ -323,7 +323,6 @@
                     'Teléfono supervisor' => $supervisor?->telefono,
                     'Correo supervisor' => $supervisor?->email,
                     'Cargo del estudiante' => $esClinica ? null : $solicitud->cargo,
-                    'Horario' => $esClinica ? null : $solicitud->horario,
                     'Tipo de contrato' => $solicitud->contrato_indefinido ? 'Indefinido' : null,
                 ], 'filled') as $etiqueta => $valor)
                     <div class="sgp-detail-field">

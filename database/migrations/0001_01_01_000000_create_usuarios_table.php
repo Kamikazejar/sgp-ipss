@@ -12,12 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         // Nivel 0. Usuarios del sistema.
-        // Prototipo: login local con password. microsoft_id se completa cuando se
-        // habilite el login con Microsoft 365 / Entra ID (ambos aceptan NULL).
+        // Ingreso local con contraseña mientras INGRESO_LOCAL=true (config/sgp.php). microsoft_id
+        // se completa cuando se habilite el ingreso con Microsoft 365 / Entra ID (ambos aceptan NULL).
         Schema::create('usuarios', function (Blueprint $table) {
             $table->id();
             $table->string('microsoft_id')->nullable()->unique()->comment('OID de MS365 / Entra ID');
-            $table->string('password')->nullable()->comment('Solo para el login local del prototipo');
+            $table->string('password')->nullable()->comment('Solo para el ingreso local; NULL = sin contraseña local');
             $table->string('email')->unique()->comment('Correo institucional');
             $table->string('nombre');
             $table->string('apellido_paterno')->nullable();

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('usuario_id')->comment('Destinatario')->constrained('usuarios')->cascadeOnDelete();
             // NULL = aviso general, no asociado a una solicitud.
             $table->foreignId('solicitud_id')->nullable()->constrained('solicitudes')->cascadeOnDelete();
-            $table->string('tipo')->comment('cambio_estado, observacion, recordatorio_rtm...');
+            $table->string('tipo')->comment('cambio_estado, observacion, respuesta_estudiante, recordatorio_rtm');
             $table->string('asunto');
             $table->text('mensaje');
             $table->string('canal')->comment('plataforma, correo');

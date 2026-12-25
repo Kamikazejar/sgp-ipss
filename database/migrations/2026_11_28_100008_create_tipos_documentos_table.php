@@ -15,12 +15,12 @@ return new class extends Migration
         // Su única FK apunta a usuarios, que se crea antes (0001_01_01_000000).
         Schema::create('tipos_documentos', function (Blueprint $table) {
             $table->id();
-            $table->string('codigo')->unique()->comment('ficha_inscripcion, cert_antiguedad, cert_cotizaciones, rtm_inicial, inicio_actividades_sii...');
+            $table->string('codigo')->unique()->comment('Los del formulario oficial (ej. ficha_inscripcion, rtm_inicial), carta_presentacion y los agregados en «Plantillas»');
             $table->string('nombre');
-            $table->string('extension_permitida')->default('pdf')->comment('Lo que sube el estudiante: solo .pdf');
+            $table->string('extension_permitida')->default('pdf')->comment('pdf en lo que sube el estudiante; html solo en la carta que genera el sistema');
             $table->unsignedInteger('tamano_max_kb')->comment('10240 = 10 MB');
-            $table->boolean('generado_por_sistema')->default(false)->comment('carta, comprobante');
-            // Plantilla descargable (Word) que la coordinación reemplaza desde la plataforma.
+            $table->boolean('generado_por_sistema')->default(false)->comment('true solo en carta_presentacion');
+            // Plantilla descargable (Word, Excel o PDF) que se reemplaza en «Plantillas» (plantillas.gestionar).
             // Se guarda en el disco privado y se descarga por una ruta autenticada.
             $table->string('plantilla_ruta')->nullable()->comment('NULL = sin plantilla (ej. certificados externos)');
             $table->string('plantilla_nombre')->nullable()->comment('Nombre con que se descarga');

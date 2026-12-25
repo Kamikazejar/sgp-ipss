@@ -32,7 +32,6 @@ class Solicitud extends Model
         'supervisor_id',
         'centro_practica_id',
         'cargo',
-        'horario',
         'contrato_indefinido',
         'descripcion_funciones',
         'fecha_inicio_practica',

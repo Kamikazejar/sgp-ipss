@@ -395,7 +395,7 @@ test('el estudiante no puede cambiar su identidad ni el periodo desde el formula
         ->folio->not->toBe('FALSO');
 });
 
-test('la clínica no guarda cargo, horario ni funciones aunque lleguen', function () {
+test('la clínica no guarda cargo ni funciones aunque lleguen', function () {
     $modalidad = Modalidad::where('codigo', Modalidad::CLINICA)->with('requisitos')->firstOrFail();
 
     $solicitud = app(RegistrarSolicitud::class)(
@@ -407,7 +407,6 @@ test('la clínica no guarda cargo, horario ni funciones aunque lleguen', functio
     );
 
     expect($solicitud->cargo)->toBeNull()
-        ->and($solicitud->horario)->toBeNull()
         ->and($solicitud->descripcion_funciones)->toBeNull()
         ->and($solicitud->fecha_inicio_practica->toDateString())->toBe(periodoT3()->fecha_inicio->toDateString());
 });

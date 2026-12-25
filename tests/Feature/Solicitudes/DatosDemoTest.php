@@ -39,14 +39,13 @@ test('los datos demo traen solicitudes de dos carreras', function () {
         ->assertSee($logistica->folio);
 });
 
-test('las clínicas demo no tienen cargo, horario ni funciones', function () {
+test('las clínicas demo no tienen cargo ni funciones', function () {
     $clinicas = Solicitud::whereHas('modalidad', fn ($m) => $m->where('codigo', Modalidad::CLINICA))->get();
 
     expect($clinicas)->toHaveCount(2);
 
     foreach ($clinicas as $clinica) {
         expect($clinica->cargo)->toBeNull()
-            ->and($clinica->horario)->toBeNull()
             ->and($clinica->descripcion_funciones)->toBeNull();
     }
 });

@@ -265,9 +265,9 @@ test('el historial se ordena por fecha, ascendente o descendente', function () {
         ->assertSeeInOrder(['Fecha ↓', 'Aprobada', 'Recepcionado']);
 });
 
-test('una clínica no muestra cargo, horario ni funciones aunque estén guardados', function () {
+test('una clínica no muestra cargo ni funciones aunque estén guardados', function () {
     $solicitud = crearSolicitud(crearEstudiante());
-    $solicitud->update(['cargo' => 'Cargo antiguo', 'horario' => 'Horario antiguo', 'descripcion_funciones' => 'Funciones antiguas']);
+    $solicitud->update(['cargo' => 'Cargo antiguo', 'descripcion_funciones' => 'Funciones antiguas']);
 
     $this->actingAs($this->coordinador)
         ->get(route('staff.practices.show', $solicitud))

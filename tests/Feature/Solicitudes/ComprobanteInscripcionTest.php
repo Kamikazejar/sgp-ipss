@@ -4,12 +4,13 @@ use App\Models\Documento;
 use App\Models\Modalidad;
 use App\Models\Rol;
 use App\Models\Solicitud;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /*
 | HU-01, escenario 1: al enviar la inscripción, el sistema emite un comprobante con el
 | requisito de cumplimiento de 360 horas. El estudiante declara conocerlo antes de enviar.
-| El formulario ya no pide el horario de trabajo.
+| El formulario ya no pide el horario de trabajo, y la columna solicitudes.horario ya no existe.
 */
 
 beforeEach(function () {
@@ -69,13 +70,14 @@ test('la clínica se envía sin declaración', function () {
     expect(Solicitud::count())->toBe(1);
 });
 
-test('el horario ya no se guarda, aunque llegue', function () {
+test('el horario ya no se guarda: si llega, se ignora y la columna ya no existe', function () {
     inscribirComo($this->usuario, Modalidad::CONVENCIONAL, [
         ...datosSolicitud(Modalidad::CONVENCIONAL),
         'horario' => 'Lunes a viernes, 09:00 a 18:00',
     ])->assertSessionHasNoErrors();
 
-    expect(Solicitud::sole()->horario)->toBeNull();
+    expect(Solicitud::count())->toBe(1)
+        ->and(Schema::hasColumn('solicitudes', 'horario'))->toBeFalse();
 });
 
 test('al enviar, el mensaje y la solicitud llevan al comprobante', function () {

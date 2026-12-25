@@ -14,9 +14,9 @@ return new class extends Migration
         // Nivel 1. Parámetros institucionales en formato clave / valor.
         Schema::create('configuracion_institucional', function (Blueprint $table) {
             $table->id();
-            $table->string('clave')->unique()->comment('nombre_institucion, firma, logo, grupo_min, grupo_max');
+            $table->string('clave')->unique()->comment('nombre_institucion, logo, firmante_1_firma, eva_url... (ConfiguracionInstitucional::CLAVES) y carta_area_carrera_{codigo}');
             $table->text('valor')->nullable()->comment('NULL = aún no configurado (ej. logo sin subir)');
-            $table->string('tipo_valor')->comment('texto, imagen, numero');
+            $table->string('tipo_valor')->comment('texto, imagen');
             $table->foreignId('actualizado_por')->nullable()->constrained('usuarios')->nullOnDelete();
             $table->timestamps();
         });

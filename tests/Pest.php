@@ -5,7 +5,9 @@ use App\Models\CentroPractica;
 use App\Models\Documento;
 use App\Models\Estado;
 use App\Models\Estudiante;
+use App\Models\GrupoTrabajo;
 use App\Models\HistorialEstado;
+use App\Models\Inscrito;
 use App\Models\Modalidad;
 use App\Models\PeriodoAcademico;
 use App\Models\Rol;
@@ -23,6 +25,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Assert;
 use Tests\TestCase;
 
 /*
@@ -31,9 +35,16 @@ use Tests\TestCase;
 |--------------------------------------------------------------------------
 */
 
+/*
+| Las pruebas unitarias del módulo de lógica (tests/Unit/Actions y tests/Unit/Support) llaman
+| a cada clase directamente, sin rutas, controladores ni pantallas. Igual necesitan Laravel y
+| la base SQLite en memoria, porque esas clases leen y guardan en ella. Las de tests/Unit/Rules
+| y las de la raíz de tests/Unit no las necesitan.
+*/
+
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', 'Unit/Actions', 'Unit/Support');
 
 /*
 |--------------------------------------------------------------------------
@@ -272,4 +283,66 @@ function adjuntarDocumento(Solicitud $solicitud, string $tipo = 'ficha_inscripci
         'tamano_kb' => 100,
         'hash_sha256' => str_repeat('a', 64),
     ]);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Helpers de las pruebas unitarias del Taller de Integración
+|--------------------------------------------------------------------------
+|
+| Se usan en tests/Unit/Actions y tests/Unit/Support. Las personas llevan un nombre fijo
+| porque el reparto de equipos, la lista y el informe del Taller ordenan por nombre.
+|
+*/
+
+/** Estudiante de esa carrera con ese nombre y apellido paterno (el materno es «Taller»). */
+function estudianteLlamado(string $nombre, string $apellidoPaterno = 'Prueba', string $carrera = 'Ingeniería en Informática'): Estudiante
+{
+    $estudiante = crearEstudiante($carrera);
+    $estudiante->usuario->update(['nombre' => $nombre, 'apellido_paterno' => $apellidoPaterno, 'apellido_materno' => 'Taller']);
+
+    return $estudiante->load('usuario');
+}
+
+/** Solicitud aprobada de la Clínica Tecnológica de un estudiante con ese nombre (ver estudianteLlamado). */
+function clinicaAprobadaDe(string $nombre, string $carrera = 'Ingeniería en Informática'): Solicitud
+{
+    return crearSolicitud(estudianteLlamado($nombre, carrera: $carrera), Modalidad::CLINICA, Estado::APROBADA);
+}
+
+/**
+ * Equipo de la Clínica con esos integrantes (como si lo hubieran formado los estudiantes), en
+ * formación o confirmado, y con la sección de todos si se indica.
+ *
+ * @param  list<Solicitud>  $integrantes
+ */
+function equipoDeTaller(string $nombre, array $integrantes, string $estado = GrupoTrabajo::EN_FORMACION, ?string $seccion = null): GrupoTrabajo
+{
+    $grupo = GrupoTrabajo::create([
+        'periodo_id' => $integrantes[0]->periodo_id,
+        'carrera_id' => $integrantes[0]->estudiante->carrera_id,
+        'nombre' => $nombre,
+        'estado' => $estado,
+    ]);
+
+    foreach ($integrantes as $solicitud) {
+        Inscrito::create(['solicitud_id' => $solicitud->id, 'grupo_id' => $grupo->id, 'seccion' => $seccion]);
+    }
+
+    return $grupo->fresh();
+}
+
+/**
+ * El mensaje de error con que la acción rechaza lo pedido, en esa clave (por ejemplo,
+ * ConformarEquipos::ERROR). La prueba falla si la acción no lanza una ValidationException.
+ */
+function errorDeValidacion(string $clave, Closure $accion): string
+{
+    try {
+        $accion();
+    } catch (ValidationException $error) {
+        return $error->errors()[$clave][0] ?? Assert::fail("La acción falló, pero no en la clave «{$clave}».");
+    }
+
+    Assert::fail('La acción no falló con un error de validación.');
 }

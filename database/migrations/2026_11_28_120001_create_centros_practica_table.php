@@ -11,7 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Nivel 2. Empresas donde se realiza la práctica convencional.
+        // Nivel 2. Empresas: la de la práctica convencional, el empleador de la convalidación por
+        // experiencia y la del emprendimiento, si tiene.
         // Solo se identifica la empresa: el detalle (giro, dirección, teléfonos) viene en la
         // ficha de inscripción en PDF que firma el empleador.
         Schema::create('centros_practica', function (Blueprint $table) {

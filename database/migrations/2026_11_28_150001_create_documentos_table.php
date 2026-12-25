@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         // Nivel 5. Documentos de cada solicitud, con control de versiones.
-        // Todo es restrict: borrar una fila dejaría el PDF huérfano en el disco,
+        // Todo es restrict: borrar una fila dejaría el archivo huérfano en el disco,
         // así que cualquier borrado debe pasar por la aplicación.
         Schema::create('documentos', function (Blueprint $table) {
             $table->id();
             $table->foreignId('solicitud_id')->constrained('solicitudes')->restrictOnDelete();
             $table->foreignId('tipo_documento_id')->constrained('tipos_documentos')->restrictOnDelete();
-            // NULL = generado por el sistema (carta, comprobante).
+            // NULL = generado por el sistema (la carta de presentación).
             $table->foreignId('subido_por')->nullable()->constrained('usuarios')->restrictOnDelete();
             // Autorreferencia: versión que este documento reemplaza. UNIQUE = cada versión
             // se reemplaza una sola vez (cadena lineal de versiones).

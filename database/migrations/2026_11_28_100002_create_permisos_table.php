@@ -14,7 +14,7 @@ return new class extends Migration
         // Nivel 0. Permisos que se asignan a los roles.
         Schema::create('permisos', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre')->unique()->comment('ej. solicitudes.aprobar');
+            $table->string('nombre')->unique()->comment('ej. solicitudes.resolver');
             $table->string('descripcion');
             $table->timestamps();
         });

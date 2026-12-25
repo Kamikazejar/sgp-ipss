@@ -22,6 +22,20 @@ test('convierte el color y el tamaño del editor en valores controlados', functi
         ->toBe('ab');
 });
 
+test('cada color y tamaño del editor queda en uno de los valores controlados', function (string $html, string $esperado) {
+    expect(TextoEnriquecido::limpiar($html))->toBe($esperado);
+})->with([
+    'color de tres cifras' => ['<span style="color: #F0A">a</span>', '<span style="color: #ff00aa">a</span>'],
+    'color rgb fuera de rango' => ['<span style="color: rgb(300, 0, 0)">a</span>', 'a'],
+    'letra 2: chica' => ['<font size="2">a</font>', '<span class="sgp-texto-chico">a</span>'],
+    'letra 3: la normal' => ['<font size="3">a</font>', 'a'],
+    'letra 7: muy grande' => ['<font size="7">a</font>', '<span class="sgp-texto-muy-grande">a</span>'],
+    'CSS large: grande' => ['<span style="font-size: large">a</span>', '<span class="sgp-texto-grande">a</span>'],
+    'CSS xx-large: muy grande' => ['<span style="font-size: xx-large">a</span>', '<span class="sgp-texto-muy-grande">a</span>'],
+    'CSS de Safari: muy grande' => ['<span style="font-size: -webkit-xxx-large">a</span>', '<span class="sgp-texto-muy-grande">a</span>'],
+    'CSS en píxeles: se descarta' => ['<span style="font-size: 40px">a</span>', 'a'],
+]);
+
 test('elimina scripts, eventos, enlaces e imágenes', function (string $html, string $esperado) {
     expect(TextoEnriquecido::limpiar($html))->toBe($esperado);
 })->with([

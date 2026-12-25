@@ -21,7 +21,7 @@ return new class extends Migration
             $table->date('fecha_fin');
             $table->date('apertura_inscripcion');
             $table->date('cierre_inscripcion');
-            $table->boolean('activo')->default(false)->comment('Periodo en curso');
+            $table->boolean('activo')->default(false)->comment('Solo la demostración (INSCRIPCION_ABIERTA_DEMO): recibe inscripciones si ningún periodo está en fecha');
             $table->timestamps();
 
             $table->unique(['anio', 'trimestre']);

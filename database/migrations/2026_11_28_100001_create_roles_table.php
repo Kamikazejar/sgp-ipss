@@ -14,7 +14,7 @@ return new class extends Migration
         // Nivel 0. Roles del sistema (RBAC).
         Schema::create('roles', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre')->unique()->comment('estudiante, director, coordinador, admin...');
+            $table->string('nombre')->unique()->comment('estudiante, coordinador, director, administrador y los roles creados en «Roles»');
             $table->string('descripcion');
             $table->timestamps();
         });
