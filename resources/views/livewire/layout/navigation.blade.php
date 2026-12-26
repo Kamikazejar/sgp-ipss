@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Livewire\Actions\Logout;
@@ -5,106 +6,229 @@ use Livewire\Volt\Component;
 
 new class extends Component
 {
-    /**
-     * Log the current user out of the application.
-     */
     public function logout(Logout $logout): void
     {
         $logout();
 
         $this->redirect('/', navigate: true);
     }
-}; ?>
+};
 
-<nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}" wire:navigate>
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200" />
-                    </a>
-                </div>
+?>
 
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
-                </div>
-            </div>
+<aside class="sgp-sidebar">
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
-                            <div x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name"></div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile')" wire:navigate>
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <!-- Authentication -->
-                        <button wire:click="logout" class="w-full text-start">
-                            <x-dropdown-link>
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </button>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-900 focus:text-gray-500 dark:focus:text-gray-400 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        </div>
+    <div class="sgp-brand">
+        <strong>SGP-IPSS</strong>
+        <span>
+            Instituto Profesional San Sebastián
+        </span>
     </div>
 
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
+    <nav class="sgp-menu">
+
+        <div class="sgp-menu-label">
+            Menú principal
         </div>
 
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200 dark:border-gray-600">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800 dark:text-gray-200" x-data="{{ json_encode(['name' => auth()->user()->name]) }}" x-text="name" x-on:profile-updated.window="name = $event.detail.name"></div>
-                <div class="font-medium text-sm text-gray-500">{{ auth()->user()->email }}</div>
+        <a href="{{ route('dashboard') }}"
+           class="sgp-menu-link {{ request()->routeIs('dashboard', '*.dashboard') ? 'active' : '' }}">
+
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 10L12 3L21 10V21H3Z"/>
+                <path d="M9 21V14H15V21"/>
+            </svg>
+
+            Inicio
+        </a>
+
+        @can('access-student-panel')
+
+            <a href="{{ route('student.practices.create') }}"
+               class="sgp-menu-link {{ request()->routeIs('student.practices.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M5 3H14L19 8V21H5Z"/>
+                    <path d="M14 3V8H19M8 13H16M8 17H16"/>
+                </svg>
+
+                Inscripción de práctica
+            </a>
+
+            <a href="{{ route('student.team.show') }}"
+               class="sgp-menu-link {{ request()->routeIs('student.team.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="9" cy="8" r="3"/>
+                    <circle cx="17" cy="9" r="2.5"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20M15 14.5C18.5 14.2 21 16.4 21 19.5"/>
+                </svg>
+
+                Mi equipo
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::SOLICITUDES_VER)
+
+            <a href="{{ route('staff.practices.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.practices.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 5H20V19H4Z"/>
+                    <path d="M8 9H16M8 13H16M8 17H12"/>
+                </svg>
+
+                Solicitudes
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::ESTUDIANTES_EDITAR)
+
+            <a href="{{ route('staff.students.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.students.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 9L12 4L22 9L12 14Z"/>
+                    <path d="M6 11V16C6 16 8.5 18.5 12 18.5C15.5 18.5 18 16 18 16V11M22 9V15"/>
+                </svg>
+
+                Estudiantes
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::FUNCIONARIOS_GESTIONAR)
+
+            <a href="{{ route('staff.members.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.members.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 11A3.5 3.5 0 1 0 9 4A3.5 3.5 0 0 0 9 11Z"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20"/>
+                    <path d="M16 4.5A3.5 3.5 0 0 1 16 11M18 14.5C19.8 15.3 21 17.5 21 20"/>
+                </svg>
+
+                Funcionarios
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::PLANTILLAS_GESTIONAR)
+
+            <a href="{{ route('staff.templates.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.templates.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M5 3H14L19 8V21H5Z"/>
+                    <path d="M14 3V8H19M12 11V17M9 14L12 17L15 14"/>
+                </svg>
+
+                Plantillas
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::PERIODOS_GESTIONAR)
+
+            <a href="{{ route('staff.periods.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.periods.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="5" width="18" height="16" rx="2"/>
+                    <path d="M3 10H21M8 3V7M16 3V7M7 14H9M11 14H13M15 14H17M7 17H9M11 17H13"/>
+                </svg>
+
+                Periodos
+            </a>
+
+        @endcan
+
+        @can(\App\Models\Permiso::EQUIPOS_GESTIONAR)
+
+            <a href="{{ route('staff.teams.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('staff.teams.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="9" cy="8" r="3"/>
+                    <circle cx="17" cy="9" r="2.5"/>
+                    <path d="M3 20C3 16.7 5.7 14 9 14C12.3 14 15 16.7 15 20M15 14.5C18.5 14.2 21 16.4 21 19.5"/>
+                </svg>
+
+                Equipos
+            </a>
+
+        @endcan
+
+        @can('administrar-sistema')
+
+            <div class="sgp-menu-label">
+                Administración
             </div>
 
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile')" wire:navigate>
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
+            <a href="{{ route('admin.roles.index') }}"
+               class="sgp-menu-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
 
-                <!-- Authentication -->
-                <button wire:click="logout" class="w-full text-start">
-                    <x-responsive-nav-link>
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </button>
-            </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 3L20 6V12C20 16.5 16.5 20 12 21C7.5 20 4 16.5 4 12V6Z"/>
+                    <path d="M8.5 12L11 14.5L15.5 10"/>
+                </svg>
+
+                Roles y permisos
+            </a>
+
+            <a href="{{ route('admin.settings.edit') }}"
+               class="sgp-menu-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M3 21H21M5 21V10M19 21V10M9 21V14H15V21"/>
+                    <path d="M2 10L12 3L22 10"/>
+                </svg>
+
+                Configuración institucional
+            </a>
+
+        @endcan
+
+        <div class="sgp-menu-label">
+            Mi cuenta
         </div>
+
+        <a href="{{ route('profile') }}"
+           class="sgp-menu-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="7" r="4"/>
+                <path d="M4 21V19A8 8 0 0 1 20 19V21Z"/>
+            </svg>
+
+            Mi perfil
+        </a>
+
+    </nav>
+
+    <div class="sgp-user-card">
+
+        <div class="sgp-avatar">
+            {{ mb_strtoupper(mb_substr(auth()->user()->nombre, 0, 1)) }}
+        </div>
+
+        <div class="sgp-user-name">
+            {{ auth()->user()->nombre }}
+        </div>
+
+        {{-- Todos sus roles (una persona puede tener más de uno, p. ej. director y administrador). --}}
+        <div class="sgp-user-role">
+            {{ auth()->user()->roles->pluck('descripcion')->join(' · ') ?: 'Usuario' }}
+        </div>
+
+        <button type="button"
+                wire:click="logout"
+                class="sgp-logout">
+            Cerrar sesión
+        </button>
+
     </div>
-</nav>
+
+</aside>

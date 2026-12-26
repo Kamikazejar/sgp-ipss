@@ -32,7 +32,11 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // SGP (RNF_02): la sesión se cierra tras 30 minutos sin actividad, COMO MÁXIMO. El .env
+    // puede acortarla (por ejemplo, SESSION_LIFETIME=2 para probar el aviso), pero no
+    // alargarla: así se cumple en cualquier instalación, aunque su .env diga 120. Vacío o 0: 30.
+    // Lo que ve la persona: partials/sesion-activa (aviso antes de cerrar) y ruta session.expired.
+    'lifetime' => min(max((int) env('SESSION_LIFETIME', 30) ?: 30, 1), 30),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

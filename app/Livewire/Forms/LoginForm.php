@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Forms;
 
+use App\Http\Middleware\CuentaActiva;
+use App\Models\Usuario;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,17 +14,20 @@ use Livewire\Form;
 
 class LoginForm extends Form
 {
-    #[Validate('required|string|email')]
+    #[Validate('required|string|email', message: [
+        'required' => 'Debes ingresar tu correo.',
+        'email' => 'Ingresa un correo válido.',
+    ])]
     public string $email = '';
 
-    #[Validate('required|string')]
+    #[Validate('required|string', message: ['required' => 'Debes ingresar tu contraseña.'])]
     public string $password = '';
 
-    #[Validate('boolean')]
-    public bool $remember = false;
-
     /**
-     * Attempt to authenticate the request's credentials.
+     * Ingresa con correo y contraseña. Una cuenta desactivada (usuarios.activo = false)
+     * no entra aunque la contraseña sea correcta.
+     *
+     * No hay "Recordarme": la tabla usuarios no tiene remember_token.
      *
      * @throws ValidationException
      */
@@ -30,11 +35,26 @@ class LoginForm extends Form
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only(['email', 'password']), $this->remember)) {
+        $desactivada = false;
+
+        // La condición solo se evalúa si el correo y la contraseña son correctos,
+        // así que el aviso de cuenta desactivada no revela qué correos existen.
+        $ingreso = Auth::attemptWhen(
+            $this->only(['email', 'password']),
+            function (Usuario $usuario) use (&$desactivada): bool {
+                $desactivada = ! $usuario->activo;
+
+                return $usuario->activo;
+            },
+        );
+
+        if (! $ingreso) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'form.email' => trans('auth.failed'),
+                'form.email' => $desactivada
+                    ? CuentaActiva::MENSAJE
+                    : 'El correo o la contraseña no son correctos.',
             ]);
         }
 
@@ -55,10 +75,7 @@ class LoginForm extends Form
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'form.email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'form.email' => 'Demasiados intentos. Vuelve a intentarlo en '.$seconds.' segundos.',
         ]);
     }
 

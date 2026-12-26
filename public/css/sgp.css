@@ -1,0 +1,2423 @@
+:root {
+    --sgp-navy: #102b40;
+    --sgp-blue: #244d6c;
+    --sgp-background: #f5f6f8;
+    --sgp-text: #17212b;
+    --sgp-muted: #667482;
+    --sgp-border: #e3e7eb;
+}
+
+.sgp-body {
+    margin: 0;
+    background: var(--sgp-background);
+    color: var(--sgp-text);
+    font-family: 'Figtree', Arial, sans-serif;
+    font-size: 14px;
+}
+
+.sgp-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sgp-sidebar {
+    width: 245px;
+    flex-shrink: 0;
+    background: #fff;
+    border-right: 1px solid var(--sgp-border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    /* Respaldo para pantallas muy bajas: si ni el menú mínimo cabe, se desplaza toda la barra. */
+    overflow-y: auto;
+}
+
+.sgp-brand {
+    flex-shrink: 0;
+    padding: 25px 20px;
+    background: var(--sgp-navy);
+    color: #fff;
+}
+
+.sgp-brand strong {
+    display: block;
+    font-size: 23px;
+    letter-spacing: 1px;
+}
+
+.sgp-brand span {
+    display: block;
+    font-size: 11px;
+    margin-top: 5px;
+    line-height: 1.5;
+    color: #dce5ed;
+}
+
+.sgp-menu {
+    padding: 24px 12px;
+    flex: 1;
+    /* Con muchas opciones (administrador), el menú se desplaza y el recuadro de la
+       cuenta, con «Cerrar sesión», queda siempre a la vista abajo. */
+    min-height: 120px;
+    overflow-y: auto;
+}
+
+.sgp-menu-label {
+    padding: 10px 12px;
+    color: #84909c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.sgp-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 12px;
+    margin-bottom: 5px;
+    border-radius: 6px;
+    color: #344454;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background .2s;
+}
+
+.sgp-menu-link:hover,
+.sgp-menu-link.active {
+    background: #edf2f6;
+    color: var(--sgp-navy);
+}
+
+.sgp-menu-link.active {
+    font-weight: 700;
+    box-shadow: inset 3px 0 var(--sgp-navy);
+}
+
+.sgp-menu-link svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.sgp-user-card {
+    flex-shrink: 0;
+    margin: 16px;
+    padding: 20px 12px;
+    text-align: center;
+    border: 1px solid var(--sgp-border);
+    border-radius: 8px;
+    background: #fafbfc;
+}
+
+.sgp-avatar {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #e8edf2;
+    color: var(--sgp-navy);
+    font-weight: 700;
+    font-size: 20px;
+}
+
+.sgp-user-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sgp-user-role {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-logout {
+    margin-top: 15px;
+    font-size: 12px;
+    color: var(--sgp-blue);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+}
+
+.sgp-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sgp-topbar {
+    background: #fff;
+    border-bottom: 1px solid var(--sgp-border);
+    padding: 18px 35px;
+    color: var(--sgp-muted);
+    font-size: 12px;
+}
+
+.sgp-header {
+    padding: 30px 35px 10px;
+}
+
+.sgp-header h1,
+.sgp-header h2 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--sgp-text);
+}
+
+.sgp-content {
+    padding: 20px 35px 35px;
+    flex: 1;
+}
+
+.sgp-info {
+    padding: 18px 22px;
+    background: var(--sgp-navy);
+    color: #fff;
+    border-radius: 5px;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+.sgp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+}
+
+.sgp-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 180px;
+    padding: 26px;
+    background: #fff;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    box-shadow: 0 4px 20px rgba(16, 43, 64, .06);
+    text-decoration: none;
+    color: var(--sgp-text);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.sgp-card:hover,
+.sgp-card.selected {
+    border-color: var(--sgp-blue);
+    box-shadow: 0 5px 22px rgba(16, 43, 64, .12);
+}
+
+.sgp-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.sgp-card p {
+    font-size: 13px;
+    color: var(--sgp-muted);
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.sgp-card-action {
+    margin-top: auto;
+    text-align: right;
+    color: var(--sgp-blue);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sgp-confirmation {
+    margin-top: 26px;
+    padding: 20px;
+    border: 1px solid #b7d9c3;
+    border-radius: 7px;
+    background: #eef8f1;
+    color: #245638;
+    line-height: 1.7;
+}
+
+.sgp-back {
+    display: inline-block;
+    margin-top: 25px;
+    color: var(--sgp-blue);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.sgp-footer {
+    padding: 20px;
+    border-top: 1px solid var(--sgp-border);
+    text-align: center;
+    color: var(--sgp-muted);
+    font-size: 11px;
+}
+
+@media (max-width: 850px) {
+    .sgp-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sgp-sidebar {
+        width: 205px;
+    }
+
+    .sgp-header,
+    .sgp-content,
+    .sgp-topbar {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .sgp-layout {
+        flex-direction: column;
+    }
+
+    .sgp-sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+    }
+
+    .sgp-menu {
+        padding: 10px;
+        min-height: 0;
+        overflow-y: visible;
+    }
+
+    .sgp-user-card {
+        margin-top: 0;
+    }
+}
+/* Mejoras de contraste y navegación */
+
+.sgp-card {
+    border: 1px solid #bccbd7;
+    box-shadow: 0 3px 12px rgba(16, 43, 64, .06);
+}
+
+a.sgp-card .sgp-card-action {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sgp-card:hover,
+.sgp-card.selected {
+    border-color: #244d6c;
+    background: #f5f9fc;
+    box-shadow: 0 5px 16px rgba(16, 43, 64, .12);
+}
+
+a.sgp-card:focus-visible {
+    outline: 2px solid #244d6c;
+    outline-offset: 3px;
+}
+
+.sgp-back {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+/* Aviso de solicitud vigente */
+
+.sgp-warning {
+    background-color: #fff7df;
+    border: 1px solid #e5c46a;
+    border-left: 5px solid #d49b18;
+    border-radius: 10px;
+    padding: 28px;
+    margin-top: 24px;
+    max-width: 1000px;
+    color: #805500;
+}
+
+.sgp-warning h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.sgp-warning p {
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 18px;
+}
+
+.sgp-warning a {
+    color: #805500;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Avisos nuevos en el panel del estudiante */
+
+.sgp-avisos {
+    margin-bottom: 28px;
+    padding: 18px 22px;
+    background: #fff7df;
+    border: 1px solid #e5c46a;
+    border-left: 5px solid #d49b18;
+    border-radius: 7px;
+    color: #805500;
+}
+
+.sgp-avisos h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.sgp-avisos ul {
+    display: grid;
+    gap: 8px;
+}
+
+.sgp-avisos li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.sgp-avisos a {
+    color: #805500;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sgp-avisos span {
+    font-size: 13px;
+}
+
+.sgp-avisos-mas {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+/* Error general de la página (p. ej. la solicitud ya no espera correcciones) */
+.sgp-alerta-error {
+    margin-bottom: 22px;
+    padding: 16px 20px;
+    border: 1px solid #f1b5b5;
+    border-left: 5px solid #b91c1c;
+    border-radius: 7px;
+    background: #fdf0f0;
+    color: #991b1b;
+    line-height: 1.6;
+}
+
+/* Seguimiento de solicitudes */
+
+.sgp-table-container {
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+    overflow-x: auto;
+    margin-top: 24px;
+}
+
+.sgp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+}
+
+.sgp-table th {
+    background: #102b40;
+    color: #ffffff;
+    padding: 16px;
+    font-weight: 600;
+}
+
+.sgp-table td {
+    padding: 18px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #344454;
+    vertical-align: middle;
+}
+
+.sgp-table tbody tr:hover {
+    background: #f5f9fc;
+}
+
+.sgp-table a {
+    color: #244d6c;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sgp-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.sgp-status.recepcionado {
+    background: #e3efff;
+    color: #1e40af;
+}
+
+.sgp-status.en_revision {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.sgp-status.requiere_correccion {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+.sgp-status.aprobada {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sgp-status.rechazada {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.sgp-detail-panel {
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+    padding: 24px;
+    margin-top: 24px;
+}
+
+.sgp-detail-panel h3 {
+    color: #102b40;
+    font-size: 18px;
+    font-weight: 700;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #dbe3eb;
+}
+
+.sgp-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+}
+
+.sgp-detail-field {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.sgp-detail-field strong {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.sgp-empty {
+    background: #ffffff;
+    padding: 30px;
+    margin-top: 24px;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+    color: #475569;
+}
+
+/* Mejoras visuales del detalle de solicitudes */
+
+.sgp-detail-panel {
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+    padding: 26px;
+    margin-top: 24px;
+}
+
+.sgp-detail-panel h3 {
+    background: #102b40;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin-bottom: 22px;
+    border-bottom: none;
+}
+
+.sgp-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.sgp-detail-field {
+    background: #f4f7fa;
+    border: 1px solid #dce4eb;
+    border-radius: 7px;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #102b40;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.sgp-detail-field strong {
+    display: block;
+    color: #536b80;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.sgp-detail-field.mt-6 {
+    margin-top: 20px;
+}
+
+@media (max-width: 1100px) {
+    .sgp-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .sgp-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Filtros del panel de coordinación */
+
+.sgp-filters {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+    gap: 18px;
+    align-items: end;
+}
+
+.sgp-filters label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #344454;
+    margin-bottom: 8px;
+}
+
+.sgp-filters select,
+.sgp-filters input {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 14px;
+    color: #102b40;
+}
+
+.sgp-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.sgp-primary-button {
+    background: #102b40;
+    color: #ffffff;
+    padding: 12px 22px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+
+.sgp-primary-button:hover {
+    background: #244d6c;
+}
+
+/* Ej.: «Aprobar» de una convencional, hasta marcar la casilla de datos revisados. */
+.sgp-primary-button:disabled,
+.sgp-primary-button:disabled:hover {
+    background: #9aa8b5;
+    cursor: not-allowed;
+}
+
+.sgp-clear-filter {
+    color: #244d6c;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .sgp-filters {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Avisos del autocompletado por RUT (formulario de inscripción) */
+.sgp-aviso-rut {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.sgp-aviso-rut.informacion {
+    color: var(--sgp-navy);
+}
+
+.sgp-aviso-rut.advertencia {
+    padding: 6px 10px;
+    color: #805500;
+    background-color: #fff7df;
+    border-left: 3px solid #d49b18;
+    border-radius: 4px;
+}
+
+/* Alpine: oculta los elementos con x-show hasta que Alpine se inicializa (evita que parpadeen). */
+[x-cloak] {
+    display: none !important;
+}
+
+/* ----- Revisión de solicitudes (punto b) ----- */
+
+/* Botón "Volver" sobre el título de la solicitud */
+.sgp-back.sgp-back-arriba {
+    margin: 0 0 12px;
+}
+
+.sgp-solicitud-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+/* Recuadro "Estado" (esquina superior derecha) */
+.sgp-estado-box {
+    min-width: 240px;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+}
+
+.sgp-estado-box h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sgp-text);
+}
+
+.sgp-estado-box > p {
+    margin: 2px 0 12px;
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-estado-menu {
+    position: relative;
+}
+
+.sgp-estado-boton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid transparent;
+}
+
+button.sgp-estado-boton {
+    cursor: pointer;
+    border-color: rgba(16, 43, 64, 0.15);
+}
+
+button.sgp-estado-boton:hover,
+button.sgp-estado-boton:focus-visible {
+    border-color: var(--sgp-blue);
+}
+
+.sgp-estado-opciones {
+    position: absolute;
+    right: 0;
+    z-index: 30;
+    min-width: 100%;
+    margin-top: 6px;
+    padding: 6px 0;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(16, 43, 64, 0.12);
+}
+
+.sgp-estado-opciones button {
+    display: block;
+    width: 100%;
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 14px;
+    color: var(--sgp-text);
+    background: none;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sgp-estado-opciones button:hover,
+.sgp-estado-opciones button:focus-visible {
+    background: #eef3f7;
+}
+
+.sgp-estado-opciones .sgp-estado-peligro {
+    color: #991b1b;
+}
+
+.sgp-estado-error {
+    max-width: 280px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #991b1b;
+}
+
+/* Ventanas (corrección, aprobación, rechazo, resultado) */
+.sgp-ventana {
+    padding: 24px;
+    color: var(--sgp-text);
+}
+
+.sgp-ventana h3 {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.sgp-ventana-descripcion {
+    margin: 8px 0 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #344454;
+}
+
+.sgp-ventana-error {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #991b1b;
+}
+
+.sgp-ventana-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.sgp-boton-secundario {
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #244d6c;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.sgp-boton-secundario:hover {
+    background: #eef3f7;
+}
+
+.sgp-boton-peligro {
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #b91c1c;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.sgp-boton-peligro:hover {
+    background: #991b1b;
+}
+
+/* Editor de texto con formato */
+.sgp-editor {
+    border: 1px solid #bccbd7;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.sgp-editor-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-bottom: 1px solid #e3e7eb;
+    background: #f8fafc;
+    border-radius: 8px 8px 0 0;
+}
+
+.sgp-editor-barra button {
+    min-width: 32px;
+    padding: 5px 9px;
+    font-size: 13px;
+    color: var(--sgp-text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.sgp-editor-barra button:hover,
+.sgp-editor-barra button:focus-visible {
+    background: #ffffff;
+    border-color: #bccbd7;
+}
+
+.sgp-editor-separador {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background: #d5dde4;
+}
+
+.sgp-editor-desplegable {
+    position: relative;
+}
+
+.sgp-editor-menu {
+    position: absolute;
+    z-index: 40;
+    top: 100%;
+    left: 0;
+    min-width: 140px;
+    margin-top: 4px;
+    padding: 4px;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    box-shadow: 0 10px 25px rgba(16, 43, 64, 0.12);
+}
+
+.sgp-editor-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+}
+
+.sgp-editor-tamano-2 { font-size: 12px !important; }
+.sgp-editor-tamano-3 { font-size: 14px !important; }
+.sgp-editor-tamano-5 { font-size: 18px !important; }
+.sgp-editor-tamano-6 { font-size: 22px !important; }
+
+.sgp-editor-colores {
+    display: grid;
+    grid-template-columns: repeat(3, 28px);
+    gap: 6px;
+    min-width: 0;
+    padding: 8px;
+}
+
+.sgp-editor-colores button {
+    width: 28px;
+    min-width: 0;
+    height: 28px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #bccbd7;
+}
+
+.sgp-editor-area {
+    min-height: 180px;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 12px 14px;
+    outline: none;
+}
+
+.sgp-editor-area:focus {
+    box-shadow: inset 0 0 0 2px rgba(36, 77, 108, 0.25);
+    border-radius: 0 0 8px 8px;
+}
+
+/* Texto con formato (en el editor y al mostrarlo). Tailwind quita los estilos de las listas. */
+.sgp-texto-enriquecido {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--sgp-text);
+    overflow-wrap: anywhere;
+}
+
+.sgp-texto-enriquecido p,
+.sgp-texto-enriquecido div {
+    margin: 0 0 6px;
+}
+
+.sgp-texto-enriquecido ul {
+    list-style: disc;
+    padding-left: 22px;
+    margin: 0 0 6px;
+}
+
+.sgp-texto-enriquecido ol {
+    list-style: decimal;
+    padding-left: 22px;
+    margin: 0 0 6px;
+}
+
+.sgp-texto-enriquecido strong { font-weight: 700; }
+.sgp-texto-enriquecido em { font-style: italic; }
+.sgp-texto-enriquecido u { text-decoration: underline; }
+.sgp-texto-enriquecido s { text-decoration: line-through; }
+
+.sgp-texto-chico { font-size: 0.85em; }
+.sgp-texto-grande { font-size: 1.3em; }
+.sgp-texto-muy-grande { font-size: 1.6em; }
+
+/* Observaciones de la revisión */
+.sgp-observaciones-aviso {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: #805500;
+    background: #fff7df;
+    border-left: 4px solid #d49b18;
+    border-radius: 6px;
+}
+
+.sgp-observacion {
+    padding: 14px 16px;
+    border: 1px solid #e3e7eb;
+    border-left: 4px solid #c2410c;
+    border-radius: 8px;
+}
+
+.sgp-observacion + .sgp-observacion {
+    margin-top: 12px;
+}
+
+.sgp-observacion.motivo_rechazo {
+    border-left-color: #b91c1c;
+}
+
+.sgp-observacion.respuesta_estudiante {
+    border-left-color: #1d4ed8;
+    background: #f7f9fd;
+}
+
+.sgp-observacion header .sgp-observacion-respondida {
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #245638;
+    background: #eef8f1;
+    border-radius: 999px;
+}
+
+.sgp-observacion-sin-comentario {
+    font-size: 14px;
+    font-style: italic;
+    color: var(--sgp-muted);
+}
+
+/* Documento que el estudiante reemplazó al responder las correcciones */
+.sgp-documento-corregido {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #e8efff;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Marca en la lista de solicitudes: el estudiante respondió y falta revisar */
+.sgp-respondida {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d4ed8;
+}
+
+/* Respuesta del estudiante a las correcciones */
+.sgp-respuesta-intro {
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #344454;
+}
+
+.sgp-respuesta-documentos {
+    margin: 0 0 20px;
+    padding: 0;
+    border: 0;
+}
+
+.sgp-respuesta-documentos legend,
+.sgp-respuesta-subtitulo {
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #17212b;
+}
+
+.sgp-respuesta-documento {
+    padding: 14px 0;
+    border-top: 1px solid #e3e7eb;
+}
+
+.sgp-respuesta-documento label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sgp-respuesta-actual {
+    margin: 4px 0 8px;
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-respuesta-actual a {
+    color: #1d4ed8;
+    word-break: break-word;
+}
+
+.sgp-respuesta-documento input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+.sgp-respuesta-ayuda {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-respuesta .sgp-editor {
+    margin-top: 10px;
+}
+
+.sgp-observacion header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.sgp-observacion header span {
+    color: var(--sgp-muted);
+}
+
+.sgp-observacion-adjuntos {
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: 13px;
+    border-top: 1px dashed #e3e7eb;
+}
+
+.sgp-observacion-adjuntos ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sgp-observacion-adjuntos li + li {
+    margin-top: 4px;
+}
+
+.sgp-observacion-adjuntos a {
+    color: #1d4ed8;
+    word-break: break-word;
+}
+
+.sgp-observacion-adjuntos span {
+    margin-left: 8px;
+    color: var(--sgp-muted);
+}
+
+/* Archivos adjuntos en la ventana de corrección */
+.sgp-adjuntos {
+    margin-top: 16px;
+}
+
+.sgp-adjuntos-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.sgp-adjuntos-selector {
+    position: relative;
+    display: inline-block;
+    padding: 9px 16px;
+}
+
+/* El campo real queda invisible pero enfocable con el teclado; se ve el botón. */
+.sgp-adjuntos-selector input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.sgp-adjuntos-selector:focus-within {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+}
+
+.sgp-adjuntos-ayuda {
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-adjuntos-lista {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #e3e7eb;
+    border-radius: 8px;
+}
+
+.sgp-adjuntos-lista li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+.sgp-adjuntos-lista li + li {
+    border-top: 1px solid #e3e7eb;
+}
+
+.sgp-adjuntos-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sgp-adjuntos-tamano {
+    color: var(--sgp-muted);
+    white-space: nowrap;
+}
+
+.sgp-adjuntos-lista button {
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #991b1b;
+    background: none;
+    border: 1px solid #f1c4c4;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.sgp-adjuntos-lista button:hover {
+    background: #fdf2f2;
+}
+
+/* Orden del historial por fecha */
+.sgp-table th a.sgp-orden {
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sgp-table th a.sgp-orden:hover {
+    text-decoration: underline;
+}
+
+/* Roles y permisos (administración) */
+.sgp-nota {
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--sgp-muted);
+}
+
+.sgp-lista-resultado {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    list-style: disc;
+}
+
+.sgp-matriz th,
+.sgp-matriz td {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.sgp-matriz th[scope="row"] {
+    text-align: left;
+    font-weight: 600;
+    min-width: 260px;
+}
+
+.sgp-matriz th[scope="row"] code {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sgp-muted);
+}
+
+.sgp-matriz input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.sgp-matriz input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.sgp-matriz-personas {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sgp-muted);
+}
+
+.sgp-enlace-peligro {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b91c1c;
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.sgp-crear-rol label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sgp-crear-rol div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.sgp-crear-rol input[type="text"] {
+    flex: 1 1 280px;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+}
+
+/* Advertencia sobre la carrera (completar perfil, Mi perfil y formulario de solicitud):
+   de ella depende qué directores y coordinadores ven las solicitudes. */
+.sgp-advertencia {
+    margin-top: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #805500;
+    background-color: #fff7df;
+    border-left: 4px solid #d49b18;
+    border-radius: 5px;
+}
+
+/* Advertencia bajo un campo (p. ej., una fecha de «Periodos» que quedará fija). */
+.sgp-aviso-campo {
+    margin-top: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #805500;
+    background-color: #fff7df;
+    border-radius: 5px;
+}
+
+.sgp-advertencia strong {
+    font-weight: 700;
+}
+
+.sgp-advertencia-separada {
+    margin-top: 18px;
+}
+
+.sgp-advertencia-carrera {
+    margin: 0 0 20px;
+}
+
+.sgp-advertencia-carrera strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 16px;
+}
+
+/* Carrera elegida, en la ventana de confirmación del perfil */
+.sgp-carrera-elegida {
+    margin-top: 14px;
+    padding: 12px 14px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--sgp-navy);
+    background-color: #eef3f9;
+    border-radius: 6px;
+}
+/* Funcionarios: lista y formulario */
+.sgp-filters.sgp-filters-cinco {
+    grid-template-columns: 1.4fr 1fr 1fr 0.8fr auto;
+}
+
+@media (max-width: 900px) {
+    .sgp-filters.sgp-filters-cinco {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sgp-panel-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.sgp-panel-encabezado h3 {
+    margin-bottom: 0;
+}
+
+a.sgp-primary-button,
+a.sgp-boton-secundario {
+    display: inline-block;
+    text-decoration: none;
+}
+
+.sgp-tu-cuenta {
+    margin-left: 4px;
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-dato-secundario {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.sgp-status.cuenta-activa {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sgp-status.cuenta-desactivada {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Periodos: dónde va cada uno hoy (PeriodoAcademico::estadoHoy). «Terminado» usa el gris base. */
+.sgp-status.periodo-proximo {
+    background: #e3efff;
+    color: #1e40af;
+}
+
+.sgp-status.periodo-inscripcion {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sgp-status.periodo-por-iniciar {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.sgp-status.periodo-en-curso {
+    background: #d9f2f5;
+    color: #155e6b;
+}
+
+.sgp-paginacion {
+    margin-top: 20px;
+}
+
+.sgp-campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+}
+
+/* Una nota que explica la sección, antes de sus campos (p. ej., en «Periodos»). */
+.sgp-nota + .sgp-campos {
+    margin-top: 14px;
+}
+
+.sgp-campo-ancho {
+    grid-column: 1 / -1;
+}
+
+.sgp-campo label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #344454;
+}
+
+.sgp-campo input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+}
+
+.sgp-campo-ancho input {
+    max-width: 480px;
+}
+
+.sgp-campo-fijo {
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #344454;
+    background: #f1f5f9;
+    border-radius: 6px;
+}
+
+.sgp-opciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px 18px;
+    margin-top: 14px;
+}
+
+.sgp-opciones label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.sgp-opciones input {
+    margin-top: 3px;
+}
+
+.sgp-opciones small {
+    display: block;
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-acciones-formulario {
+    margin: 0 0 24px;
+}
+
+/* ----- Estudiantes (punto c, paso 3) ----- */
+
+/* Filtros con búsqueda, una lista y los botones */
+.sgp-filters.sgp-filters-tres {
+    grid-template-columns: 1.4fr 1fr auto;
+}
+
+@media (max-width: 900px) {
+    .sgp-filters.sgp-filters-tres {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sgp-campo select {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+.sgp-campo-ancho select {
+    max-width: 480px;
+}
+
+/* Enlace junto al título de un recuadro ("Corregir datos o carrera →") */
+.sgp-panel-encabezado a.sgp-enlace-panel {
+    font-size: 14px;
+    color: var(--sgp-blue);
+}
+
+/* Recuadro de la carta de presentación (convencional aprobada) */
+.sgp-carta,
+.sgp-proximos-pasos {
+    border-left: 4px solid var(--sgp-blue);
+}
+
+.sgp-carta p,
+.sgp-proximos-pasos p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #344454;
+}
+
+.sgp-carta p + p,
+.sgp-proximos-pasos p + p {
+    margin-top: 8px;
+}
+
+/* Ventana de aprobación de una convencional: área de la carta y casilla de datos revisados */
+.sgp-aprobacion-area {
+    margin-top: 18px;
+}
+
+.sgp-carta-frase {
+    margin-top: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #344454;
+    background: #f3f6f9;
+    border-radius: 5px;
+}
+
+.sgp-aprobacion-declaracion {
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid #e3e9ef;
+}
+
+/* "Mi perfil": datos de contacto que corrige el estudiante */
+.sgp-mis-datos {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--sgp-border);
+}
+
+.sgp-mis-datos h4 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #344454;
+}
+
+.sgp-guardado {
+    margin-left: 12px;
+    font-size: 14px;
+    color: #1f7a4d;
+}
+
+.sgp-mis-datos .sgp-acciones-formulario {
+    display: flex;
+    align-items: center;
+    margin: 18px 0 0;
+}
+
+/* Aviso de sesión por cerrarse por inactividad (partials/sesion-activa) */
+.sgp-aviso-sesion {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(16, 43, 64, 0.55);
+}
+
+.sgp-aviso-sesion-caja {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 20px 40px rgba(16, 43, 64, 0.25);
+}
+
+.sgp-aviso-sesion-caja strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Inscripción: aviso de horas requeridas y declaración (practices/form, HU-01) */
+.sgp-advertencia-horas {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    font-size: 15px;
+}
+
+.sgp-declaracion {
+    margin: 0 0 24px;
+    padding: 16px 18px;
+    background-color: #fff7df;
+    border: 1px solid #e5c46a;
+    border-radius: 6px;
+    color: #5c3d00;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.sgp-declaracion label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.sgp-declaracion input[type="checkbox"] {
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+
+.sgp-confirmation a.sgp-enlace-comprobante {
+    display: inline-block;
+    margin-top: 6px;
+    color: #245638;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Comprobante de inscripción (practices/comprobante): una hoja en pantalla; al imprimir, sin botones */
+.sgp-comprobante-pagina {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--sgp-background);
+    color: var(--sgp-text);
+    font-family: 'Figtree', Arial, sans-serif;
+}
+
+.sgp-comprobante-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 760px;
+    margin: 0 auto 16px;
+}
+
+.sgp-comprobante-acciones .sgp-back {
+    margin-top: 0;
+}
+
+.sgp-comprobante {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 48px;
+    background: #ffffff;
+    border: 1px solid var(--sgp-border);
+    border-radius: 8px;
+}
+
+.sgp-comprobante header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 3px solid var(--sgp-navy);
+}
+
+.sgp-comprobante-institucion {
+    margin: 0 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--sgp-navy);
+}
+
+.sgp-comprobante-folio {
+    margin: 0;
+    font-size: 15px;
+}
+
+.sgp-comprobante section {
+    margin-bottom: 22px;
+}
+
+.sgp-comprobante h2 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sgp-blue);
+}
+
+.sgp-comprobante dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+    margin: 0;
+}
+
+.sgp-comprobante dt {
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+}
+
+.sgp-comprobante ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.sgp-comprobante .sgp-comprobante-requisito {
+    padding: 16px 18px;
+    background: #fff7df;
+    border-left: 4px solid #d49b18;
+    border-radius: 5px;
+    color: #805500;
+}
+
+.sgp-comprobante-requisito h2 {
+    color: #805500;
+}
+
+.sgp-comprobante-requisito p {
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.sgp-comprobante footer {
+    padding-top: 14px;
+    border-top: 1px solid var(--sgp-border);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--sgp-muted);
+}
+
+.sgp-comprobante footer p {
+    margin: 0 0 4px;
+}
+
+@media (max-width: 640px) {
+    .sgp-comprobante {
+        padding: 24px 20px;
+    }
+
+    .sgp-comprobante dl {
+        grid-template-columns: 1fr;
+    }
+}
+
+@page {
+    margin: 18mm;
+}
+
+@media print {
+    .sgp-no-imprimir {
+        display: none !important;
+    }
+
+    .sgp-comprobante-pagina {
+        padding: 0;
+        background: #ffffff;
+    }
+
+    .sgp-comprobante {
+        max-width: none;
+        padding: 0;
+        border: none;
+    }
+
+    .sgp-comprobante .sgp-comprobante-requisito {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* Configuración institucional (configuracion/editar) */
+.sgp-campo textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+}
+
+.sgp-campo input[type="file"] {
+    padding: 8px;
+    background: #ffffff;
+}
+
+.sgp-config-imagen {
+    display: block;
+    max-width: 220px;
+    max-height: 90px;
+    margin-bottom: 8px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid var(--sgp-border);
+    border-radius: 6px;
+    object-fit: contain;
+}
+
+.sgp-campo .sgp-config-quitar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #344454;
+}
+
+.sgp-campo .sgp-config-quitar input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 4px;
+}
+
+.sgp-config-sin-imagen {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-config-form > .sgp-acciones-formulario {
+    margin-top: 24px;
+}
+
+/* Plantillas descargables (plantillas/index) */
+.sgp-plantilla .sgp-plantilla-resultado {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+}
+
+.sgp-plantilla-uso {
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: #344454;
+}
+
+.sgp-plantilla-actual {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    background: #f4f7fa;
+    border: 1px solid #dce4eb;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.sgp-plantilla-actual .sgp-nota {
+    margin-top: 4px;
+}
+
+.sgp-plantilla-actual .sgp-config-sin-imagen {
+    margin: 0;
+}
+
+.sgp-plantilla-actual a,
+.sgp-descargar-plantilla,
+.sgp-plantillas-card a {
+    color: #244d6c;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+}
+
+.sgp-plantilla-subir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 18px;
+}
+
+.sgp-plantilla-subir .sgp-campo {
+    flex: 1 1 320px;
+    max-width: 560px;
+}
+
+.sgp-plantilla-subir > button {
+    margin-top: 27px;
+}
+
+/* Enlace de descarga junto al documento, en el formulario de inscripción */
+.sgp-descargar-plantilla {
+    display: inline-block;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+/* Tarjeta "Plantillas y formatos" del panel del estudiante */
+.sgp-plantillas-card ul {
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.sgp-plantillas-card li span {
+    display: block;
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-plantilla-agregar {
+    margin-bottom: 18px;
+}
+
+/* «¿En qué modalidades de inscripción se pide?» (Agregar otra plantilla) */
+.sgp-plantilla-modalidades {
+    margin: 0 0 20px;
+    padding: 0;
+    border: 0;
+}
+
+.sgp-plantilla-modalidades legend {
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #344454;
+}
+
+.sgp-plantilla-modalidades .sgp-opciones {
+    margin-top: 10px;
+}
+
+/* «Es obligatorio», separado de la lista de modalidades */
+.sgp-plantilla-modalidades .sgp-plantilla-obligatorio {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #e3e9ef;
+}
+
+.sgp-plantilla-indicaciones {
+    max-width: 560px;
+    margin-top: 16px;
+}
+
+/* ----- Equipos de la Clínica Tecnológica (Taller de Integración) ----- */
+
+.sgp-status.equipo-en_formacion {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.sgp-status.equipo-confirmado {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sgp-integrantes {
+    margin: 0 0 14px;
+    padding-left: 20px;
+    list-style: disc;
+    line-height: 1.8;
+}
+
+.sgp-resumen-equipos {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #344454;
+}
+
+.sgp-acciones-equipo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.sgp-mover-integrante,
+.sgp-seccion-equipo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.sgp-mover-integrante select,
+.sgp-seccion-equipo input {
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+.sgp-seccion-equipo {
+    margin-top: 16px;
+}
+
+.sgp-seccion-equipo label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #344454;
+}
+
+.sgp-seccion-equipo input {
+    width: 110px;
+}
+
+.sgp-excepcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #344454;
+}
+
+.sgp-sin-salto {
+    white-space: nowrap;
+}
+
+/* Próximo paso destacado: Clínica aprobada sin equipo (detalle de la solicitud y panel) */
+.sgp-proximo-paso-destacado {
+    background: #eef4f9;
+    border: 1px solid #c9d9e6;
+    border-left: 4px solid var(--sgp-blue);
+}
+
+.sgp-proximo-paso-destacado h3 {
+    margin-bottom: 8px;
+}
+
+.sgp-proximo-paso-destacado .sgp-primary-button {
+    display: inline-block;
+    margin-top: 14px;
+}
+
+/* Reparto automático de equipos: nota del panel y avisos del resultado */
+.sgp-nota-reparto {
+    margin-bottom: 16px;
+    line-height: 1.6;
+}
+
+.sgp-avisos-reparto {
+    margin-top: 8px;
+    padding-left: 20px;
+    list-style: disc;
+    font-size: 14px;
+}
+
+/* Asignar o cambiar de equipo: la lista muestra el destino completo y el botón espera a que se elija uno */
+.sgp-mover-integrante select {
+    min-width: 230px;
+}
+
+.sgp-mover-integrante .sgp-boton-secundario:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Equipos: resumen con el enlace al informe */
+.sgp-resumen-con-accion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 16px 0 18px;
+}
+
+.sgp-resumen-con-accion .sgp-resumen-equipos {
+    margin: 0;
+}
+
+/* Sección de un estudiante individual (tabla «Taller individual») */
+.sgp-seccion-individual {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sgp-seccion-individual input {
+    width: 90px;
+    padding: 7px 9px;
+    font-size: 14px;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+/* Informe del Taller: cifras */
+.sgp-cifras-taller {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.sgp-cifras-taller > div {
+    padding: 14px 16px;
+    background: #ffffff;
+    border: 1px solid #bccbd7;
+    border-radius: 10px;
+}
+
+.sgp-cifras-taller dt {
+    font-size: 13px;
+    color: var(--sgp-muted);
+}
+
+.sgp-cifras-taller dd {
+    margin: 4px 0 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--sgp-navy);
+}
+
+.sgp-cifras-taller dd.sgp-cifra-detalle {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sgp-muted);
+}
+
+.sgp-cifras-taller > div.sgp-cifra-alerta {
+    background: #fff7df;
+    border-color: #ecd49a;
+}
+
+.sgp-cifras-taller > div.sgp-cifra-alerta dd {
+    color: #805500;
+}
+
+/* Informe del Taller: pendientes, excepciones y correos de cada sección */
+.sgp-lista-informe {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    list-style: disc;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.sgp-subtitulo-informe {
+    margin: 18px 0 6px;
+    font-size: 15px;
+    color: var(--sgp-navy);
+}
+
+.sgp-nota-celda {
+    font-size: 12px;
+    color: var(--sgp-muted);
+}
+
+.sgp-correos-seccion {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.sgp-correos-seccion label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #344454;
+}
+
+.sgp-correos-seccion textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    color: #344454;
+    border: 1px solid #bccbd7;
+    border-radius: 6px;
+    background: #f8fafb;
+    resize: vertical;
+}
+
+/* Informe del Taller: botones y aviso de la planilla */
+.sgp-acciones-informe {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.sgp-acciones-informe .sgp-nota {
+    margin: 0;
+    font-size: 12px;
+}
+
+/* Informe del Taller: «+» que despliega el detalle de cada punto */
+.sgp-lista-pendientes > li {
+    margin-bottom: 4px;
+}
+
+.sgp-boton-detalle,
+.sgp-simbolo-detalle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--sgp-blue);
+    vertical-align: middle;
+    background: #eef4f9;
+    border: 1px solid #c9d9e6;
+    border-radius: 50%;
+}
+
+.sgp-boton-detalle {
+    cursor: pointer;
+}
+
+.sgp-boton-detalle:hover,
+.sgp-boton-detalle[aria-expanded="true"] {
+    color: #ffffff;
+    background: var(--sgp-blue);
+    border-color: var(--sgp-blue);
+}
+
+.sgp-simbolo-detalle {
+    margin: 0 2px;
+    width: 18px;
+    height: 18px;
+    font-size: 13px;
+}
+
+.sgp-detalle-pendiente {
+    margin: 8px 0 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    background: #f5f8fb;
+    border-left: 3px solid var(--sgp-blue);
+    border-radius: 0 6px 6px 0;
+}
+
+.sgp-detalle-pendiente p {
+    margin: 0 0 6px;
+    color: #344454;
+}
+
+.sgp-detalle-pendiente ul {
+    margin: 0;
+    padding-left: 18px;
+    list-style: circle;
+}
+
+.sgp-detalle-pendiente a,
+.sgp-advertencia a,
+.sgp-lista-pendientes + .sgp-nota a,
+.sgp-table td a[title] {
+    color: var(--sgp-blue);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* Equipos: el equipo o la fila a la que llevó un enlace del informe queda resaltado */
+.sgp-detail-panel[id^="equipo-"],
+tr[id^="individual-"],
+tr[id^="sin-equipo-"] {
+    scroll-margin-top: 24px;
+}
+
+.sgp-detail-panel[id^="equipo-"]:target {
+    border-color: var(--sgp-blue);
+    box-shadow: 0 0 0 3px #c9d9e6;
+}
+
+tr[id^="individual-"]:target td,
+tr[id^="sin-equipo-"]:target td {
+    background: #eef4f9;
+}
+
+/* Lista del Taller (HU-05) */
+.sgp-acciones-equipos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sgp-subir-lista {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.sgp-marca-oficio {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/*
+| Solicitud inscrita de oficio (lista del Taller, HU-05): aviso destacado en el detalle, en el
+| amarillo de las advertencias. El título va sin la franja azul de los demás paneles.
+*/
+.sgp-aviso-oficio {
+    background: #fff7df;
+    border: 1px solid #e5c46a;
+    border-left: 4px solid #d49b18;
+}
+
+.sgp-detail-panel.sgp-aviso-oficio h3 {
+    background: none;
+    color: #805500;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 8px;
+    border-radius: 0;
+}
+
+.sgp-aviso-oficio p {
+    color: #6b4700;
+    line-height: 1.6;
+}
+
+.sgp-solicitud-titulo h2 .sgp-marca-oficio {
+    margin-left: 10px;
+    font-size: 13px;
+    vertical-align: middle;
+}

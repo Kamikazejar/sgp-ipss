@@ -13,14 +13,27 @@ new class extends Component
     public string $password_confirmation = '';
 
     /**
-     * Update the password for the currently authenticated user.
+     * Cambia la contraseña del usuario autenticado. Es TEMPORAL: solo sirve para
+     * el login local de la demo. profile.blade.php la muestra solo si el usuario
+     * tiene contraseña (Usuario::tieneContrasenaLocal) y si INGRESO_LOCAL=true
+     * (config/sgp.php). Ver README, "Paso a Microsoft".
      */
     public function updatePassword(): void
     {
+        abort_unless(config('sgp.ingreso_local'), 404);
+
         try {
             $validated = $this->validate([
                 'current_password' => ['required', 'string', 'current_password'],
                 'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+            ], [
+                'required' => 'Debes completar el campo :attribute.',
+                'current_password.current_password' => 'La contraseña actual no es correcta.',
+                'password.min' => 'La nueva contraseña debe tener al menos :min caracteres.',
+                'password.confirmed' => 'La confirmación no coincide con la nueva contraseña.',
+            ], [
+                'current_password' => 'contraseña actual',
+                'password' => 'nueva contraseña',
             ]);
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
@@ -39,40 +52,42 @@ new class extends Component
 }; ?>
 
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Update Password') }}
-        </h2>
+    <h3>Cambiar contraseña</h3>
 
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
+    <p class="mb-5 text-sm text-gray-600">
+        Usa una contraseña de al menos 8 caracteres que no uses en otros sitios.
+    </p>
 
-    <form wire:submit="updatePassword" class="mt-6 space-y-6">
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+    <form wire:submit="updatePassword" class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div class="md:col-span-2">
+            <label for="update_password_current_password" class="mb-2 block text-sm font-medium text-gray-700">Contraseña actual</label>
+            <input wire:model="current_password" id="update_password_current_password" type="password" autocomplete="current-password"
+                   class="w-full rounded-md border-gray-300 bg-white text-gray-900 md:w-1/2">
+            @error('current_password')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input wire:model="password" id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+            <label for="update_password_password" class="mb-2 block text-sm font-medium text-gray-700">Nueva contraseña</label>
+            <input wire:model="password" id="update_password_password" type="password" autocomplete="new-password"
+                   class="w-full rounded-md border-gray-300 bg-white text-gray-900">
+            @error('password')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+            <label for="update_password_password_confirmation" class="mb-2 block text-sm font-medium text-gray-700">Repite la nueva contraseña</label>
+            <input wire:model="password_confirmation" id="update_password_password_confirmation" type="password" autocomplete="new-password"
+                   class="w-full rounded-md border-gray-300 bg-white text-gray-900">
         </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        <div class="flex items-center gap-4 md:col-span-2">
+            <button type="submit" class="sgp-primary-button">Cambiar contraseña</button>
 
-            <x-action-message class="me-3" on="password-updated">
-                {{ __('Saved.') }}
+            <x-action-message on="password-updated">
+                Contraseña actualizada.
             </x-action-message>
         </div>
     </form>

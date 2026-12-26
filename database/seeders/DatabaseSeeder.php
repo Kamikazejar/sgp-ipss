@@ -2,24 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Catálogos. Los usuarios no se cargan aquí: los estudiantes se registran solos,
+        // y las cuentas demo de dirección, coordinación y administración se crean con
+        // DemoUserSeeder (aparte). RoleSeeder siembra también los permisos (PermisoSeeder).
+        $this->call([
+            RoleSeeder::class,
+            CarreraSeeder::class,
+            RegionComunaSeeder::class,
+            ModalidadSeeder::class,
+            EstadoSeeder::class,
+            TipoDocumentoSeeder::class,
+            PeriodoAcademicoSeeder::class,
+            ConfiguracionInstitucionalSeeder::class,
         ]);
     }
 }

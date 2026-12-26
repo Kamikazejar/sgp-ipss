@@ -65,7 +65,11 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // SGP: hora de Chile continental (con su horario de verano), fija en el código y no en el
+    // .env, igual que la sesión. Así las fechas y horas que se muestran (envío, historial,
+    // bitácora, comprobante) y el "hoy" de la inscripción coinciden con la hora de Chile y con
+    // la de MySQL (CURRENT_TIMESTAMP, p. ej. rol_usuario.asignado_en). Con UTC salían 3 o 4 horas adelantadas.
+    'timezone' => 'America/Santiago',
 
     /*
     |--------------------------------------------------------------------------
