@@ -1,0 +1,186 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="C2 (Contenedor)" id="AJ1UUFwh6S32fPTvU8lL">
+    <mxGraphModel dx="1142" dy="990" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-0" />
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-1" parent="_J1r14dA8jwkyqmRg3RN-0" />
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-9" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="yeTmtgbCjtq9OaegI_Tt-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;exitX=0;exitY=0;exitDx=0;exitDy=0;dashed=1;dashPattern=8 6;" target="_J1r14dA8jwkyqmRg3RN-20">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1470" y="780" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-10" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="&lt;b&gt;Redirige al usuario a iniciar sesión,&lt;/b&gt;&lt;div&gt;&lt;b&gt;canjea el código por un token y pide&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;el permiso para enviar correo en&lt;/b&gt;&lt;/div&gt;&lt;div&gt;[OAuth 2.0 / OIDC · HTTPS]&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0624" y="5" as="geometry">
+            <mxPoint x="3" y="-19" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-12" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-14" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.515;exitY=0.989;exitDx=0;exitDy=0;curved=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="yeTmtgbCjtq9OaegI_Tt-1">
+          <mxGeometry relative="1" x="-0.3023" as="geometry">
+            <mxPoint x="1596.6300000000006" y="304.41499999999996" as="sourcePoint" />
+            <mxPoint x="1598.71" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-13" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-12" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="&lt;b&gt;Inscribe su práctica, sube documentos, responde correcciones,&lt;/b&gt;&lt;div&gt;&lt;b&gt;sigue sus solicitudes y forma su equipo del Taller usando&lt;/b&gt;&lt;/div&gt;&lt;div&gt;[HTTPS]&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0394" y="-1" as="geometry">
+            <mxPoint x="3" y="-34" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-14" parent="_J1r14dA8jwkyqmRg3RN-1" style="shape=mermaidPerson;perimeter=mermaidPersonPerimeter;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=none;gradientColor=#97d077;" value="&lt;b&gt;Estudiante&lt;br&gt;&lt;/b&gt;&lt;i&gt;Estudiante de último trimestre que debe inscribir práctica&lt;/i&gt;&lt;b&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="195" width="240" x="1457" y="264" as="geometry" />
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-15" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="yeTmtgbCjtq9OaegI_Tt-1" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;curved=0;dashed=1;dashPattern=8 6;" target="_J1r14dA8jwkyqmRg3RN-17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1720" y="617" as="sourcePoint" />
+            <mxPoint x="2057.82" y="555.47" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-16" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="&lt;b&gt;Envía los avisos por correo&lt;/b&gt;&lt;div&gt;&lt;b&gt;a estudiantes y revisores usando&lt;/b&gt;&lt;/div&gt;&lt;div&gt;[HTTPS / JSON · OAuth 2.0]&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1545" y="-4" as="geometry">
+            <mxPoint x="9" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-17" parent="_J1r14dA8jwkyqmRg3RN-1" style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;gradientColor=#ffd966;gradientDirection=west;strokeColor=#B38600;strokeWidth=2;dashed=1;dashPattern=8 6;" value="&lt;b&gt;Microsoft Graph API&lt;/b&gt;&lt;div&gt;&lt;i&gt;Envío de correo con&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;Microsoft Exchange Online&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;[Planificado: programado y apagado]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="142.5" width="240" x="2060" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-18" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-17" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0;exitDx=0;exitDy=0;entryX=1.015;entryY=0.795;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;dashed=1;dashPattern=8 6;" target="_J1r14dA8jwkyqmRg3RN-14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1717.6099999999997" y="255.8599999999999" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-19" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-18" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontColor,fontStyle,textOpacity,labelBorderWidth,defaultLabelBackgroundColor,labelPadding;defaultLabelBackgroundColor=page;textShadow=0;" value="&lt;b&gt;Envía&amp;nbsp;&lt;/b&gt;&lt;div&gt;&lt;b&gt;correo a&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.0756" as="geometry">
+            <mxPoint x="-2" y="-5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QvBOQ-cP9-IMwkZqRDNT-6" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-20" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;dashed=1;dashPattern=8 6;" target="yeTmtgbCjtq9OaegI_Tt-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvBOQ-cP9-IMwkZqRDNT-7" connectable="0" parent="QvBOQ-cP9-IMwkZqRDNT-6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="&lt;b&gt;Devuelve el código de&lt;/b&gt;&lt;div&gt;&lt;b&gt;autorización (por el&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;navegador) a&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.3402" y="-3" as="geometry">
+            <mxPoint x="9" y="8" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-20" parent="_J1r14dA8jwkyqmRg3RN-1" style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;gradientColor=#ffd966;gradientDirection=east;strokeColor=#B38600;strokeWidth=2;dashed=1;dashPattern=8 6;" value="&lt;b&gt;Microsoft Entra ID&lt;/b&gt;&lt;div&gt;&lt;i&gt;Sistema de autenticación M365&lt;/i&gt;&lt;/div&gt;&lt;div&gt;[OAuth 2.0 / OIDC]&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;[Ingreso: falta programarlo]&lt;/div&gt;&lt;div&gt;[Correo: programado y apagado]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="142.5" width="240" x="960" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-21" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-23" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.954;exitY=0.558;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=1;entryDx=0;entryDy=0;" target="yeTmtgbCjtq9OaegI_Tt-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1080" y="830" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-22" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontColor,textOpacity,labelBorderColor,labelBorderWidth,labelBackgroundColor,defaultLabelBackgroundColor,labelPadding;defaultLabelBackgroundColor=page;fontStyle=1" value="Toma, pide correcciones, aprueba y&lt;div&gt;rechaza solicitudes; sube la lista del&lt;/div&gt;&lt;div&gt;Taller, arma equipos y secciones y saca&lt;/div&gt;&lt;div&gt;su informe; gestiona periodos, plantillas,&lt;/div&gt;&lt;div&gt;estudiantes y (Dirección) funcionarios&lt;/div&gt;&lt;div&gt;usando &lt;span style=&quot;font-weight: normal;&quot;&gt;[HTTPS]&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.0177" y="2" as="geometry">
+            <mxPoint x="-107" y="31" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-23" parent="_J1r14dA8jwkyqmRg3RN-1" style="shape=mermaidPerson;perimeter=mermaidPersonPerimeter;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=none;gradientColor=#7ea6e0;gradientDirection=east;" value="&lt;b&gt;Revisor&lt;/b&gt;&lt;br&gt;Dirección de carrera o Coordinación académica, &lt;i&gt;revisa las solicitudes y gestiona el proceso de práctica&lt;/i&gt;" vertex="1">
+          <mxGeometry height="195" width="240" x="880" y="955" as="geometry" />
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-24" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-26" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.039;exitY=0.571;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=1;entryDx=0;entryDy=0;" target="yeTmtgbCjtq9OaegI_Tt-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="2340" y="830" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-25" connectable="0" parent="_J1r14dA8jwkyqmRg3RN-24" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontColor,textOpacity,labelBorderColor,labelBorderWidth,labelBackgroundColor,defaultLabelBackgroundColor,labelPadding;defaultLabelBackgroundColor=page;fontStyle=1" value="Gestiona roles, permisos&lt;div&gt;y cuentas, y configura los&lt;/div&gt;&lt;div&gt;datos de la carta (logo,&lt;/div&gt;&lt;div&gt;firmas) y el enlace a EVA&lt;/div&gt;&lt;div&gt;usando &lt;span style=&quot;font-weight: normal;&quot;&gt;[HTTPS]&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.62" y="3" as="geometry">
+            <mxPoint x="-5" y="-76" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_J1r14dA8jwkyqmRg3RN-26" parent="_J1r14dA8jwkyqmRg3RN-1" style="shape=mermaidPerson;perimeter=mermaidPersonPerimeter;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=none;gradientColor=#7ea6e0;gradientDirection=west;" value="&lt;b&gt;Administrador&lt;/b&gt;&lt;br&gt;Soporte de la plataforma: roles, permisos, cuentas y datos institucionales" vertex="1">
+          <mxGeometry height="195" width="240" x="2140" y="955" as="geometry" />
+        </mxCell>
+        <mxCell id="yeTmtgbCjtq9OaegI_Tt-0" parent="_J1r14dA8jwkyqmRg3RN-1" style="swimlane;fillColor=light-dark(#e6d0de, #92526f);gradientColor=none;strokeColor=default;swimlaneFillColor=none;rounded=0;multiple=0;glass=0;shadow=1;dashed=1;dashPattern=1 2;strokeWidth=1;perimeterSpacing=0;gradientDirection=radial;" value="SGP" vertex="1">
+          <mxGeometry height="620" width="680" x="1280" y="630" as="geometry">
+            <mxRectangle height="30" width="70" x="1500" y="640" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MXPeIyEeok0YGgXr4Xi0-1" edge="1" parent="yeTmtgbCjtq9OaegI_Tt-0" source="yeTmtgbCjtq9OaegI_Tt-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;startArrow=none;startFill=0;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="MXPeIyEeok0YGgXr4Xi0-0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MXPeIyEeok0YGgXr4Xi0-2" connectable="0" parent="MXPeIyEeok0YGgXr4Xi0-1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="Guarda y lee los archivos&lt;div&gt;mediante Laravel Storage&lt;/div&gt;&lt;div&gt;[sistema de archivos]&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="0" y="-2" as="geometry">
+            <mxPoint as="offset" x="0" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yeTmtgbCjtq9OaegI_Tt-1" parent="yeTmtgbCjtq9OaegI_Tt-0" style="shape=ext;double=1;rounded=1;whiteSpace=wrap;html=1;gradientDirection=radial;fillColor=light-dark(#92526F,#92526F);fontColor=light-dark(#FFFFFF,#FFFFFF);gradientColor=none;strokeColor=none;" value="&lt;b&gt;Aplicación web&lt;/b&gt;&lt;div&gt;&lt;b&gt;(monolito modular)&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;[PHP 8.3 · Laravel 13 · Blade · Livewire 3 · Tailwind]&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Pantallas Blade; ingreso y perfil con Livewire y Volt. Los procesos de negocio están en app/Actions&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="210" x="200" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="5pQkwnNrgjyatXx41ywg-2" parent="yeTmtgbCjtq9OaegI_Tt-0" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e6d0de;gradientColor=#d5739d;strokeColor=none;gradientDirection=north;" value="Base de datos&lt;div&gt;&lt;i&gt;[MySQL 8.4]&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Usuarios, roles y permisos, solicitudes y su historial, observaciones, metadatos de archivos, avisos, equipos, bitácora, sesiones y caché&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="145" width="230" x="430" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="QvBOQ-cP9-IMwkZqRDNT-2" edge="1" parent="yeTmtgbCjtq9OaegI_Tt-0" source="yeTmtgbCjtq9OaegI_Tt-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="5pQkwnNrgjyatXx41ywg-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvBOQ-cP9-IMwkZqRDNT-3" connectable="0" parent="QvBOQ-cP9-IMwkZqRDNT-2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="Lee y escribe datos&lt;div&gt;con Eloquent ORM en&lt;/div&gt;&lt;div&gt;[SQL / TCP]&lt;/div&gt;" vertex="1">
+          <mxGeometry relative="1" x="0" y="-3" as="geometry">
+            <mxPoint y="0" as="offset" x="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MXPeIyEeok0YGgXr4Xi0-0" parent="yeTmtgbCjtq9OaegI_Tt-0" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e6d0de;gradientColor=#d5739d;strokeColor=none;gradientDirection=north;" value="Almacenamiento de archivos&lt;div&gt;&lt;i&gt;[Disco privado del servidor: storage/app/private]&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Documentos PDF, adjuntos de observaciones (PDF, JPG, PNG), cartas de presentación (HTML), plantillas (DOCX, XLSX, PDF) e imágenes institucionales. Sin acceso público&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="145" width="230" x="30" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-tarea" parent="yeTmtgbCjtq9OaegI_Tt-0" vertex="1" style="shape=ext;double=1;rounded=1;whiteSpace=wrap;html=1;gradientDirection=radial;fillColor=light-dark(#92526F,#92526F);fontColor=light-dark(#FFFFFF,#FFFFFF);gradientColor=none;strokeColor=none;" value="&lt;b&gt;Tarea programada&lt;/b&gt;&lt;div&gt;&lt;i&gt;[Laravel Scheduler · cron]&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Cada hora ejecuta sgp:recordatorios-rtm: recuerda a las convalidaciones aprobadas subir el RTM final a EVA&lt;/font&gt;&lt;/div&gt;">
+          <mxGeometry x="440" y="140" width="220" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-tarea-bd" edge="1" parent="yeTmtgbCjtq9OaegI_Tt-0" source="sgp-c2-tarea" target="5pQkwnNrgjyatXx41ywg-2" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-tarea-bd-texto" connectable="0" parent="sgp-c2-tarea-bd" vertex="1" value="Busca las convalidaciones&lt;div&gt;aprobadas y registra&lt;/div&gt;&lt;div&gt;los avisos en [SQL]&lt;/div&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;">
+          <mxGeometry relative="1" x="-0.55" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-tarea-graph" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="sgp-c2-tarea" target="_J1r14dA8jwkyqmRg3RN-17" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.85;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;dashed=1;dashPattern=8 6;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-tarea-graph-texto" connectable="0" parent="sgp-c2-tarea-graph" vertex="1" value="Envía el recordatorio&lt;div&gt;por correo, con el permiso&lt;/div&gt;&lt;div&gt;de Entra ID, usando&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;[HTTPS / JSON]&lt;/span&gt;&lt;/div&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;fontStyle=1;">
+          <mxGeometry relative="1" x="0.1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-correo-revisor" edge="1" parent="_J1r14dA8jwkyqmRg3RN-1" source="_J1r14dA8jwkyqmRg3RN-17" target="_J1r14dA8jwkyqmRg3RN-23" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;curved=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;dashed=1;dashPattern=8 6;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2420" y="561" />
+              <mxPoint x="2420" y="1290" />
+              <mxPoint x="1000" y="1290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-correo-revisor-texto" connectable="0" parent="sgp-c2-correo-revisor" vertex="1" value="&lt;b&gt;Envía correo a&lt;/b&gt;&lt;div&gt;(cuando el estudiante responde una corrección)&lt;/div&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;fontStyle=1;">
+          <mxGeometry relative="1" x="0.5" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-marco" parent="_J1r14dA8jwkyqmRg3RN-1" vertex="1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#999999;arcSize=4;">
+          <mxGeometry x="860" y="225" width="380" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-titulo" parent="_J1r14dA8jwkyqmRg3RN-1" vertex="1" value="&lt;b&gt;Leyenda&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;rounded=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry x="872" y="233" width="356" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-linea-uso" parent="_J1r14dA8jwkyqmRg3RN-1" edge="1" value="" style="endArrow=classic;html=1;rounded=0;">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="875" y="270" as="sourcePoint" />
+            <mxPoint x="935" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-texto-uso" parent="_J1r14dA8jwkyqmRg3RN-1" vertex="1" value="En uso en la demostración" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;rounded=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry x="945" y="260" width="285" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-linea-plan" parent="_J1r14dA8jwkyqmRg3RN-1" edge="1" value="" style="endArrow=classic;html=1;rounded=0;dashed=1;dashPattern=8 6;">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="875" y="303" as="sourcePoint" />
+            <mxPoint x="935" y="303" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-texto-plan" parent="_J1r14dA8jwkyqmRg3RN-1" vertex="1" value="Planificado para la versión oficial con Microsoft 365 (no se usa en la demostración)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;rounded=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry x="945" y="287" width="285" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="sgp-c2-leyenda-nota" parent="_J1r14dA8jwkyqmRg3RN-1" vertex="1" value="&lt;i&gt;En la demostración se ingresa con correo y contraseña, y los correos no se envían: quedan escritos en el registro del servidor (storage/logs/laravel.log, MAIL_MAILER=log). El envío por Microsoft Graph ya está programado y apagado; el ingreso con Entra ID está planificado y falta programarlo. En local se usa HTTP; HTTPS corresponde a QA y producción.&lt;/i&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;rounded=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry x="872" y="330" width="356" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

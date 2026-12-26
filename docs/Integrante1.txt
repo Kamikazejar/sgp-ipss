@@ -1,0 +1,51 @@
+## Integrante 1: la estudiante (8:00 a 12:00)
+
+### Paso 1. Crear la cuenta (0:35)
+
+- **Ventana:** A, en la pantalla de ingreso.
+- **Hacer:** presionar **Regístrate**, llenar los datos y presionar **Crear cuenta**.
+- **Resultado esperado:** se abre «Completa tu perfil de estudiante».
+
+> Empezamos como una estudiante que entra por primera vez. Presiono «Regístrate» y escribo sus datos. El correo debe ser el institucional de estudiante; con otro dominio, el sistema no crea la cuenta. La contraseña se guarda con hash, así que nadie puede leerla. Este registro reemplaza, en local, al ingreso con Microsoft.
+
+### Paso 2. Completar el perfil (0:40)
+
+- **Ventana:** A.
+- **Hacer:** llenar los datos, presionar **Guardar y continuar** y confirmar con **Sí, es mi carrera**.
+- **Resultado esperado:** aparece el panel con «Hola, Elisa Belén».
+
+> Antes de inscribir una práctica hay que completar el perfil. El RUT se revisa con su dígito verificador. La carrera es clave, porque decide quién revisará la solicitud; por eso el sistema pide confirmarla. Si alguien intenta saltarse este paso escribiendo otra dirección, vuelve a esta pantalla.
+
+### Paso 3. Elegir la modalidad (0:25)
+
+- **Ventana:** A.
+- **Hacer:** abrir **Nueva inscripción de práctica** y mostrar las cuatro tarjetas. Elegir **Taller de Integración + Práctica Convencional**.
+- **Resultado esperado:** se abre el formulario de esa modalidad.
+
+> Este es su panel, con sus solicitudes, su equipo y las plantillas oficiales. Al inscribir aparecen las cuatro modalidades, cada una con sus propios requisitos. Elijo la práctica convencional.
+
+### Paso 4. Llenar el formulario (1:25)
+
+- **Ventana:** A.
+- **Hacer:** escribir el RUT de la empresa y esperar a que cargue su nombre. Hacer lo mismo con el RUT de la supervisora. Completar cargo, fechas y funciones.
+- **Resultado esperado:** se cargan solos «Soluciones Tecnológicas Demo SpA» y los datos de Carolina Méndez Ruiz.
+
+> Los datos personales ya vienen del perfil. Escribo el RUT de la empresa y, como ya está registrada, se carga su razón social. Con la supervisora pasa lo mismo. Así no se repiten empresas ni personas en la base de datos.
+>
+> Completo el cargo, las fechas y las funciones, que deben relacionarse con la carrera. Esta modalidad exige 360 horas. La información se revisa dos veces: en el navegador, para ayudar a quien escribe, y en el servidor, que es la revisión que realmente vale.
+
+### Paso 5. Subir el documento y enviar (0:30)
+
+- **Ventana:** A.
+- **Hacer:** marcar **No** en título intermedio, subir `ficha-inscripcion-demo.pdf`, marcar la declaración de las 360 horas y presionar **Enviar solicitud**.
+- **Resultado esperado:** «Solicitud N.º 2027-T1-00050 enviada correctamente. Estado: Recepcionado».
+
+> Subo la ficha en PDF y declaro que conozco las 360 horas. El servidor comprueba el contenido del archivo, no solo su nombre: un archivo disfrazado de PDF se rechaza. El máximo es de diez megas. Envío la solicitud.
+
+### Paso 6. Estado inicial y comprobante (0:25)
+
+- **Ventana:** A.
+- **Hacer:** mostrar el número y el estado. Abrir **Ver e imprimir el comprobante de inscripción**.
+- **Resultado esperado:** comprobante con el número, los datos y el requisito de 360 horas.
+
+> La solicitud quedó registrada, con su número y en estado «Recepcionado». Este comprobante se puede imprimir y deja constancia de las 360 horas. Mientras esta solicitud siga en proceso, no se puede enviar otra.

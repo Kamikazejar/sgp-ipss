@@ -1,41 +1,96 @@
 
 # SGP-IPSS
-### Sistema de Gestión de Práctica Profesional y Titulación
+### Sistema de Gestión de Prácticas Profesionales
 
-**Instituto Profesional San Sebastián (IPSS)**
+**Instituto Profesional San Sebastián (IPSS) · Clínica Tecnológica · 2026**
 
-**Avance 2 — Prototipo funcional**
+Plataforma web para inscribir, revisar y seguir las prácticas profesionales y el Taller de Integración. Está hecha con Laravel 13 y MySQL 8.4.
+
+**Estado:** versión de la EA3. El flujo completo funciona en un entorno local con datos ficticios (sección 26).
+
+## Instalación rápida
+
+Para un computador con Windows y PowerShell que ya tenga PHP 8.3, Composer, Node.js, Git y MySQL 8.4 (sección 5). Cada paso está explicado en las secciones 6 a 13.
+
+1. Descargar el proyecto e instalar sus dependencias:
+
+   ```powershell
+   git clone https://github.com/Kamikazejar/sgp-ipss.git
+   cd sgp-ipss
+   composer install
+   npm.cmd ci
+   ```
+
+2. Crear la configuración local:
+
+   ```powershell
+   Copy-Item .env.example .env
+   php artisan key:generate
+   ```
+
+3. Crear la base de datos y su usuario con el SQL de la sección 10, y escribir esa contraseña en `DB_PASSWORD`, dentro del archivo `.env`.
+
+4. Crear las tablas y cargar los datos de prueba. **Este comando borra lo que haya en esa base de datos**, así que pide confirmación:
+
+   ```powershell
+   php artisan sgp:datos-prueba
+   ```
+
+5. Compilar los estilos e iniciar la aplicación:
+
+   ```powershell
+   npm.cmd run build
+   php artisan serve
+   ```
+
+6. Abrir http://127.0.0.1:8000 e ingresar con una cuenta de prueba, por ejemplo `administracion.prueba@ipss.cl`. Todas las cuentas y su contraseña están en la sección 12.1.
+
+Si algo falla, los errores más comunes y su solución están en la sección 13.3.
+
+## Contenido
+
+| Tema | Secciones |
+|---|---|
+| Diagramas | [Arquitectura (C4)](#diagramas-de-arquitectura-c4) · [Modelo de datos](#modelo-de-datos) |
+| Conocer el proyecto | [1. Descripción del proyecto](#1-descripción-del-proyecto) · [2. Objetivo general](#2-objetivo-general) · [3. Tecnologías utilizadas](#3-tecnologías-utilizadas) · [4. Arquitectura del sistema](#4-arquitectura-del-sistema) |
+| Instalar y ejecutar | [5. Programas necesarios y enlaces de descarga](#5-programas-necesarios-y-enlaces-de-descarga) · [6. Requisitos previos](#6-requisitos-previos) · [7. Descargar el proyecto desde GitHub](#7-descargar-el-proyecto-desde-github) · [8. Instalar las dependencias](#8-instalar-las-dependencias) · [9. Configurar el entorno](#9-configurar-el-entorno) · [10. Configurar la base de datos MySQL](#10-configurar-la-base-de-datos-mysql) · [11. Crear las tablas y catálogos](#11-crear-las-tablas-y-catálogos) · [12. Cargar los datos de prueba](#12-cargar-los-datos-de-prueba) · [13. Ejecutar la aplicación](#13-ejecutar-la-aplicación) |
+| Cómo funciona | [14. Perfiles de usuario](#14-perfiles-de-usuario) · [15. Modalidades de práctica profesional](#15-modalidades-de-práctica-profesional) · [16. Estados de las solicitudes](#16-estados-de-las-solicitudes) · [17. Reglas de negocio implementadas](#17-reglas-de-negocio-implementadas) · [18. Seguridad](#18-seguridad) · [19. Rutas principales](#19-rutas-principales) |
+| Probar y mantener | [20. Ejecutar pruebas automatizadas](#20-ejecutar-pruebas-automatizadas) · [21. Medición de cobertura](#21-medición-de-cobertura) · [22. Calidad del código](#22-calidad-del-código) · [23. Trabajo colaborativo con GitHub](#23-trabajo-colaborativo-con-github) |
+| Estado del proyecto | [24. Funcionalidades pendientes](#24-funcionalidades-pendientes) · [25. Consideraciones importantes](#25-consideraciones-importantes) · [26. Alcance de esta versión (EA3)](#26-alcance-de-esta-versión-ea3) |
 
 ## 1. Descripción del proyecto
 
-SGP-IPSS es una plataforma web desarrollada en el contexto de la Clínica Tecnológica del Instituto Profesional San Sebastián (IPSS).
+SGP-IPSS es una plataforma web desarrollada en la Clínica Tecnológica del Instituto Profesional San Sebastián (IPSS). Reúne en un solo lugar la inscripción de la práctica profesional, la revisión de sus documentos y la organización del Taller de Integración.
 
-El proyecto busca apoyar la gestión de los procesos relacionados con la práctica profesional y titulación, facilitando la administración de información y documentación mediante una plataforma centralizada.
-
-El prototipo desarrollado para el Avance 2 (EA2) permite realizar inscripciones de práctica profesional, almacenar antecedentes y documentación, consultar solicitudes y facilitar su revisión por parte de coordinación académica.
+| Quién | Qué hace en la plataforma |
+|---|---|
+| Estudiante | Inscribe su práctica en una de las cuatro modalidades, sube sus documentos, sigue el estado, responde correcciones y forma su equipo de la Clínica |
+| Coordinación académica y Dirección de carrera | Revisan las solicitudes de sus carreras, piden correcciones, aprueban o rechazan, y organizan los equipos, las plantillas y los periodos |
+| Administración | Gestiona las cuentas, los roles y permisos, y los datos institucionales de la carta de presentación |
 
 ## 2. Objetivo general
 
-Desarrollar una plataforma web que permita centralizar y digitalizar los procesos asociados a la práctica profesional y titulación, mejorando la organización de los antecedentes, la trazabilidad de las solicitudes y la gestión académica.
+Centralizar y digitalizar el proceso de práctica profesional, para que cada solicitud se pueda seguir de principio a fin, los antecedentes queden ordenados y la gestión académica sea más simple.
 
 ## 3. Tecnologías utilizadas
 
 | Tecnología | Versión de referencia o función |
 |---|---|
-| PHP | 8.3.x |
-| Laravel | 13.x |
+| PHP | 8.3 |
+| Laravel | 13.42 |
 | Composer | 2.x |
 | MySQL | 8.4 LTS |
 | SQLite | Base de datos para pruebas |
-| Laravel Breeze | Autenticación |
-| Livewire | Según composer.lock |
+| Laravel Breeze | 2.4, base del ingreso local |
+| Livewire y Volt | 3.8 y 1.11, para el ingreso y el perfil |
 | Blade | Motor de plantillas |
-| Tailwind CSS | Estilos de interfaz |
+| Tailwind CSS | 3.4, estilos de interfaz |
 | CSS personalizado | Diseño institucional |
-| Vite | Compilación de recursos |
+| Vite | 8, compilación de recursos |
 | Node.js | 22.x, desde 22.12 |
 | NPM | Incluido con Node.js |
-| Pest | Pruebas automatizadas |
+| Pest | 4.7, pruebas automatizadas |
+| Laravel Pint | 1.32, formato del código |
 | Xdebug | 3.5.3, utilizado para cobertura |
 | Git | 2.x |
 | GitHub | Repositorio colaborativo |
@@ -48,6 +103,20 @@ Las versiones exactas de las dependencias del proyecto se encuentran registradas
 SGP-IPSS es una **aplicación web monolítica y modular** hecha con Laravel. Se instala como una sola aplicación, con una base de datos MySQL y una carpeta privada para los archivos. Por dentro sigue el patrón Modelo-Vista-Controlador (MVC) de Laravel con una capa más: **los procesos de negocio no están en los controladores, sino en clases de acción** (`app/Actions`), apoyadas por clases reutilizables (`app/Support`).
 
 Se eligió un monolito modular, y no servicios separados, porque hay un solo equipo, una sola institución y una sola base de datos: así la plataforma se instala, se prueba y se respalda como una sola pieza.
+
+### Diagramas de arquitectura (C4)
+
+En los dos diagramas, las flechas continuas son lo que funciona hoy y las punteadas, lo planificado con Microsoft 365.
+
+**Nivel 1, contexto:** quién usa el sistema y con qué servicios externos se conecta.
+
+[![Diagrama C4 de contexto: estudiante, revisor y administrador usan el SGP; Microsoft Entra ID y Microsoft Graph están planificados](docs/arquitectura/c4-1-contexto.png)](docs/arquitectura/c4-1-contexto.png)
+
+**Nivel 2, contenedores:** las partes del sistema. Son la aplicación web, la tarea programada, la base de datos MySQL y el disco privado de archivos.
+
+[![Diagrama C4 de contenedores: aplicación web Laravel, tarea programada, base de datos MySQL y almacenamiento privado de archivos](docs/arquitectura/c4-2-contenedores.png)](docs/arquitectura/c4-2-contenedores.png)
+
+El modelo de datos está en la sección 11. Los archivos editables de los tres diagramas están en `docs/arquitectura/fuentes` y se abren con [draw.io](https://app.diagrams.net). Si cambia la arquitectura o la base de datos, hay que actualizar el archivo editable y volver a exportar su imagen.
 
 ### 4.1. Capas
 
@@ -115,6 +184,7 @@ config/mail.php          Servidor de correo (MAIL_MAILER): log o microsoft-graph
 database/
     migrations/
     seeders/
+docs/arquitectura/       Diagramas C4 y modelo de datos, con sus archivos editables
 public/css/              Diseño institucional
 resources/
     views/               Pantallas Blade y páginas Livewire (Volt)
@@ -251,7 +321,25 @@ Lenguaje de programación utilizado por Laravel.
 
 Seleccionar una versión Windows x64 de PHP 8.3 compatible con el proyecto.
 
-Es necesario habilitar las extensiones requeridas por Laravel, especialmente `pdo_mysql` y `pdo_sqlite`.
+Después de descomprimir PHP (por ejemplo, en `C:\php83`):
+
+1. Agregar esa carpeta a la variable `Path` de Windows, para que el comando `php` funcione en cualquier terminal.
+2. Copiar `php.ini-development` como `php.ini`, en la misma carpeta.
+3. En `php.ini`, quitar el `;` inicial de estas líneas para habilitar las extensiones que usa el proyecto:
+
+   ```ini
+   extension_dir = "ext"
+   extension=curl
+   extension=fileinfo
+   extension=mbstring
+   extension=openssl
+   extension=pdo_mysql
+   extension=pdo_sqlite
+   extension=sqlite3
+   extension=zip
+   ```
+
+4. Ajustar los topes de subida de archivos (sección 6).
 
 ### 5.4. Composer
 
@@ -313,9 +401,11 @@ Comprobar desde PowerShell que los programas funcionan:
 php -v
 composer --version
 node -v
-npm -v
+npm.cmd -v
 git --version
 ```
+
+**Por qué `npm.cmd` y no `npm`:** en Windows, PowerShell viene con la ejecución de scripts deshabilitada y `npm` falla con «la ejecución de scripts está deshabilitada en este sistema». `npm.cmd` hace lo mismo y funciona siempre. En la consola CMD, macOS o Linux se escribe `npm`.
 
 Comprobar las extensiones PDO:
 
@@ -358,11 +448,7 @@ Ingresar a la carpeta:
 cd sgp-ipss
 ```
 
-Seleccionar la rama que contiene el prototipo funcional de la EA2:
-
-```powershell
-git switch feature/inscripcion-practicas
-```
+La rama por defecto, `main`, tiene la versión que se entrega. Las demás ramas están en la sección 23.
 
 ## 8. Instalar las dependencias
 
@@ -375,10 +461,10 @@ composer install
 Instalar las dependencias de JavaScript:
 
 ```powershell
-npm ci
+npm.cmd ci
 ```
 
-Estos comandos permiten utilizar las versiones de dependencias registradas en los archivos de bloqueo del proyecto.
+Estos comandos instalan las versiones exactas registradas en `composer.lock` y `package-lock.json`. `composer install` puede tardar varios minutos la primera vez.
 
 ## 9. Configurar el entorno
 
@@ -465,7 +551,7 @@ Reemplazar todas las apariciones de `CAMBIAR_POR_CLAVE_PROPIA` por una misma con
 
 Estas instrucciones corresponden a la configuración inicial de un entorno local. Si el usuario MySQL ya existe y funciona correctamente, no es necesario cambiar su contraseña.
 
-Posteriormente, abrir el archivo `.env` y configurar:
+Después, abrir el archivo `.env` y escribir la contraseña en `DB_PASSWORD`. Los demás valores ya vienen en `.env.example`; conviene revisar que sean estos:
 
 ```ini
 APP_NAME=SGP-IPSS
@@ -483,11 +569,16 @@ DB_PASSWORD=CLAVE_PROPIA
 MAIL_MAILER=log
 ```
 
-Cada integrante debe utilizar sus propias credenciales locales.
+Si la contraseña tiene espacios o el signo `#`, se escribe entre comillas dobles. Cada integrante debe utilizar sus propias credenciales locales.
 
 **Importante:** el archivo `.env` no debe subirse a GitHub ni compartirse con otros integrantes.
 
 ## 11. Crear las tablas y catálogos
+
+Hay dos caminos:
+
+- **Para probar la plataforma con datos ficticios**, pasar directo a la sección 12.1: ese comando también crea las tablas y los catálogos.
+- **Para partir con la base vacía**, solo con los catálogos, seguir con esta sección.
 
 Ejecutar:
 
@@ -512,22 +603,35 @@ Este comando ejecuta las migraciones e inicializa los catálogos:
 - Los 5 estados de la solicitud.
 - El periodo T3-2026 (inscripción del 12-08-2026 al 25-09-2026).
 
-### Entidades principales
+### Modelo de datos
+
+[![Diagrama entidad-relación del SGP: usuarios y seguridad, solicitudes, gestión documental, Taller de Integración, comunicación y auditoría](docs/arquitectura/modelo-de-datos.png)](docs/arquitectura/modelo-de-datos.png)
+
+La imagen se abre en tamaño completo al presionarla. Muestra las 28 tablas propias, con sus columnas y sus 40 relaciones, agrupadas por tema. El diagrama nombra algunas tablas en singular (`solicitud`); en la base de datos van en plural (`solicitudes`).
+
+El centro del modelo es `solicitudes`: cada una pertenece a un estudiante, una modalidad y un periodo, y de ella salen sus documentos, observaciones e historial.
 
 | Tabla | Descripción |
 |---|---|
 | usuarios, roles, rol_usuario | Usuarios y sus roles |
+| permisos, permiso_rol | Catálogo de permisos y las casillas de cada rol (sección 14.4) |
 | carreras, responsables_carrera | Carreras y sus directores/coordinadores |
 | estudiantes | Datos académicos y domicilio del estudiante |
 | regiones, comunas | División político-administrativa |
 | periodos_academicos | Trimestres y su ventana de inscripción |
-| modalidades, tipos_documentos, modalidad_tipo_documento | Modalidades y documentos que exige cada una |
+| modalidades, tipos_documentos, modalidad_tipo_documento | Modalidades, documentos que exige cada una y plantillas descargables |
 | centros_practica, supervisores | Empresas (RUT y razón social) y supervisores (RUT, nombre, teléfono y correo). Se buscan por RUT; el estudiante puede actualizar sus datos |
 | solicitudes | Solicitud de práctica (folio, fechas, cargo, título intermedio) |
+| estados, historial_estados | Los 5 estados y cada cambio; el estado actual es el último registro |
 | documentos | PDF adjuntos (con hash SHA-256). Un documento corregido apunta al que reemplaza (`documento_anterior_id`): la versión anterior se conserva, pero solo se muestran las vigentes |
-| historial_estados | Cambios de estado; el estado actual es el último registro |
 | observaciones, adjuntos_observacion | Correcciones pedidas, respuestas del estudiante y motivos de rechazo; archivos de evidencia que adjunta el revisor (PDF, JPG o PNG, con hash SHA-256) |
-| bitacora_auditoria | Registro de auditoría (por ahora, los cambios a empresas y supervisores) |
+| seguros_escolares | Carta de presentación con la constancia del seguro escolar: su número y la fecha en que se emitió |
+| inscritos, grupos_trabajo | Taller de Integración: la sección de cada inscrito y su equipo de la Clínica |
+| notificaciones | Avisos en la plataforma y por correo, con el resultado del envío |
+| configuracion_institucional | Datos, logo, timbre y firmas que usa la carta |
+| bitacora_auditoria | Registro de auditoría: quién hizo cada cambio administrativo, cuándo y qué cambió |
+
+Laravel agrega sus propias tablas de apoyo (sesiones, caché, colas, recuperación de contraseña y migraciones).
 
 No ejecutar `migrate:fresh` ni `db:wipe` sobre una base de datos que contenga información que se necesite conservar.
 
@@ -585,10 +689,12 @@ php artisan db:seed --class=DemoEquiposSeeder
 
 ## 13. Ejecutar la aplicación
 
-Compilar los recursos del frontend:
+### 13.1. Iniciar
+
+Compilar los recursos del frontend. Hay que hacerlo la primera vez y cada vez que cambien los archivos de `resources/css` o `resources/js`, o las clases de Tailwind de una vista:
 
 ```powershell
-npm run build
+npm.cmd run build
 ```
 
 Iniciar el servidor:
@@ -597,17 +703,42 @@ Iniciar el servidor:
 php artisan serve
 ```
 
-Abrir en el navegador:
+Abrir en el navegador la dirección que muestra la terminal, normalmente:
 
 http://127.0.0.1:8000
 
-Para trabajar con recarga automática de recursos frontend, se puede ejecutar:
+La terminal debe quedar abierta mientras se usa la aplicación. Para detener el servidor, presionar `Ctrl + C`.
 
-```powershell
-npm run dev
-```
+Otros procesos, cada uno en su propia terminal y solo si se necesitan:
 
-Este último comando debe mantenerse activo en una segunda terminal durante el desarrollo.
+| Comando | Para qué |
+|---|---|
+| `npm.cmd run dev` | Desarrollo: recarga los estilos y el JavaScript al guardar |
+| `php artisan schedule:work` | Ejecuta la tarea programada que envía cada hora el recordatorio del RTM final |
+
+En un servidor, `schedule:work` se reemplaza por una tarea del sistema que ejecute `php artisan schedule:run` cada minuto.
+
+### 13.2. Comprobar que quedó bien instalada
+
+1. La pantalla de ingreso se ve con sus estilos.
+2. Se puede ingresar con una cuenta de la sección 12.1 y aparece su panel.
+3. Las pruebas automatizadas pasan: `php artisan test` (sección 20). No usan MySQL ni modifican los datos cargados.
+
+### 13.3. Problemas frecuentes
+
+| Mensaje | Causa y solución |
+|---|---|
+| `npm : No se puede cargar el archivo ... la ejecución de scripts está deshabilitada en este sistema` | PowerShell bloquea scripts. Usar `npm.cmd` en vez de `npm`. |
+| `could not find driver` | Falta la extensión `pdo_mysql`. Habilitarla en `php.ini` (sección 5.3) y abrir una terminal nueva. |
+| `SQLSTATE[HY000] [1045] Access denied for user 'sgp_user'` | La contraseña de `DB_PASSWORD` no es la del usuario de MySQL (sección 10). |
+| `SQLSTATE[HY000] [1044] Access denied ... to database` | La base de `DB_DATABASE` no existe o el usuario no tiene permisos en ella. Ejecutar el SQL de la sección 10. |
+| `SQLSTATE[HY000] [2002]` | MySQL está detenido o usa otro puerto. Iniciar su servicio en Windows y revisar `DB_PORT`. |
+| `No application encryption key has been specified` | Falta la clave de la aplicación. Ejecutar `php artisan key:generate`. |
+| `Vite manifest not found` | Faltan los recursos compilados. Ejecutar `npm.cmd run build`. |
+| Un cambio en `.env` no se aplica | Ejecutar `php artisan optimize:clear` y reiniciar `php artisan serve`. |
+| Un PDF de más de 2 MB «no se pudo cargar» | Faltan los topes de subida en `php.ini` (sección 6). |
+| «En este momento no hay un periodo con inscripción de prácticas abierta» | Volver a cargar los datos de prueba (sección 12.1) o crear un periodo en «Periodos». |
+| El puerto 8000 está ocupado | Iniciar en otro: `php artisan serve --port=8001`. |
 
 ## 14. Perfiles de usuario
 
@@ -630,11 +761,14 @@ Funcionalidades implementadas:
 - Consulta de solicitudes propias, su estado e historial.
 - Consulta de las correcciones pedidas y del motivo de un rechazo ("Observaciones de la revisión"), descarga de los archivos que adjuntó el revisor, y aviso de cada cambio de estado en su panel ("Tienes 1 aviso nuevo") y por correo.
 - Respuesta a las correcciones ("Responder a las correcciones", sección 16.1): sube los documentos corregidos, que reemplazan a los anteriores, y escribe un comentario. La solicitud vuelve sola a "En revisión".
-- Descarga de documentación propia.
+- Descarga de documentación propia y del comprobante de inscripción, para imprimir o guardar como PDF.
+- Carta de presentación con la constancia del seguro escolar, cuando se aprueba una práctica convencional (sección 14.9).
+- "Mi equipo": con la Clínica Tecnológica aprobada, crea un equipo o se une a uno con cupo (sección 14.7).
+- Descarga de las plantillas oficiales, como la ficha de inscripción y el RTM (sección 14.8).
 
 ### 14.2. Funcionarios: dirección de carrera y coordinación académica
 
-Director y coordinador comparten el "Panel de gestión" (`/dashboard/funcionarios`). Cada tarjeta y cada pantalla aparece según los **permisos** de sus roles (sección 14.4). En la demostración ambos tienen los mismos permisos.
+Director y coordinador comparten el "Panel de gestión" (`/dashboard/funcionarios`). Cada tarjeta y cada pantalla aparece según los **permisos** de sus roles (sección 14.4). De inicio tienen los mismos, salvo registrar funcionarios, que es solo de Dirección.
 
 Funcionalidades implementadas:
 
@@ -647,6 +781,8 @@ Funcionalidades implementadas:
 - "Respuestas de estudiantes por revisar" en el panel de gestión, y la marca "Respondida por el estudiante" en la lista (sección 16.1).
 - Pantalla **Estudiantes** (`/estudiantes`), con la casilla `estudiantes.editar` (de inicio, Dirección y Coordinación; sección 14.6). Desde la solicitud, "Corregir datos o carrera →" lleva a la ficha del estudiante.
 - Pantalla **Funcionarios** (`/funcionarios`), con la casilla `funcionarios.gestionar` (de inicio, solo Dirección; sección 14.5).
+- Pantalla **Equipos** (`/equipos`), con la casilla `equipos.gestionar`: equipos de la Clínica, secciones, informe y lista del Taller (sección 14.7).
+- Pantallas **Plantillas** (`/plantillas`) y **Periodos** (`/periodos`), con las casillas `plantillas.gestionar` y `periodos.gestionar` (sección 14.8).
 
 ### 14.3. Administración del sistema
 
@@ -655,6 +791,7 @@ Rol de soporte. Tiene **todos** los permisos, fijos en el código (`Usuario::tie
 Además tiene funciones que no son casillas, sino fijas en el código (gate `administrar-sistema`), para que nadie pueda darse más acceso a sí mismo. Aparecen en el menú, bajo "Administración":
 
 - **Roles y permisos** (`/roles`, sección 14.4).
+- **Configuración institucional** (`/configuracion`, sección 14.9).
 - **Desactivar y reactivar cuentas**, desde las pantallas Funcionarios (sección 14.5) y Estudiantes (sección 14.6).
 
 En la pantalla Funcionarios ve a todos (también las cuentas desactivadas), asigna cualquier carrera y puede dar el rol de administrador a otra persona. Así se puede tener más de un administrador, o cambiar a la persona de soporte, sin correr `sgp:admin`. Siempre debe quedar al menos un administrador activo.
@@ -677,6 +814,9 @@ En la pantalla Funcionarios ve a todos (también las cuentas desactivadas), asig
 | `solicitudes.resolver` | Aprobar o rechazar solicitudes | Director, coordinador |
 | `funcionarios.gestionar` | Registrar funcionarios en las carreras a cargo y asignarles roles y carreras | Director |
 | `estudiantes.editar` | Corregir los datos de los estudiantes de las carreras a cargo y cambiarlos de carrera | Director, coordinador |
+| `plantillas.gestionar` | Subir, reemplazar o quitar las plantillas que descargan los estudiantes | Director, coordinador |
+| `periodos.gestionar` | Crear periodos y cambiar sus fechas de inscripción y del trimestre | Director, coordinador |
+| `equipos.gestionar` | Gestionar el Taller de Integración de las carreras a cargo: equipos, secciones, informe y lista | Director, coordinador |
 
 `solicitudes.revisar` y `solicitudes.resolver` se usan desde la pantalla de la solicitud, así que solo sirven junto con `solicitudes.ver`. Van separados porque el cliente aún no define quién aprueba al final: la HU-04 dice director y coordinador; la descripción del proceso, solo el director. Si es solo el director, basta con desmarcar `solicitudes.resolver` al rol coordinador.
 
@@ -731,6 +871,41 @@ Pantalla `/estudiantes`, para quien tenga la casilla `estudiantes.editar` y para
 - **El propio estudiante** corrige su teléfono y su domicilio en "Mi perfil".
 - Cada corrección, del estudiante o de un funcionario, queda en `bitacora_auditoria` (`editar_estudiante`) con el antes y el después de lo que cambió.
 - Las reglas de los datos (`App\Support\DatosEstudiante`) son las mismas al completar el perfil, en "Mi perfil" y en esta pantalla.
+
+### 14.7. Taller de Integración: equipos, secciones y lista
+
+Pantalla `/equipos`, para quien tenga la casilla `equipos.gestionar` (de sus carreras) y para el administrador. Las reglas están en `App\Actions\ConformarEquipos`, `AsignarSeccionTaller` e `InscribirDeOficio`.
+
+- **Quién trabaja en equipo:** solo la Clínica Tecnológica aprobada, en equipos de 2 a 3 integrantes de la misma carrera y periodo. Las otras modalidades cursan el Taller en forma individual.
+- **El estudiante**, en "Mi equipo", crea un equipo (el sistema lo nombra "Grupo N"), se une a uno con cupo o sale de él, hasta el cierre de la inscripción y mientras no esté confirmado.
+- **Coordinación o Dirección** mueven integrantes, confirman o reabren equipos y asignan las secciones. Cerrada la inscripción, "Repartir automáticamente" ubica de una vez a quienes quedaron sin equipo.
+- **Excepción:** un cuarto integrante, solo cuando un estudiante quedaría solo y ningún equipo tiene cupo. La autoriza quien gestiona los equipos.
+- **Informe del Taller:** quién está en qué sección y equipo, en pantalla y en planilla.
+- **Lista del Taller (inscripción de oficio):** se sube un `.csv` de hasta 500 filas y quien no tiene solicitud queda inscrito en la Clínica. Si no tiene cuenta, se le crea una básica.
+- Terminado el periodo, los equipos ya no cambian. Cada cambio queda en `bitacora_auditoria`.
+
+### 14.8. Plantillas y periodos
+
+**Plantillas** (`/plantillas`, casilla `plantillas.gestionar`): los archivos que descargan los estudiantes, en Word, Excel o PDF, de hasta 10 MB.
+
+- La ficha de inscripción y el RTM aparecen siempre. Con "Agregar otra plantilla" se suma una para otro documento.
+- Un documento nuevo se pide en las modalidades que se marquen, sin tocar el código. Si se quita su plantilla, deja de pedirse. Las solicitudes ya enviadas conservan lo que subieron.
+
+**Periodos** (`/periodos`, casilla `periodos.gestionar`): los trimestres, comunes a todas las carreras. Cada uno tiene sus fechas de inscripción y las del trimestre.
+
+- La inscripción cierra antes de que empiece el trimestre, y dos periodos no se cruzan.
+- Las fechas que ya pasaron no se cambian. Solo el administrador puede corregirlas, y también eliminar un periodo que nadie use.
+
+### 14.9. Configuración institucional y carta de presentación
+
+**Configuración institucional** (`/configuracion`, solo el administrador): nombre, RUT, ciudad, logo, timbre, una o dos firmas, los textos de la carta y los datos de EVA. Las imágenes se aceptan en PNG o JPG, de hasta 2 MB.
+
+**Carta de presentación** (`App\Actions\EmitirCartaPresentacion`):
+
+- Se emite al aprobar una práctica convencional, con un número correlativo por año y la constancia del seguro escolar.
+- Va en la misma transacción que la aprobación: si algo falla, no queda ni la aprobación ni la carta.
+- Se guarda como una página completa. Aunque después cambie la configuración, las cartas ya emitidas quedan igual.
+- La ven el estudiante y los funcionarios a cargo, y se imprime o se guarda como PDF desde el navegador. La plataforma no la envía a nadie (sección 24).
 
 ## 15. Modalidades de práctica profesional
 
@@ -853,6 +1028,11 @@ El sistema incorpora los siguientes mecanismos:
 - Cambios de estado solo desde el estado que corresponde, con el permiso de la casilla y bloqueando la solicitud mientras se guarda.
 - Texto con formato saneado en el servidor (lista de etiquetas permitidas), al guardar y al mostrar.
 - Integridad de los documentos mediante hash SHA-256.
+- Consultas con parámetros (Eloquent), para evitar la inyección SQL, y salida escapada en las vistas (Blade), para evitar XSS.
+- Límite de 5 intentos fallidos de ingreso.
+- Credenciales solo en variables de entorno (`.env`), fuera del repositorio.
+
+**Acceso a la base de datos.** La configuración actual es para un entorno local de pruebas, donde MySQL puede escuchar en todas las interfaces de red. En QA y producción, solo la aplicación debe poder conectarse a la base: se limita con `bind-address` en la configuración de MySQL y con el firewall del servidor.
 
 Los documentos se almacenan con nombres internos únicos y se descargan utilizando el nombre original registrado.
 
@@ -959,14 +1139,22 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | /dashboard | Acceso al panel según rol |
 | /dashboard/estudiante | Panel del estudiante |
 | /dashboard/funcionarios | Panel de gestión (director, coordinador y administrador) |
-| /practicas/nueva | Inscripción de práctica |
+| /practicas/nueva, /practicas/{modalidad} | Formulario de inscripción y su envío (POST) |
 | /practicas/consulta/empresa, /practicas/consulta/supervisor | Autocompletado por RUT (JSON, máximo 30 consultas por minuto) |
-| /mis-solicitudes | Seguimiento del estudiante |
+| /mis-solicitudes, /mis-solicitudes/{id} | Seguimiento del estudiante: lista y detalle de sus solicitudes |
 | /mis-solicitudes/{id}/comprobante | Comprobante de inscripción para imprimir o guardar como PDF (solo el estudiante dueño) |
+| /mis-solicitudes/{id}/carta, /solicitudes/{id}/carta | Carta de presentación con el seguro escolar (estudiante dueño y revisor) |
 | /mis-solicitudes/{id}/respuesta | Respuesta del estudiante a las correcciones (POST) |
-| /solicitudes | Revisión de solicitudes (permiso `solicitudes.ver`); `?buscar=` busca por N.º, RUT o nombre |
+| /mi-equipo | Equipo de la Clínica: ver, crear (POST), unirse (POST /mi-equipo/{grupo}/unirse) y salir (DELETE) |
+| /solicitudes, /solicitudes/{id} | Revisión de solicitudes (permiso `solicitudes.ver`); `?buscar=` busca por N.º, RUT o nombre |
 | /solicitudes/{id}/revision, /correccion, /aprobacion, /rechazo | Cambios de estado (POST; permisos `solicitudes.revisar` o `solicitudes.resolver`) |
 | /solicitudes/{id}/adjuntos/{adjunto}, /mis-solicitudes/{id}/adjuntos/{adjunto} | Descarga de un archivo adjunto a una observación (revisor y estudiante) |
+| /solicitudes/{id}/documentos/{documento}, /mis-solicitudes/{id}/documentos/{documento} | Descarga de un documento de la solicitud (revisor y estudiante) |
+| /equipos | Equipos y secciones del Taller (casilla `equipos.gestionar`); el reparto automático es POST /equipos/repartir |
+| /equipos/informe, /equipos/lista | Informe del Taller, también en planilla, y lista del Taller (inscripción de oficio) |
+| /plantillas | Plantillas descargables (casilla `plantillas.gestionar`); /plantillas/{codigo}/descargar sirve a cualquier persona con sesión |
+| /periodos, /periodos/nuevo, /periodos/{id}/editar | Periodos académicos (casilla `periodos.gestionar`) |
+| /configuracion | Configuración institucional (solo el administrador) |
 | /roles | Roles y permisos (solo el administrador): casillas (PUT /roles/permisos), crear (POST) y eliminar (DELETE /roles/{id}) roles |
 | /funcionarios, /funcionarios/nuevo, /funcionarios/{id}/editar | Funcionarios (casilla `funcionarios.gestionar`): lista, registro y edición de roles y carreras |
 | /estudiantes, /estudiantes/{id}/editar | Estudiantes (casilla `estudiantes.editar`): lista y corrección de datos y carrera (PUT /estudiantes/{id}) |
@@ -975,7 +1163,9 @@ El prototipo no debe utilizarse con información personal real ni desplegarse co
 | /sesion/mantener | Mantiene viva la sesión mientras la persona trabaja en una página abierta (responde sin contenido) |
 | /profile | Mi perfil: datos personales y, para el estudiante, su ficha con el aviso sobre la carrera y sus datos de contacto (teléfono y domicilio), que puede corregir |
 
-Las rutas protegidas requieren autenticación y autorización según el perfil correspondiente.
+Las rutas protegidas requieren autenticación y autorización según el perfil correspondiente. La lista completa se obtiene con `php artisan route:list --except-vendor`.
+
+**API.** El sistema no ofrece una API pública: las pantallas se arman en el servidor. Solo dos rutas internas responden en JSON, las del autocompletado por RUT, y exigen la sesión de un estudiante.
 
 ## 20. Ejecutar pruebas automatizadas
 
@@ -1021,33 +1211,32 @@ Las pruebas utilizan SQLite en memoria y almacenamiento simulado cuando correspo
 - Listado y filtros de la revisión de solicitudes.
 - Alcance de dirección y coordinación por carrera.
 - Título intermedio según la carrera.
+- Carta de presentación: cuándo se emite, su contenido y quién la puede ver.
+- Taller de Integración: equipos del estudiante y de Coordinación, reparto automático, secciones, informe y lista del Taller.
+- Recordatorio del RTM final.
+- Plantillas, periodos y configuración institucional.
 - Pruebas unitarias del módulo de lógica (`tests/Unit`): cada acción de `app/Actions`, cada clase de `app/Support` y la regla del RUT, llamadas directamente, sin rutas ni pantallas (ver la sección 21).
 
-### Resultados obtenidos en la EA2
+### Ejecutar solo una parte
 
-Medición realizada el 29 de noviembre de 2026 mediante Pest y Xdebug 3.5.3.
+```powershell
+php artisan test tests/Unit
+php artisan test tests/Feature/Solicitudes
+php artisan test --filter=CartaPresentacion
+```
 
-| Indicador | Resultado |
-|---|---:|
-| Pruebas ejecutadas | 150 |
-| Pruebas aprobadas | 150 |
-| Pruebas fallidas | 0 |
-| Aserciones verificadas | 493 |
-| Cobertura total reportada | 93,8 % |
-| Duración con cobertura | 41,52 segundos |
+### Resultados
 
-### Cobertura de controladores principales
+Última ejecución completa: 25 de diciembre de 2026, en una instalación nueva hecha con los pasos de este README.
 
-| Componente | Cobertura |
-|---|---:|
-| PracticeApplicationController | 96 % |
-| PracticeTrackingController | 100 % |
-| CoordinationPracticeController (hoy PracticeReviewController) | 100 % |
-| AppServiceProvider | 100 % |
+| Indicador | EA2 (29-11-2026) | EA3 (25-12-2026) |
+|---|---:|---:|
+| Pruebas ejecutadas | 150 | 865 |
+| Pruebas aprobadas | 150 | 865 |
+| Pruebas fallidas | 0 | 0 |
+| Aserciones verificadas | 493 | 4.205 |
 
-Los resultados superan el umbral del 60 % considerado para la evaluación de cobertura de la lógica de negocio.
-
-La cobertura corresponde a las líneas de código incluidas en la configuración de medición. No garantiza por sí sola la ausencia de defectos ni la validación completa de todos los requerimientos institucionales.
+La cobertura del módulo de lógica es de 99,9 % (sección 21). Una cobertura alta no garantiza la ausencia de defectos ni reemplaza la validación con los usuarios del IPSS.
 
 ## 21. Medición de cobertura
 
@@ -1141,14 +1330,14 @@ https://github.com/Kamikazejar/sgp-ipss
 
 | Rama | Propósito |
 |---|---|
-| main | Rama principal |
-| feature/perfiles-usuarios | Autenticación y perfiles |
-| feature/inscripcion-practicas | Desarrollo del prototipo funcional EA2 |
+| main | Rama principal, con la versión que se entrega |
+| chore/detalles-finales | Últimos ajustes, pruebas y documentación de la EA3 |
+| feature/gestion-equipos-taller-integracion | Equipos, secciones y lista del Taller de Integración |
+| feature/revision-y-administracion | Revisión de solicitudes, roles, funcionarios y estudiantes |
+| integracion/migraciones-equipo | Integración del modelo de datos |
 | feature/migraciones_bbdd | Propuesta de ampliación del modelo de datos |
-
-La versión funcional de la EA2 se encuentra en la rama:
-
-`feature/inscripcion-practicas`
+| feature/inscripcion-practicas | Prototipo funcional de la EA2 |
+| feature/perfiles-usuarios | Autenticación y perfiles |
 
 ### Recomendaciones de trabajo
 
@@ -1163,11 +1352,11 @@ La versión funcional de la EA2 se encuentra en la rama:
 
 ### Crear una rama de trabajo
 
-Para continuar el desarrollo desde el prototipo funcional EA2:
+Partir siempre desde la última versión de `main`:
 
 ```powershell
-git switch feature/inscripcion-practicas
-git pull --ff-only origin feature/inscripcion-practicas
+git switch main
+git pull --ff-only origin main
 ```
 
 Crear una rama para una nueva funcionalidad:
@@ -1196,22 +1385,18 @@ Subir la rama:
 git push -u origin feature/nombre-funcionalidad
 ```
 
-Posteriormente, crear un Pull Request en GitHub hacia la rama de integración acordada por el equipo.
+Posteriormente, crear un Pull Request en GitHub hacia `main`.
 
-## 24. Funcionalidades pendientes para la EA3
+## 24. Funcionalidades pendientes
 
-- Plantillas descargables (ficha, RTM) que coordinación pueda reemplazar.
-- Autenticación institucional mediante Microsoft 365.
-- Generación de documentación institucional.
-- Recordatorio del RTM (los avisos de las decisiones, en el panel y por correo, ya existen).
-- Gestión de seguro escolar.
-- Conformación de grupos de Clínica Tecnológica.
-- Mantención de periodos académicos por coordinación.
-- Validación de reglas de negocio con el actor de interés.
-- Preparación del entorno de producción.
-- Desarrollo de las funcionalidades asociadas a titulación.
-
-La priorización definitiva deberá acordarse con el equipo y el actor de interés.
+| Pendiente | Situación actual |
+|---|---|
+| Ingreso con Microsoft Entra ID | Falta programarlo. La base de datos y el interruptor `INGRESO_LOCAL` ya están preparados (sección 18) |
+| Correo con Microsoft Graph | Programado y apagado. Falta la autorización de TI del IPSS (sección 18) |
+| Envío del seguro escolar | La carta se emite con su constancia, pero no se envía. El IPSS debe definir a quién y por qué medio |
+| Ambientes de QA y producción | Aún no existen. Los administrará TI del IPSS |
+| Reglas por confirmar con el IPSS | Por ejemplo, si Coordinación puede aprobar o solo Dirección (sección 14.4) |
+| Proceso de titulación | Fuera del alcance de esta versión |
 
 ## 25. Consideraciones importantes
 
@@ -1226,13 +1411,18 @@ La priorización definitiva deberá acordarse con el equipo y el actor de inter�
 - Evitar la eliminación de datos locales mediante comandos destructivos.
 - Utilizar exclusivamente información ficticia durante las demostraciones.
 
-## 26. Alcance del Avance 2
+## 26. Alcance de esta versión (EA3)
 
-La EA2 presenta un prototipo funcional que permite ejecutar el proceso de inscripción de práctica profesional en sus cuatro modalidades, almacenar antecedentes y documentos, consultar solicitudes y realizar su revisión documental preliminar.
+Funciona de principio a fin, en un entorno local y con datos ficticios:
 
-Las funcionalidades implementadas fueron sometidas a pruebas automatizadas, obteniendo 150 pruebas aprobadas y una cobertura total reportada del 93,8 %.
+- Registro, perfil e inscripción en las cuatro modalidades, con sus documentos.
+- Revisión por carrera: tomar, pedir correcciones, aprobar o rechazar, con historial y avisos.
+- Carta de presentación con la constancia del seguro escolar.
+- Equipos, secciones, informe y lista del Taller de Integración.
+- Plantillas, periodos, funcionarios, estudiantes, roles y permisos, y configuración institucional.
+- Bitácora de los cambios administrativos.
 
-La ampliación e integración del modelo de datos, los procesos completos de aprobación y las funcionalidades de titulación se contemplan para etapas posteriores.
+Está verificado con 865 pruebas automatizadas (sección 20). Lo que falta está en la sección 24.
 
 Los datos generados para demostración son ficticios y no poseen validez institucional ni legal.
 
@@ -1240,7 +1430,7 @@ Los datos generados para demostración son ficticios y no poseen validez institu
 
 **Proyecto académico — Clínica Tecnológica IPSS**
 
-**Estado:** Avance 2 — Prototipo funcional
+**Estado:** EA3 — Prototipo funcional en entorno local
 
 **Año:** 2026
 
