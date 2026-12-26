@@ -1,6 +1,13 @@
 # Documentación del proyecto SGP
 
-Documentos correspondientes al Sistema de Gestión de Prácticas del IPSS.
+Documentación del Sistema de Gestión de Prácticas del IPSS.
+
+## Documentos del proyecto
+
+- Informe ejecutivo.
+- Manual de usuario.
+- Presentación final.
 
 ## Video de demostración
-[Ver demo del sistema en YouTube]((https://youtu.be/ahOLp8eX97U?si=JwCTioffRsBI6nG-))
+
+[Ver demostración del sistema SGP en YouTube](https://youtu.be/ahOLp8eX97U)
